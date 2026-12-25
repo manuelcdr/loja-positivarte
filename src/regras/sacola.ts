@@ -1,0 +1,37 @@
+import { kitDe } from '../dados/kits';
+import { RELEVOS } from '../dados/relevos';
+import { quantasFrases } from './preco';
+import type { Escolha, ItemDaSacola } from '../tipos';
+
+/** O que vai para a sacola: só o que vale para o pedido, sem frase vazia nem efeito 3D em placa que não tem. */
+export function itemDaPeca(escolha: Escolha): Escolha {
+  const artes = escolha.kit ? kitDe(escolha.kit).artes : [escolha.id];
+  const comFrase = quantasFrases(escolha) > 0;
+  const item: Escolha = {
+    id: artes[0],
+    versao: escolha.versao,
+    comFrase: comFrase,
+    frase: comFrase && !escolha.kit ? escolha.frase.trim() : '',
+    letra: escolha.letra,
+    caixa: escolha.caixa,
+    efeito3d: escolha.efeito3d && artes.every((id) => id in RELEVOS),
+  };
+  if (!escolha.kit) return item;
+  const escritas = Object.entries(escolha.frases || {}).filter(([, frase]) => frase.trim());
+  return { ...item, kit: escolha.kit, frases: comFrase ? Object.fromEntries(escritas) : {} };
+}
+
+/** Dois itens iguais em tudo, menos na quantidade. Sacolas antigas podem não ter o campo do efeito 3D. */
+function mesmoItem(a: Escolha, b: Escolha) {
+  const campos = ['kit', 'id', 'versao', 'comFrase', 'frase', 'letra', 'caixa', 'frases'] as const;
+  return !!a.efeito3d == !!b.efeito3d && campos.every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
+}
+
+/** Soma na quantidade se já houver um igual; se não, entra no começo da lista. */
+export function juntaItem(sacola: ItemDaSacola[], item: Escolha): ItemDaSacola[] {
+  const i = sacola.findIndex((x) => mesmoItem(x, item));
+  return i >= 0 ? mudaQuantidade(sacola, i, +1) : [{ ...item, quantidade: 1 }, ...sacola];
+}
+
+export const mudaQuantidade = (sacola: ItemDaSacola[], i: number, soma: number) =>
+  sacola.map((item, j) => (j == i ? { ...item, quantidade: item.quantidade + soma } : item));

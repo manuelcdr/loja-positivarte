@@ -1,0 +1,86 @@
+import { expect, test, type Page } from '@playwright/test';
+import { abreLoja, abrePlaca, arrasta, solta } from './apoio';
+
+const vista = (page: Page) => page.locator('#palco').getAttribute('data-v');
+
+test('na parede, girar pouco muda o ângulo e volta; puxar até o fim solta a placa e mostra o verso', async ({
+  page,
+}) => {
+  await abreLoja(page);
+  await abrePlaca(page, 'el-gotas');
+  await page.locator('[data-v="parede"]').click();
+  await page.waitForTimeout(1500);
+  await arrasta(page, 180, 240);
+  await page.waitForTimeout(800);
+  await solta(page, 240);
+  expect(await vista(page)).toBe('parede');
+  await page.waitForTimeout(800);
+  await arrasta(page, 100, 260);
+  await page.waitForTimeout(1800);
+  await arrastaMais(page, 262);
+  await page.waitForTimeout(600);
+  await solta(page, 262);
+  expect(await vista(page)).toBe('verso');
+});
+
+const arrastaMais = (page: Page, x: number) =>
+  page.evaluate((x) => {
+    document
+      .getElementById('palco')!
+      .dispatchEvent(
+        new PointerEvent('pointermove', { clientX: x, clientY: 200, pointerId: 1, bubbles: true }),
+      );
+  }, x);
+
+test('voltar do celular fecha a peça e continua na galeria', async ({ page }) => {
+  await abreLoja(page);
+  await abrePlaca(page, 'el-gotas');
+  await page.goBack();
+  await expect(page.locator('#tela')).toBeHidden();
+  await expect(page.locator('#grade li').first()).toBeVisible();
+});
+
+test('abrir um kit pelo endereço', async ({ page }) => {
+  await page.goto('/#kit-elementos');
+  await expect(page.locator('#titulo')).toHaveText('Quatro reinos');
+  await expect(page.locator('#placas-juntas .placa')).toHaveCount(4);
+});
+
+// Regra contra piscas: nada pode mudar de altura nem ser escrito de novo sem ter mudado
+for (const [nome, seletor] of [
+  ['placa', '[data-abre="el-gotas"]'],
+  ['kit', '[data-kit="elementos"]'],
+] as const)
+  test(`o menu de etapas não sai do lugar ao trocar de etapa (${nome})`, async ({ page }) => {
+    await abreLoja(page);
+    await page.locator(`#grade ${seletor}`).click();
+    await expect(page.locator('#tela')).not.toHaveClass(/chega|forma/, { timeout: 15_000 });
+    const mudancas = await page.evaluate(async () => {
+      const menu = document.getElementById('etapas')!;
+      const alturas = new Set<number>();
+      let ligado = true;
+      const olha = () => {
+        alturas.add(menu.getBoundingClientRect().top);
+        if (ligado) requestAnimationFrame(olha);
+      };
+      olha();
+      let repetidas = 0;
+      const espia = new MutationObserver((lista) => {
+        for (const m of lista)
+          if (m.oldValue === (m.target as Element).getAttribute(m.attributeName!)) repetidas++;
+      });
+      espia.observe(menu, {
+        subtree: true,
+        attributes: true,
+        attributeOldValue: true,
+        attributeFilter: ['aria-selected'],
+      });
+      for (const etapa of [1, 2, 1, 0, 2, 0]) {
+        menu.querySelector<HTMLElement>(`[data-et="${etapa}"]`)!.click();
+        await new Promise((r) => setTimeout(r, 900));
+      }
+      ligado = false;
+      return { alturas: alturas.size, repetidas };
+    });
+    expect(mudancas).toEqual({ alturas: 1, repetidas: 0 });
+  });

@@ -1,0 +1,30 @@
+{
+  "name": "loja-positivarte",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "preview": "vite preview --port 4173",
+    "test": "vitest run --dir testes/regras",
+    "test:tela": "npm run build && playwright test",
+    "formata": "prettier --write src testes"
+  },
+  "prettier": {
+    "printWidth": 110,
+    "singleQuote": true,
+    "plugins": [
+      "prettier-plugin-glsl"
+    ]
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.3",
+    "prettier-plugin-glsl": "^0.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

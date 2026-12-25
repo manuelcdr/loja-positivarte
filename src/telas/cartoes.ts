@@ -1,0 +1,23 @@
+import { escapa } from '../apoio/dom';
+import { arteDe, imagemDa } from '../dados/artes';
+import { PRECO } from '../dados/precos';
+import { descontoPor, reais } from '../regras/preco';
+import type { Arte, Kit } from '../tipos';
+
+export function cartaoDoKit(kit: Kit) {
+  const cheio = PRECO.cola * kit.artes.length;
+  const comDesconto = cheio * (1 - descontoPor(kit.artes.length) / 100);
+  const imagem = (id: string) =>
+    `<span class="placa"><img src="${imagemDa(arteDe(id))}" alt="" loading="lazy" width="640" height="908"></span>`;
+  const descricao = `Kit com ${kit.artes.length} placas${kit.descricao ? ': ' + kit.descricao : ''}`;
+  return (
+    `<button class="kitc" data-kit="${kit.id}"><span class="fila">${kit.artes.map(imagem).join('')}</span>` +
+    `<span class="kitl"><span><b>${escapa(kit.nome)}</b><small>${descricao}</small></span>` +
+    `<span><s>${reais(cheio)}</s><br>${reais(comDesconto)}</span></span></button>`
+  );
+}
+
+/** depois = a imagem só baixa quando a placa estiver perto de aparecer. */
+export const cartaoDaPlaca = (arte: Arte, depois = false) =>
+  `<button class="placa${arte.deitada ? ' h' : ''}" data-abre="${arte.id}" aria-label="${escapa(arte.frase)}">` +
+  `<img src="${imagemDa(arte)}" alt="" ${depois ? 'loading="lazy"' : ''} draggable="false"></button>`;

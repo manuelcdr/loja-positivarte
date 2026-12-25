@@ -1,0 +1,110 @@
+/* tela cheia: o painel desce e a cena cresce, só com movimento e escala (nada é redesenhado) */
+.lupa,
+.exp {
+  transition: opacity 0.2s;
+}
+.exp {
+  position: absolute;
+  z-index: 3;
+  top: 114px;
+  right: 12px;
+  background: #fff5e6a6;
+}
+.deit .exp {
+  top: 10px;
+  right: 112px;
+}
+.deit .tit {
+  right: 162px;
+}
+.palco[data-v='kit'] .exp {
+  top: 62px;
+  right: 62px;
+}
+.exp .rec {
+  display: none;
+}
+.digita .exp {
+  opacity: 0;
+  pointer-events: none;
+}
+.lado {
+  transition: transform 0.5s cubic-bezier(0.25, 1, 0.35, 1);
+}
+.cheia .zoom {
+  transform-origin: 50% 50% !important;
+  transition-duration: 0.5s;
+  transition-timing-function: cubic-bezier(0.25, 1, 0.35, 1);
+}
+.mao :is(.zoom, .lado),
+.seco :is(.zoom, .lado, .palco),
+.pinca .zoom {
+  transition: none !important;
+}
+.tela.cheia {
+  overflow: hidden;
+}
+.cheia .corpo {
+  padding-top: var(--sh);
+}
+.cheia .palco {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  transition: none;
+  touch-action: none;
+}
+.cheia .lado {
+  will-change: transform;
+}
+.cheia .junta {
+  left: calc(50% - var(--jw) / 2);
+  width: var(--jw);
+  right: auto;
+}
+.cheia :is(.volta, .palco .fav, .tit) {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.cheia:not(.toda) :is(.vistas, .lupa, .exp) {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+.tela.cheia .palco :is(.exp, .lupa) {
+  top: 10px;
+  right: 12px;
+}
+.tela.cheia .palco .lupa {
+  right: 64px;
+}
+.toda .exp .rec {
+  display: block;
+}
+.toda .exp .amp {
+  display: none;
+}
+.cheia .palco[data-v='kit'] .lupa {
+  display: none;
+}
+.tela.cheia .palco .vistas {
+  top: auto;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-content: center;
+  pointer-events: none;
+}
+.tela.cheia .palco .vistas div {
+  display: flex;
+  pointer-events: auto;
+}
+.tela.cheia:not(.toda) .palco .vistas div {
+  pointer-events: none;
+}
+.tela.cheia .palco .vistas button {
+  width: 64px;
+  height: 48px;
+}

@@ -1,0 +1,343 @@
+.palco {
+  position: relative;
+  height: var(--sh);
+  overflow: hidden;
+  background: #e4d3b5;
+  transition: height 0.35s;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+/* zoom com dois dedos: de perto só a peça; de longe aparece a sala */
+.zoom {
+  position: absolute;
+  inset: 0;
+  perspective: calc(var(--u) * 8.6);
+  transform-origin: 50% 57%;
+  transition:
+    transform 0.55s cubic-bezier(0.3, 1, 0.4, 1),
+    transform-origin 0.55s cubic-bezier(0.3, 1, 0.4, 1);
+}
+.pinca .zoom {
+  transition: none;
+}
+.palco[data-v='kit'] .zoom {
+  transform-origin: 50% 10%;
+}
+.palco[data-c='parede'] .zoom {
+  transform-origin: 50% 30%;
+}
+.deit .lupa {
+  top: 10px;
+  right: 62px;
+}
+.deit .tit {
+  right: 112px;
+}
+.lupa {
+  position: absolute;
+  z-index: 3;
+  top: 62px;
+  right: 12px;
+  background: #fff5e6a6;
+}
+.lupa .mais {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.longe .lupa .mais {
+  opacity: 1;
+}
+:is(.longe, .perto) .tit {
+  opacity: 0;
+}
+.digita .lupa {
+  opacity: 0;
+  pointer-events: none;
+}
+.pos,
+.cena {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--w);
+  height: calc(var(--w) * var(--r));
+  margin: calc(var(--w) * var(--r) * -0.5 + var(--my, 5px)) 0 0 calc(var(--w) * -0.5);
+  transition:
+    transform 0.5s cubic-bezier(0.3, 1, 0.4, 1),
+    width 0.35s,
+    height 0.35s,
+    margin 0.35s;
+}
+/* cada cenário é uma imagem de 5,4 dm de lado, encaixada pela posição e pelo tamanho reais da placa (--u = 10 cm) */
+.cena {
+  pointer-events: none;
+}
+.cena :is(img, .im) {
+  position: absolute;
+  max-width: none;
+  width: calc(var(--u) * 5.4);
+  height: calc(var(--u) * 5.4);
+  left: calc(50% - var(--u) * 5.4 * var(--fx, 0.5));
+  top: calc(50% - var(--u) * 5.4 * var(--fy, 0.5));
+  opacity: 0;
+  transition:
+    opacity 0.45s,
+    transform 0.7s cubic-bezier(0.3, 1, 0.35, 1),
+    width 0.35s,
+    height 0.35s,
+    left 0.35s,
+    top 0.35s;
+}
+/* troca de cenário: o novo aparece por cima, inteiro e já com a própria sombra; o antigo só some depois de coberto */
+.amb {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: opacity;
+}
+.amb.troca {
+  transition: opacity 0.45s ease-in-out;
+}
+.cena .amb .im {
+  opacity: 1;
+}
+.liso {
+  position: absolute;
+  width: calc(var(--u) * var(--ld, 14));
+  height: calc(var(--u) * var(--ld, 14));
+  left: calc(50% - var(--u) * var(--ld, 14) / 2);
+  top: calc(50% - var(--u) * var(--ld, 14) / 2);
+  opacity: 0;
+  transition: opacity 0s 0.5s;
+}
+.olhando .liso {
+  opacity: 1;
+  transition: none;
+}
+.palco[data-v='kit']:is(.olhando, .fixo) :is(#kit-longe, #kit-parede) {
+  visibility: hidden;
+  transition:
+    opacity 0.45s,
+    visibility 0s 0.5s;
+}
+.lisok {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--ku) * 28);
+  height: calc(var(--ku) * 28);
+  margin: calc(var(--ku) * -14) 0 0 calc(var(--ku) * -14);
+  max-width: none;
+  transform: translateZ(calc(var(--ku) * -0.075));
+  opacity: 0;
+  transition: none;
+  pointer-events: none;
+}
+.palco[data-v='kit']:is(.olhando, .fixo) .lisok {
+  opacity: 1;
+  transition: opacity 0.24s linear 0.12s;
+}
+.palco[data-v='kit'] .lisok {
+  transition: opacity 0.3s linear;
+}
+.k3d,
+.k3d .fila,
+.k3d .fila > div,
+.k3d .placa {
+  transform-style: preserve-3d;
+  overflow: visible !important;
+}
+.junta.k3d .placa {
+  box-shadow: 0 0 0 #5a3c1c00;
+  transition: box-shadow 0.45s ease-in-out;
+  background: none;
+  animation: none !important;
+  transform: none !important;
+}
+.k3d .placa > :not(.mini) {
+  visibility: hidden;
+  transition: visibility 0s 0.7s;
+}
+.ekit .palco:not([data-v='kit']) .tit {
+  opacity: 0;
+}
+.placa > .mini {
+  display: none;
+}
+.k3d .placa > .mini {
+  display: block;
+}
+.k3d .placa > .mini.nova {
+  animation: some 0.45s ease-in-out;
+}
+.mini > .spar {
+  box-shadow:
+    calc(var(--w) * 0.068) calc(var(--w) * 0.06) calc(var(--w) * 0.045) #5a3c1c70,
+    0 0 calc(var(--w) * 0.09) #5a3c1c3d;
+  transform: translateZ(calc(var(--w) * (var(--e) * -1 - 0.01)));
+}
+#kit-longe,
+#kit-parede {
+  position: absolute;
+  max-width: none;
+  opacity: 0;
+  transition: opacity 0.45s;
+  pointer-events: none;
+}
+.ekit #kit-longe,
+.ekit .palco:not(.longe) #kit-parede {
+  opacity: 1;
+}
+.cena .im.l {
+  width: calc(var(--u) * 10.5);
+  height: calc(var(--u) * 10.5);
+  left: calc(50% - var(--u) * 10.5 * var(--fx, 0.5));
+  top: calc(50% - var(--u) * 10.5 * var(--fy, 0.5));
+}
+/* objetos fotografados em vários ângulos: durante o giro ficam por cima da parede lisa; parados, quem aparece é a foto */
+#giro {
+  position: absolute;
+  max-width: none;
+  opacity: 0;
+  transition: opacity 0s 0.5s;
+  pointer-events: none;
+}
+.temgiro.olhando[data-c='parede'] #giro {
+  opacity: 1;
+  transition: none;
+}
+.palco[data-v='kit'] #giro {
+  transition: opacity 0.36s;
+}
+.temgirok.longe[data-v='kit']:is(.olhando, .fixo) #giro {
+  opacity: 1;
+  transition: opacity 0.14s;
+}
+.palco:not([data-c='parede'], [data-v='kit']) #giro {
+  transition: none;
+}
+.palco[data-v='kit'] .zoom {
+  perspective: calc(var(--ku, 50px) * 19.925);
+  perspective-origin: 50% var(--py, 50%);
+}
+.gira {
+  pointer-events: none;
+}
+.palco[data-v='kit'] .gira {
+  z-index: 1;
+}
+.amb[data-a='parede'] .im {
+  transition: opacity 0.34s linear;
+}
+.olhando .amb[data-a='parede'] .im {
+  opacity: 0;
+  transition: opacity 0.1s linear;
+}
+.cena .amb .supar {
+  width: calc(var(--u) * 0.7);
+  height: calc(var(--u) * 0.9);
+  left: calc(50% + var(--u) * (var(--sx, 0) - 0.35));
+  top: calc(50% + var(--u) * (var(--sy, 0) - 0.42));
+  opacity: 1;
+  transition: none;
+}
+.cena .amb .supar.no {
+  opacity: 0;
+  filter: brightness(0.52);
+}
+.somb {
+  position: absolute;
+  width: calc(var(--u) * 5.4);
+  height: calc(var(--u) * 5.4);
+  left: calc(50% - var(--u) * 5.4 * var(--fx, 0.5));
+  top: calc(50% - var(--u) * 5.4 * var(--fy, 0.5));
+  opacity: 0.82;
+  transition:
+    width 0.35s,
+    height 0.35s,
+    left 0.35s,
+    top 0.35s;
+}
+/* luz e escurinho do ângulo: folhas próprias sobre a placa. Nada é redesenhado no giro, só a transparência muda */
+.junta .placa {
+  position: relative;
+}
+.junta .placa > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  animation: some 0.35s;
+}
+@keyframes some {
+  0% {
+    opacity: 0;
+  }
+}
+.pl {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  opacity: 0;
+  transform: translateZ(calc(var(--w) * (var(--e) + 0.0004)));
+}
+.pl.esc-f,
+.pl.esc-t {
+  background: #1d1206;
+}
+.pl.esc-t {
+  transform: rotateY(180deg) translateZ(calc(var(--w) * (var(--e) + 0.0004)));
+}
+.topo {
+  z-index: 2;
+}
+@media (min-resolution: 1.5dppx) {
+  .zoom,
+  .obj > :not(.mi),
+  .im,
+  .liso,
+  .lisok,
+  .somb,
+  #kit-longe,
+  #kit-parede {
+    will-change: transform;
+  }
+}
+.cena .tampa {
+  will-change: transform, opacity;
+  transform: translate(48%, -3%) rotate(14deg);
+}
+.palco[data-v='caixa'] .tampa {
+  opacity: 1;
+  transform: translate(31%, -2.5%) rotate(9deg);
+}
+.palco[data-v='caixa'].fechada .tampa {
+  transform: rotate(0.03deg);
+}
+.deit .cena [data-c='caixa'] {
+  transform: rotate(-90deg);
+}
+.luz {
+  background-size: 100% 100%;
+  --pl: 0;
+  opacity: calc(var(--lf, 1) * var(--pl));
+  transition: --pl 0.45s ease-in-out;
+}
+@property --pl {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+.palco[data-c='mesa'] .luz.mesa,
+.palco[data-c='parede'] .luz.parede,
+.palco[data-c='caixa'] .luz.caixa {
+  --pl: 1;
+}
+.perola {
+  position: absolute;
+  inset: 0;
+  background: url(/cena/perola.webp) 0 0/200px;
+  opacity: 0.55;
+}

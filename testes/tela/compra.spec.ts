@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test';
+import { abreLoja, abrePlaca } from './apoio';
+
+test('compra uma placa com frase e caixa, passando pelas três etapas', async ({ page }) => {
+  await abreLoja(page);
+  await abrePlaca(page, 'coragem');
+  await expect(page.locator('#total')).toHaveText('R$\u00a040');
+  await page.locator('#continuar').click();
+  await page.locator('#ideia').click();
+  await expect(page.locator('#total')).toHaveText('R$\u00a055');
+  await page.locator('#continuar').click();
+  await page.locator('#com-caixa').click();
+  await expect(page.locator('#total')).toHaveText('R$\u00a080');
+  await expect(page.locator('#continuar')).toHaveText('Adicionar');
+  await page.locator('#continuar').click();
+  await expect(page.locator('#tela')).toBeHidden();
+  await expect(page.locator('#total-na-sacola')).toHaveText('1');
+  await page.locator('#abrir-sacola').click();
+  await expect(page.locator('#itens li')).toHaveCount(1);
+  await expect(page.locator('#total-sacola')).toHaveText('R$\u00a080');
+});
+
+test('aumentar, tirar e desfazer na sacola', async ({ page }) => {
+  await abreLoja(page);
+  await abrePlaca(page, 'coragem');
+  await page.locator('#adicionar-ja').click();
+  await expect(page.locator('#tela')).toBeHidden();
+  await page.locator('#abrir-sacola').click();
+  await page.locator('[data-m="0"]').click();
+  await page.locator('[data-m="0"]').click();
+  await expect(page.locator('#nome-desconto')).toHaveText('Desconto de 10% por 3 placas');
+  await expect(page.locator('#total-sacola')).toHaveText('R$\u00a0108');
+  await page.locator('[data-r="0"]').click();
+  await expect(page.locator('#itens')).toContainText('Sua sacola está vazia');
+  await expect(page.locator('#total-na-sacola')).toBeHidden();
+  await page.locator('#aviso-botao').click();
+  await expect(page.locator('#itens li')).toHaveCount(1);
+  await expect(page.locator('#total-na-sacola')).toHaveText('3');
+});
+
+test('a sacola continua lá ao recarregar', async ({ page }) => {
+  await abreLoja(page);
+  await abrePlaca(page, 'coragem');
+  await page.locator('#adicionar-ja').click();
+  await expect(page.locator('#total-na-sacola')).toHaveText('1');
+  await page.reload();
+  await expect(page.locator('#total-na-sacola')).toHaveText('1');
+});
+
+test('uma sacola guardada pela versão antiga da loja é aproveitada', async ({ page }) => {
+  await page.addInitScript(() => {
+    const antigo = { id: 'el-gotas', ver: 'par', on: true, msg: 'Oi', let: 'del', cx: true, d3: true, n: 2 };
+    localStorage.setItem('pos-sac', JSON.stringify([antigo]));
+  });
+  await abreLoja(page);
+  await expect(page.locator('#total-na-sacola')).toHaveText('2');
+  await page.locator('#abrir-sacola').click();
+  await expect(page.locator('#itens')).toContainText('Mesa e parede, com efeito 3D, com caixa de presente');
+  await expect(page.locator('#itens')).toContainText('No verso: “Oi”');
+  await expect(page.locator('#total-sacola')).toHaveText('R$\u00a0210');
+});

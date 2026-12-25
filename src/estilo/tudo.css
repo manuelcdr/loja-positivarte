@@ -1,0 +1,13 @@
+/* A ordem importa: um arquivo pode ajustar o que veio antes dele. */
+@import './base.css';
+@import './topo.css';
+@import './galeria.css';
+@import './abertura.css';
+@import './cena.css';
+@import './placa.css';
+@import './controles.css';
+@import './teclado.css';
+@import './etapas.css';
+@import './tela-cheia.css';
+@import './telas-largas.css';
+@import './sacola.css';

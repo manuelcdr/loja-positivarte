@@ -1,0 +1,120 @@
+.tela {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: var(--creme);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  --ct: 138px;
+  --sh: max(300px, calc(100dvh - var(--ct) - 128px));
+  --r: 1.419;
+  --u: calc(var(--w)/1.48);
+  --w: min(calc((var(--sh) - 40px) / 1.419), calc(100vw - 142px));
+}
+.tela.deit {
+  --r: 0.705;
+  --u: calc(var(--w)/2.1);
+  --w: min(calc(100vw - 48px), calc((var(--sh) - 136px) / 0.705));
+}
+.tela.ekit {
+  --ct: 204px;
+}
+.ekit .trilha > section {
+  display: grid;
+  align-content: center;
+}
+.ekit .trilha > section > * {
+  width: 100%;
+}
+.trilha {
+  transition: height 0.35s;
+}
+/* abertura: a placa sai da parede e vem para a frente, a galeria desfoca, e só então o cenário se forma em volta dela */
+.bafo {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: #3a240e2e;
+  -webkit-backdrop-filter: blur(11px);
+  backdrop-filter: blur(11px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.38s ease-out;
+  visibility: hidden;
+}
+.bafo.on {
+  opacity: 1;
+  visibility: visible;
+}
+.bafo.sai {
+  visibility: visible;
+}
+.tela:is(.chega, .forma) {
+  background: none;
+  overflow: hidden;
+}
+.tela:is(.chega, .forma) :is(.cena, #kit-longe, #kit-parede, .vistas, .volta, .fav, .lupa, .tit, .lado) {
+  transition:
+    opacity 0.42s ease-out,
+    transform 0.5s cubic-bezier(0.2, 1, 0.4, 1);
+}
+.tela.chega :is(.cena, #kit-longe, #kit-parede, .vistas, .volta, .fav, .lupa, .tit, .lado) {
+  opacity: 0 !important;
+  transition: none;
+}
+.tela.chega .lado {
+  transform: translateY(46px);
+}
+.tela.chega .palco {
+  overflow: visible;
+  background: none !important;
+}
+.tela.forma .palco {
+  transition: background-color 0.42s;
+}
+.junta.pousou .placa {
+  animation: none !important;
+}
+.pos::before {
+  content: '';
+  position: absolute;
+  inset: 3%;
+  border-radius: 7%;
+  box-shadow: 0 26px 60px 12px #1d120699;
+  opacity: 0;
+  transition: opacity 0.4s;
+  transform: translateZ(-40px);
+}
+.chega .pos::before {
+  opacity: 1;
+  transition: none;
+}
+.tela.vai {
+  opacity: 0;
+  transition: opacity 0.24s;
+}
+.tela.vai.levando :is(.pos, .junta) {
+  opacity: 0 !important;
+  transition: none;
+}
+.voo {
+  position: fixed;
+  z-index: 11;
+  margin: 0;
+  pointer-events: none;
+  object-fit: cover;
+  border-radius: 7%/4.9%;
+  box-shadow:
+    1px 2px 0 -0.5px #4a2d1c,
+    6px 6px 5px -1px #4a2f1475,
+    9px 10px 16px -2px #4a2f1440;
+}
+.voo.h {
+  border-radius: 4.9%/7%;
+}
+.mural {
+  touch-action: pan-y;
+}
+.grade.pinca {
+  will-change: transform;
+}

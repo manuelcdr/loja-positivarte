@@ -1,0 +1,77 @@
+# Loja Positivarte
+
+Loja de placas decorativas em MDF, tamanho A5 (14,8 x 21 cm). A pessoa escolhe uma placa ou um kit na
+galeria, vê em 3D na mesa e na parede, escreve uma frase no verso, escolhe caixa e monta a sacola.
+Ainda é um protótipo: não tem pagamento, frete, pedidos nem banco de dados.
+
+HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
+
+## Comandos
+
+- `npm run dev` abre a loja enquanto se edita
+- `npm test` testa preço, desconto, sacola, busca e catálogo (rápido)
+- `npm run test:tela` testa no navegador: compra, giro, voltar e o menu parado
+- `npm run build` confere os tipos e gera `dist/`, com CSS e JS dentro do `index.html`
+
+## Onde fica cada coisa
+
+- `src/dados/` artes, kits, preços, sentimentos. **Para mudar preço ou texto, é só aqui**
+- `src/regras/` preço, desconto, sacola e busca. Funções puras, sem tela, sempre com teste
+- `src/estado/loja.ts` o que o cliente escolheu. A sacola e as favoritas só mudam por `trocaSacola` e
+  `trocaFavoritas`, que guardam no aparelho e avisam as telas
+- `src/estado/cena.ts` o estado do movimento: ângulo, zoom, tela cheia
+- `src/cena/` a placa 3D e o cenário. `movimento.ts` é o coração: leva a `pose` até o `alvo` como uma mola
+- `src/telas/` galeria, abrir e fechar, etapas, painel, teclado, sacola
+- `src/estilo/` a ordem em `tudo.css` importa: um arquivo ajusta o que veio antes
+- `ferramentas/` scripts que geraram as imagens. Não fazem parte do site
+
+## Regras contra piscas (custaram caro, não quebre)
+
+1. Em movimento, só `transform` e `opacity`. Nada de máscara, mistura ou pintura durante zoom e giro.
+2. Uma troca não pode mudar a altura de nada. O painel tem a mesma altura nas três etapas.
+3. Não recrie o que já está na tela. Só escreva no elemento se o valor mudou (`escreveEm`).
+4. A imagem nova entra por cima; a antiga só sai depois de coberta.
+5. Não crie nem desfaça camadas quando o movimento termina: o `will-change` fica.
+6. Pinte antes, em `canvas`, e use pronto. Pintura que pode esperar vai em `naFilaDePintura`.
+7. Classe de estado não pode disparar de novo uma animação de entrada.
+
+Pisca em celular de verdade nem sempre aparece em teste. Mudou a cena? Peça para testar no aparelho.
+
+## Jeito de escrever
+
+- Nomes em português. Função é um verbo: `abrePeca`, `mostraGaleria`
+- Comentário explica o porquê, não o que a linha faz
+- Medidas da cena em decímetros, ângulos em graus
+- Textos da loja curtos e calorosos, sem travessão
+- Celular primeiro: alvos de toque de 44 px, contraste AA e `menosMovimento` respeitado
+
+## Cadastrar uma placa
+
+1. Arte em `public/artes/<id>.webp`: em pé 640 x 908, deitada 908 x 640
+2. Uma linha em `src/dados/artes.ts`
+3. Com relevo: os arquivos `-b`, `-m`, `-s`, `-a` e a entrada em `src/dados/relevos.json`
+4. `npm test` avisa se faltar arquivo ou se o id se repetir
+
+## Classes do CSS
+
+Ainda têm nomes curtos. As que mais aparecem:
+
+| Classe | É |
+| --- | --- |
+| `h`, `deit` | placa horizontal: no cartão, na tela |
+| `ekit`, `tem3d` | tela com kit aberto, com relevo disponível |
+| `cheia`, `toda`, `mao`, `seco` | tela cheia: abrindo, aberta, no dedo, sem transição |
+| `chega`, `forma`, `vai`, `levando`, `voo` | a placa voando da galeria e de volta |
+| `perto`, `longe`, `olhando`, `arrasta`, `pinca`, `fixo` | no palco: zoom, ângulo de lado, dedo, kit parado em 3D |
+| `amb`, `im`, `somb`, `liso`, `lisok` | cenário, foto dele, sombra viva, parede lisa, parede lisa do kit |
+| `cam`, `mi`, `pl`, `rl`, `rf`, `cs` | camada, miolo, folha de luz, relevo, frente e sombra do relevo |
+| `sp`, `supar` | suporte de mesa, suporte de parede |
+| `ic`, `ln`, `cta` | botão redondo, ícone de linha, botão principal |
+
+## Ainda falta
+
+- Artes finais (as com `real: false` são de teste) e descontos definitivos
+- Medidas reais dos suportes e o modelo atual do verso, também o das horizontais
+- Preço da caixa no kit: hoje é uma caixa só para o kit todo
+- Pagamento, frete e pedidos. O plano é Supabase, com `src/regras/` conferindo o preço também no servidor
+- Classes do CSS com nomes claros e a arrumação de `ferramentas/`

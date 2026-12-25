@@ -1,0 +1,109 @@
+/* digitando no celular: só o campo sobe, colado no teclado; --kb = altura do teclado, --cp = altura do campo */
+.tela.digita {
+  overflow: hidden;
+  --sh: calc(var(--alt) - var(--kb) - var(--cp));
+  --w: min(calc((var(--sh) - 14px) / 0.74), 90vw);
+}
+.digita .palco {
+  transition: none;
+}
+.digita .palco[data-v='verso'] :is(.pos, .cena) {
+  transform: translateY(calc(var(--w) * -0.24 - 5px));
+}
+.tela.digita.deit {
+  --w: min(calc((var(--sh) - 14px) / 0.36), 100vw);
+}
+.digita.deit .palco[data-v='verso'] :is(.pos, .cena) {
+  transform: translateY(calc(var(--w) * -0.15 + 6px));
+}
+.digita .tit,
+.digita .vistas,
+.digita .volta,
+.digita .fav {
+  opacity: 0;
+  pointer-events: none;
+}
+.digita .esc {
+  position: fixed;
+  z-index: 9;
+  left: 0;
+  right: 0;
+  bottom: var(--kb);
+  max-width: none !important;
+  background: var(--creme);
+  padding: 10px 16px;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -6px 20px #3a240e40;
+  transition: bottom 0.2s;
+  animation: sobe 0.28s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+@keyframes sobe {
+  0% {
+    translate: 0 90px;
+  }
+}
+.digita .esc::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 100vh;
+  background: var(--creme);
+}
+.digita .qual {
+  display: none;
+}
+.campo {
+  position: relative;
+}
+.campo .peq {
+  position: absolute;
+  right: 12px;
+  bottom: 9px;
+  font-size: 13px;
+  pointer-events: none;
+  background: #fffd;
+  padding: 0 2px;
+}
+.pronto {
+  display: none;
+  margin-left: auto;
+  background: var(--indigo);
+  color: var(--creme);
+}
+.digita .pronto {
+  display: grid;
+}
+.tit {
+  position: absolute;
+  z-index: 3;
+  top: 7px;
+  left: 64px;
+  right: 64px;
+  text-align: center;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.tit h2 {
+  line-height: 1.2;
+  font-size: clamp(18px, 2.4vw, 30px);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tit p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  transition: opacity 0.4s;
+}
+.palco:not([data-v='kit']) .tit h2 {
+  display: none;
+}
+.palco:not([data-v='kit']) .tit {
+  top: 4px;
+}
+.virou .palco:not([data-v='kit']) .tit p {
+  opacity: 0;
+}

@@ -1,0 +1,95 @@
+export type Sentimento = 'calma' | 'fe' | 'coragem' | 'alegria' | 'natureza' | 'amor';
+/** O que se escolhe no alto da galeria: um sentimento, tudo ou só os kits. */
+export type Categoria = Sentimento | 'todas' | 'kits';
+
+export interface Arte {
+  id: string;
+  frase: string;
+  sentimento: Sentimento;
+  /** true = arte da Positivarte; false = arte de teste */
+  real: boolean;
+  deitada: boolean;
+}
+
+export interface Kit {
+  id: string;
+  nome: string;
+  descricao?: string;
+  sentimento: Sentimento;
+  real: boolean;
+  artes: string[];
+}
+
+/** par = com os suportes, fica na mesa e na parede. cola = fininha, só com fita. */
+export type Versao = 'par' | 'cola';
+export type Letra = 'mao' | 'del';
+export type Vista = 'kit' | 'mesa' | 'parede' | 'verso' | 'caixa';
+/** Cenários em que a placa pode estar. O verso não é um cenário: ele acontece na mesa ou na parede. */
+export type Cenario = Exclude<Vista, 'verso'>;
+
+/** Tudo o que o cliente decide sobre uma placa ou um kit. */
+export interface Escolha {
+  id: string;
+  versao: Versao;
+  /** false = a frase não vai (a versão só colar não tem verso para gravar) */
+  comFrase: boolean;
+  frase: string;
+  letra: Letra;
+  caixa: boolean;
+  efeito3d: boolean;
+  kit?: string;
+  /** frases do kit, uma por placa */
+  frases?: Record<string, string>;
+}
+
+/** A peça aberta na tela: a escolha e mais onde a pessoa está nela. */
+export interface PecaAberta extends Escolha {
+  frases: Record<string, string>;
+  etapa: number;
+  vista: Vista;
+}
+
+export interface ItemDaSacola extends Escolha {
+  quantidade: number;
+}
+
+export interface Filtro {
+  categoria: Categoria;
+  busca: string;
+  /** só as artes reais, sem as de teste */
+  soReais: boolean;
+  soFavoritas: boolean;
+  /** uma placa por vez, grande */
+  umaPorVez: boolean;
+}
+
+/** x, y, largura e altura, em % da placa */
+export type Caixa = [number, number, number, number];
+
+/** Detalhe recortado que flutua à frente da placa. Medidas em % da placa. */
+export interface Relevo {
+  nome: string;
+  lugar: Caixa;
+  sombra: Caixa;
+  /** fatias do recorte [x, topo, altura], para a lateral ficar maciça de perfil */
+  fatias: [number, number, number][];
+  /** calços de acrílico [x, y, diâmetro] */
+  calcos: [number, number, number][];
+}
+
+export type Ponto = [number, number];
+export type Vetor = [number, number, number];
+export type Cor = [number, number, number];
+
+/** Posição da placa. O movimento leva a pose atual até a pose alvo, como uma mola. Ângulos em graus. */
+export interface Pose {
+  giro: number;
+  inclinacao: number;
+  camera: number;
+  /** 0 a 1: quanto a placa está na parede */
+  parede: number;
+  /** 0 a 1: quanto o detalhe em relevo já subiu */
+  relevo: number;
+  /** ângulo de visão da cena, com a placa presa na parede */
+  visao: number;
+}

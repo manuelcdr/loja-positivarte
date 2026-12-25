@@ -1,0 +1,154 @@
+import { $, marca, menosMovimento, tocado, todos, um } from '../apoio/dom';
+import { corDaParede } from '../cena/tinta';
+import { vistaDeFrente } from '../cena/vistas';
+import { ARTES } from '../dados/artes';
+import { FAIXAS } from '../dados/precos';
+import { SENTIMENTOS } from '../dados/sentimentos';
+import { aoMudar, loja, trocaFavoritas } from '../estado/loja';
+import { artesVisiveis, kitsVisiveis } from '../regras/busca';
+import { resumoDaSacola } from '../regras/preco';
+import { abreKit, abrePeca } from './abrir';
+import { soltaEstrelas } from './brilho';
+import { fechaBusca } from './busca';
+import { cartaoDaPlaca, cartaoDoKit } from './cartoes';
+import { encaixaGrade } from './grade';
+import { focaPlaca } from './personalizar';
+import type { Categoria } from '../tipos';
+
+export function mostraGaleria() {
+  const artes = artesVisiveis(loja.filtro, loja.favoritas);
+  const kits = kitsVisiveis(loja.filtro);
+  const itens = artes.map(
+    (a, i) => `<li class="${a.deitada ? 'h' : ''}" style="--i:${i}">${cartaoDaPlaca(a, i > 7)}</li>`,
+  );
+  kits.forEach((k, i) =>
+    itens.splice(
+      Math.min(4 + i * 11, itens.length),
+      0,
+      `<li class="kit" style="--i:${4 + i}">${cartaoDoKit(k)}</li>`,
+    ),
+  );
+  $('grade').innerHTML = itens.join('');
+  $('grade').classList.remove('sem');
+  $('grade').classList.toggle('um', loja.filtro.umaPorVez);
+  encaixaGrade();
+  marca($('ver-uma'), 'aria-pressed', loja.filtro.umaPorVez);
+  marca($('ver-varias'), 'aria-pressed', !loja.filtro.umaPorVez);
+  $('contagem').innerHTML =
+    [
+      artes.length || !kits.length
+        ? artes.length +
+          (artes.length == 1 ? ' placa' : ' placas') +
+          (loja.filtro.soFavoritas ? (artes.length == 1 ? ' favorita' : ' favoritas') : '')
+        : '',
+      kits.length ? kits.length + (kits.length == 1 ? ' kit' : ' kits') : '',
+    ]
+      .filter(Boolean)
+      .join(' e ') + `<small>${FAIXAS[0][0]} ou mais: ${FAIXAS[0][1]}% de desconto</small>`;
+  $('mural').style.setProperty('--parede', `rgb(${corDaParede(loja.filtro.categoria)})`);
+  $('sentimentos').innerHTML = Object.entries(SENTIMENTOS)
+    .map(
+      ([k, [n, c]]) =>
+        `<button data-s="${k}" style="--c:${c}" aria-pressed="${k == loja.filtro.categoria}">${n}</button>`,
+    )
+    .join('');
+  marca($('ver-favoritas'), 'aria-pressed', loja.filtro.soFavoritas);
+  $('vazio').hidden = !!(artes.length + kits.length);
+  if (!(artes.length + kits.length))
+    $('vazio').innerHTML =
+      loja.filtro.soFavoritas && !loja.favoritas.length
+        ? '<h2>Nenhuma favorita ainda</h2>Toque no coração das placas que combinam com você e elas ficam guardadas aqui.<br><button class="cta" data-limpa>Ver todas as placas</button>'
+        : '<h2>Nada com essa busca</h2>Tente outra palavra ou outro sentimento.<br><button class="cta" data-limpa>Ver todas as placas</button>';
+  atualizaContadores();
+}
+
+function atualizaContadores() {
+  const placas = resumoDaSacola(loja.sacola).placas;
+  $('total-na-sacola').hidden = !placas;
+  $('total-na-sacola').textContent = String(placas);
+  $('total-favoritas').hidden = !loja.favoritas.length;
+  $('total-favoritas').textContent = String(loja.favoritas.length);
+  $('abrir-sacola').setAttribute('aria-label', `Sacola, ${placas} ${placas == 1 ? 'placa' : 'placas'}`);
+}
+
+export function alternaFavorita(id: string) {
+  const favorita = !loja.favoritas.includes(id);
+  trocaFavoritas(favorita ? [...loja.favoritas, id] : loja.favoritas.filter((x) => x != id));
+  todos(`[data-fav="${id}"]`).forEach((b) => marca(b, 'aria-pressed', favorita));
+  if (loja.peca?.id == id) marca($('favoritar'), 'aria-pressed', favorita);
+  if (loja.filtro.soFavoritas && !loja.peca) mostraGaleria();
+}
+
+export function ligaGaleria() {
+  aoMudar(atualizaContadores);
+  document.addEventListener('click', (e) => {
+    const enfeite_ = tocado(e, '[data-bal]');
+    if (enfeite_) {
+      enfeite_.classList.remove('balanca');
+      void enfeite_.offsetWidth;
+      enfeite_.classList.add('balanca');
+      return;
+    }
+    const botao = tocado(e, 'button');
+    if (!botao) return;
+    const d = botao.dataset;
+    if (d.ir) {
+      if (d.ir in SENTIMENTOS) {
+        loja.filtro.categoria = d.ir as Categoria;
+        mostraGaleria();
+        um(`[data-s="${d.ir}"]`).scrollIntoView({ block: 'nearest', inline: 'center' });
+        scrollTo({ top: $('mural').offsetTop - 60, behavior: 'instant' });
+        return;
+      }
+      const l = artesVisiveis(loja.filtro, loja.favoritas).filter((a) => !a.deitada);
+      const x = l[(Math.random() * Math.min(l.length, 12)) | 0];
+      return abrePeca(x.id, botao, {
+        escolha: d.ir == 'verso' ? { etapa: 1 } : d.ir == 'caixa' ? { etapa: 2, caixa: true } : {},
+      });
+    }
+
+    if (d.fav) alternaFavorita(d.fav);
+    else if (d.abre) abrePeca(d.abre, botao);
+    else if (d.kit) abreKit(d.kit, botao);
+    else if (d.foca) focaPlaca(d.foca, botao.closest<HTMLElement>('#qual-placa') ? 'verso' : vistaDeFrente());
+    else if (d.s) {
+      loja.filtro.categoria = d.s as Categoria;
+      mostraGaleria();
+      um(`[data-s="${d.s}"]`).scrollIntoView({ block: 'nearest', inline: 'center' });
+    } else if ('limpa' in d) {
+      loja.filtro = { ...loja.filtro, categoria: 'todas', busca: '', soFavoritas: false };
+      fechaBusca();
+      mostraGaleria();
+    }
+  });
+  addEventListener(
+    'scroll',
+    () => {
+      const rolagem = scrollY;
+      if (rolagem > 90 && rolagem > rolagemAnterior) $('sorte').classList.add('curta');
+      else if (rolagem < 40) $('sorte').classList.remove('curta');
+      rolagemAnterior = rolagem;
+    },
+    { passive: true },
+  );
+  $('ver-favoritas').onclick = () => {
+    loja.filtro.soFavoritas = !loja.filtro.soFavoritas;
+    mostraGaleria();
+    $('mural').scrollIntoView({ block: 'nearest' });
+  };
+  $('voltar-ao-inicio').onclick = () => {
+    loja.filtro = { ...loja.filtro, categoria: 'todas', busca: '', soFavoritas: false };
+    fechaBusca();
+    mostraGaleria();
+    scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  $('sorte').onclick = () => {
+    let l = artesVisiveis(loja.filtro, loja.favoritas);
+    if (!l.length) l = ARTES.filter((a) => !loja.filtro.soReais || a.real);
+    const a = l[(Math.random() * l.length) | 0];
+    soltaEstrelas($('sorte'));
+    setTimeout(() => abrePeca(a.id, $('sorte')), menosMovimento ? 0 : 380);
+  };
+}
+
+let rolagemAnterior = 0;

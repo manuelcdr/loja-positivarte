@@ -1,0 +1,22 @@
+import { existsSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { ARTES, existeArte, imagemDa } from '../../src/dados/artes';
+import { KITS } from '../../src/dados/kits';
+import { RELEVOS } from '../../src/dados/relevos';
+
+// pega o erro mais comum ao cadastrar uma peça: esquecer um arquivo ou repetir um id
+describe('catálogo', () => {
+  it('não repete id', () => {
+    expect(new Set(ARTES.map((a) => a.id)).size).toBe(ARTES.length);
+  });
+  it.each(ARTES.map((a) => [a.id, a] as const))('%s tem a imagem', (_, arte) => {
+    expect(existsSync('public/' + imagemDa(arte))).toBe(true);
+  });
+  it.each(Object.keys(RELEVOS))('relevo de %s tem as quatro folhas', (id) => {
+    for (const folha of ['-b', '-m', '-s', '-a'])
+      expect(existsSync(`public/artes/${id}${folha}.webp`)).toBe(true);
+  });
+  it.each(KITS.map((k) => [k.nome, k] as const))('kit %s só tem artes que existem', (_, kit) => {
+    expect(kit.artes.every(existeArte)).toBe(true);
+  });
+});

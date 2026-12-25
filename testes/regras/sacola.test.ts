@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { itemDaPeca, juntaItem, mudaQuantidade } from '../../src/regras/sacola';
+import type { Escolha } from '../../src/tipos';
+
+const placa: Escolha = {
+  id: 'el-gotas',
+  versao: 'par',
+  comFrase: true,
+  frase: '',
+  letra: 'mao',
+  caixa: false,
+  efeito3d: false,
+};
+
+describe('o que vai para a sacola', () => {
+  it('tira espaços da frase e marca se ela vale', () => {
+    expect(itemDaPeca({ ...placa, frase: '  Com amor ' })).toMatchObject({
+      frase: 'Com amor',
+      comFrase: true,
+    });
+    expect(itemDaPeca({ ...placa, frase: '  ' })).toMatchObject({ frase: '', comFrase: false });
+    expect(itemDaPeca({ ...placa, frase: 'Oi', versao: 'cola' })).toMatchObject({
+      frase: '',
+      comFrase: false,
+    });
+  });
+  it('só leva o efeito 3D se a arte tiver relevo', () => {
+    expect(itemDaPeca({ ...placa, efeito3d: true }).efeito3d).toBe(true);
+    expect(itemDaPeca({ ...placa, id: 'nao-existe', efeito3d: true }).efeito3d).toBe(false);
+  });
+  it('no kit, guarda só as frases escritas', () => {
+    const kit = { ...placa, kit: 'elementos', frases: { 'el-sol': 'Oi', 'el-folha': ' ' } };
+    expect(itemDaPeca(kit)).toMatchObject({
+      kit: 'elementos',
+      id: 'el-sol',
+      frase: '',
+      frases: { 'el-sol': 'Oi' },
+    });
+  });
+});
+
+describe('itens iguais', () => {
+  it('somam na quantidade em vez de repetir', () => {
+    const duas = juntaItem(juntaItem([], itemDaPeca(placa)), itemDaPeca(placa));
+    expect(duas).toHaveLength(1);
+    expect(duas[0].quantidade).toBe(2);
+  });
+  it('ficam separados se mudar a frase, a versão ou o efeito 3D', () => {
+    let sacola = juntaItem([], itemDaPeca(placa));
+    for (const outra of [{ frase: 'Oi' }, { versao: 'cola' as const }, { efeito3d: true }])
+      sacola = juntaItem(sacola, itemDaPeca({ ...placa, ...outra }));
+    expect(sacola).toHaveLength(4);
+  });
+  it('não alteram a sacola original', () => {
+    const antes = juntaItem([], itemDaPeca(placa));
+    mudaQuantidade(antes, 0, +1);
+    expect(antes[0].quantidade).toBe(1);
+  });
+});

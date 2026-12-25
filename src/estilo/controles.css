@@ -1,0 +1,129 @@
+.vistas {
+  position: absolute;
+  z-index: 3;
+  left: 8px;
+  top: 62px;
+  transition: opacity 0.2s;
+}
+.vistas div {
+  display: grid;
+  gap: 2px;
+  background: #fff5e6a6;
+  border-radius: 18px;
+  padding: 3px;
+}
+.vistas button {
+  width: 50px;
+  height: 48px;
+  border-radius: 15px;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 600;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.vistas svg {
+  width: 22px;
+  height: 22px;
+}
+.vistas button[aria-pressed='true'] {
+  background: var(--indigo);
+  color: var(--creme);
+}
+.ekit .vistas button {
+  height: 45px;
+}
+.volta {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  left: 12px;
+  background: var(--creme);
+}
+.palco .fav {
+  top: 10px;
+  right: 12px;
+  bottom: auto;
+  z-index: 3;
+  box-shadow: none;
+}
+.pos,
+.cena {
+  transform: translateY(0%) scale(1);
+}
+
+.junta {
+  position: absolute;
+  inset: 50px 12px 64px;
+  display: grid;
+  place-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  grid-template-columns: min(100%, 900px);
+}
+
+.junta .fila {
+  grid-auto-columns: min(190px, calc((100% - 3 * clamp(8px, 2.5vw, 26px)) / 4));
+}
+.junta .placa {
+  box-shadow:
+    0 0 0 0.5px #4a2d1c66,
+    calc(var(--ku, 50px) * 0.1) calc(var(--ku, 50px) * 0.09) calc(var(--ku, 50px) * 0.07) #5a3c1c70,
+    0 0 calc(var(--ku, 50px) * 0.14) #5a3c1c3d;
+}
+.palco[data-v='kit'] .junta {
+  opacity: 1;
+  pointer-events: auto;
+}
+.palco[data-v='kit'] .pos {
+  opacity: 0;
+  pointer-events: none;
+}
+.palco[data-v='kit'] .junta .placa {
+  animation: entra 0.5s both cubic-bezier(0.3, 1.5, 0.5, 1);
+  animation-delay: calc(var(--i) * 80ms);
+}
+
+.qual {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 40px;
+  justify-content: start;
+  gap: 16px;
+  padding: 4px 4px 2px;
+}
+.qual button {
+  position: relative;
+  border-radius: 7px;
+  aspect-ratio: 148/210;
+}
+.qual img {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  display: block;
+}
+.qual button[aria-pressed='true'] {
+  outline: 3px solid var(--indigo);
+  outline-offset: 3px;
+}
+.qual svg {
+  position: absolute;
+  right: -10px;
+  top: -8px;
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--indigo);
+  fill: var(--areia);
+}
+.palco[data-v='caixa'] :is(.pos, .cena) {
+  transform: translateY(1%) scale(0.86);
+}
