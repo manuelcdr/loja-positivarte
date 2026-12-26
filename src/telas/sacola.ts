@@ -1,11 +1,12 @@
-import { acabamentoDe } from '../dados/acabamentos';
 import { $, escapa, tocado } from '../apoio/dom';
+import { vaiPara } from '../apoio/endereco';
 import { arteDe, imagemDa } from '../dados/artes';
 import { kitDe } from '../dados/kits';
 import { FAIXAS } from '../dados/precos';
 import { aoMudar, atual, loja, trocaSacola } from '../estado/loja';
+import { meusPedidos } from '../estado/pedidos';
 import { avisoDeDesconto, precoCheio, reais, resumoDaSacola } from '../regras/preco';
-import { itemDaPeca, juntaItem, mudaQuantidade } from '../regras/sacola';
+import { escolhasDoItem, itemDaPeca, juntaItem, mudaQuantidade } from '../regras/sacola';
 import { abrePeca, voltaParaGaleria } from './abrir';
 import { mostraAviso } from './aviso';
 import { soltaEstrelas, voaParaSacola } from './brilho';
@@ -24,6 +25,10 @@ export function ligaSacola() {
     if (!botao) return;
     const dados = botao.dataset;
     if ('x' in dados) return fechaSacola();
+    if (dados.acompanha) {
+      fechaSacola();
+      return vaiPara('pedido-' + dados.acompanha);
+    }
     const i = Number(dados.m ?? dados.d ?? dados.r ?? dados.e);
     const item = loja.sacola[i];
     if (dados.e) {
@@ -40,9 +45,8 @@ export function ligaSacola() {
     }
   };
   $('pagar').onclick = () => {
-    $('nota-pagamento').textContent =
-      'Aqui entram endereço, frete e pagamento. Essa parte ainda não existe no protótipo.';
-    soltaEstrelas($('pagar'));
+    fechaSacola();
+    vaiPara('comprar');
   };
   $('abrir-sacola').onclick = abreSacola;
   $('fechar-sacola').onclick = fechaSacola;
@@ -72,7 +76,7 @@ function poeNaSacola(botao: HTMLElement) {
   }, 90);
 }
 
-function abreSacola() {
+export function abreSacola() {
   $('aviso').hidden = true;
   $('sacola').hidden = false;
   document.body.style.overflow = 'hidden';
@@ -94,16 +98,6 @@ function linhaDaSacola(item: ItemDaSacola, i: number) {
   const foto = kit
     ? `<div class="mini">${kit.artes.map((id) => imagem(arteDe(id))).join('')}</div>`
     : `<div class="placa${arte.deitada ? ' h' : ''}">${imagem(arte)}</div>`;
-  const escolhas =
-    (kit ? kit.artes.length + ' placas. ' : '') +
-    (item.versao == 'par' ? 'Mesa e parede' : 'Só colar') +
-    (item.efeito3d ? ', com efeito 3D' : '') +
-    (item.acabamento == 'mdf'
-      ? ' em MDF'
-      : item.acabamento
-        ? ' em acrílico ' + acabamentoDe(item.acabamento).nome.toLowerCase()
-        : '') +
-    (item.caixa ? ', com caixa de presente' : '');
   const frasesDoKit = Object.entries(item.frases ?? {})
     .map(([id, frase]) => `<p>Verso, ${escapa(arteDe(id).frase)}: “${escapa(frase)}”</p>`)
     .join('');
@@ -113,7 +107,7 @@ function linhaDaSacola(item: ItemDaSacola, i: number) {
     `<button class="m" data-m="${i}" aria-label="Aumentar">+</button>` +
     `<button class="tx" data-e="${i}">Editar</button><button class="tx" data-r="${i}">Tirar</button>`;
   return (
-    `<li>${foto}<div><b>${kit ? 'Kit ' + escapa(kit.nome) : escapa(arte.frase)}</b><p>${escolhas}</p>${verso}` +
+    `<li>${foto}<div><b>${kit ? 'Kit ' + escapa(kit.nome) : escapa(arte.frase)}</b><p>${escolhasDoItem(item)}</p>${verso}` +
     `<b style="margin-top:4px">${reais(precoCheio(item) * item.quantidade)}</b>` +
     `<div class="qt">${botoes}</div></div></li>`
   );
@@ -125,11 +119,21 @@ const SACOLA_VAZIA =
   '<p style="margin:8px 0 20px">Tem uma placa esperando por você na parede.</p>' +
   '<button class="cta" data-x>Ver as placas</button></li>';
 
+/** O caminho de volta para o último pedido feito neste aparelho. */
+function linhaDoPedido() {
+  const pedido = meusPedidos().at(-1);
+  if (!pedido) return '';
+  return (
+    '<li style="display:block;border:0;text-align:center">' +
+    `<button class="leve" data-acompanha="${pedido.numero}">Acompanhar o pedido ${pedido.numero}</button></li>`
+  );
+}
+
 function mostraSacola() {
   $('nota-pagamento').textContent =
     'Desconto de exemplo, não vale sobre a caixa. Frete e pagamento entram na próxima etapa.';
   $('fechamento').hidden = !loja.sacola.length;
-  $('itens').innerHTML = loja.sacola.map(linhaDaSacola).join('') || SACOLA_VAZIA;
+  $('itens').innerHTML = (loja.sacola.map(linhaDaSacola).join('') || SACOLA_VAZIA) + linhaDoPedido();
   const resumo = resumoDaSacola(loja.sacola);
   const maiorFaixa = FAIXAS.at(-1)![0];
   $('total-sacola').textContent = reais(resumo.total);

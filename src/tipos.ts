@@ -57,6 +57,38 @@ export interface ItemDaSacola extends Escolha {
   quantidade: number;
 }
 
+/** Por onde o pedido passa na oficina, em ordem. */
+export type EtapaDoPedido = 'novo' | 'producao' | 'embalar' | 'postar' | 'enviado' | 'entregue';
+export type Pagamento = 'pix' | 'cartao';
+
+export interface Entrega {
+  nome: string;
+  email: string;
+  cep: string;
+  rua: string;
+  numero: string;
+  complemento: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
+}
+
+export interface Pedido {
+  numero: number;
+  itens: ItemDaSacola[];
+  entrega: Entrega;
+  /** id em src/dados/envio.ts */
+  envio: string;
+  pagamento: Pagamento;
+  /** em reais, como foi cobrado: mudar o preço da loja depois não muda o pedido */
+  valores: { produtos: number; desconto: number; frete: number; total: number };
+  /** a última é a etapa de agora. em = quando entrou nela, em milissegundos */
+  historico: { etapa: EtapaDoPedido; em: number }[];
+  rastreio: string;
+  /** posto pelo botão de exemplos do painel: não é compra de quem usa este aparelho */
+  exemplo?: true;
+}
+
 export interface Filtro {
   categoria: Categoria;
   busca: string;

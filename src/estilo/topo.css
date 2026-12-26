@@ -199,3 +199,13 @@ header {
   background: var(--indigo);
   color: var(--creme);
 }
+
+/* com quatro botões, o nome da marca cede um pouco de espaço no celular estreito */
+@media (max-width: 400px) {
+  .logo {
+    gap: 6px;
+  }
+  .logo svg + svg {
+    width: clamp(64px, calc(100vw - 254px), 122px);
+  }
+}

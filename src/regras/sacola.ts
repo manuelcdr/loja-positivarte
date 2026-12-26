@@ -1,4 +1,4 @@
-import { acabamentoNaPeca } from '../dados/acabamentos';
+import { acabamentoDe, acabamentoNaPeca } from '../dados/acabamentos';
 import { kitDe } from '../dados/kits';
 import { RELEVOS } from '../dados/relevos';
 import { quantasFrases } from './preco';
@@ -30,6 +30,23 @@ export function itemDaPeca(escolha: Escolha): Escolha {
   return { ...item, kit: escolha.kit, frases: comFrase ? Object.fromEntries(escritas) : {} };
 }
 
+/** O que foi escolhido, numa frase: na sacola, no pedido e no painel. */
+export function escolhasDoItem(item: Escolha) {
+  const material =
+    item.acabamento == 'mdf'
+      ? ' em MDF'
+      : item.acabamento
+        ? ' em acrílico ' + acabamentoDe(item.acabamento).nome.toLowerCase()
+        : '';
+  return (
+    (item.kit ? kitDe(item.kit).artes.length + ' placas. ' : '') +
+    (item.versao == 'par' ? 'Mesa e parede' : 'Só colar') +
+    (item.efeito3d ? ', com efeito 3D' : '') +
+    material +
+    (item.caixa ? ', com caixa de presente' : '')
+  );
+}
+
 /** Sacolas de antes desta escolha não têm acabamento: valem como o de fábrica da peça. */
 const acabamentoDoItem = (item: Escolha) => acabamentoNaPeca(RELEVOS[item.id], item.acabamento);
 
@@ -48,6 +65,14 @@ export function juntaItem(sacola: ItemDaSacola[], item: Escolha): ItemDaSacola[]
   const i = sacola.findIndex((x) => mesmoItem(x, item));
   return i >= 0 ? mudaQuantidade(sacola, i, +1) : [{ ...item, quantidade: 1 }, ...sacola];
 }
+
+/** Põe os itens de um pedido antigo na sacola de agora, somando aos que já estiverem nela. */
+export const compraDeNovo = (sacola: ItemDaSacola[], itens: ItemDaSacola[]) =>
+  itens.reduceRight(
+    (soma, { quantidade, ...item }) =>
+      Array.from({ length: quantidade }).reduce<ItemDaSacola[]>((s) => juntaItem(s, item), soma),
+    sacola,
+  );
 
 export const mudaQuantidade = (sacola: ItemDaSacola[], i: number, soma: number) =>
   sacola.map((item, j) => (j == i ? { ...item, quantidade: item.quantidade + soma } : item));

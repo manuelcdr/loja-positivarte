@@ -47,6 +47,12 @@
           /></svg
         ><span class="n" id="total-favoritas" hidden></span>
       </button>
+      <button class="ic" id="abrir-conta" aria-label="Minha conta">
+        <svg viewBox="0 0 24 24" class="ln">
+          <circle cx="12" cy="8.500" r="4" />
+          <path d="M4.500 20c.8-4 3.700-6 7.500-6s6.700 2 7.500 6" />
+        </svg>
+      </button>
       <button class="ic" id="abrir-sacola" aria-label="Sacola">
         <svg viewBox="0 0 24 24" class="ln">
           <path d="M5 8h14l1 12H4L5 8ZM8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500" /></svg
@@ -306,6 +312,15 @@
           <p id="nota-pagamento">Frete e pagamento entram na próxima etapa.</p>
         </div>
       </div>
+    </div>
+    <div class="folha" id="folha" role="dialog" aria-modal="true" aria-labelledby="folha-titulo" hidden>
+      <div class="ftopo">
+        <button class="ic" id="folha-voltar" aria-label="Voltar">
+          <svg viewBox="0 0 24 24" class="ln"><path d="M14.500 5.500 8 12l6.500 6.500" /></svg>
+        </button>
+        <h1 id="folha-titulo" tabindex="-1"></h1>
+      </div>
+      <div id="folha-corpo"></div>
     </div>
     <div class="aviso" id="aviso" role="status" hidden>
       <span id="aviso-texto"></span><button id="aviso-botao"></button>
