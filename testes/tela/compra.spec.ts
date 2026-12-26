@@ -59,3 +59,12 @@ test('uma sacola guardada pela versão antiga da loja é aproveitada', async ({ 
   await expect(page.locator('#itens')).toContainText('No verso: “Oi”');
   await expect(page.locator('#total-sacola')).toHaveText('R$\u00a0210');
 });
+
+test('o kit abre com o mesmo preço do cartão', async ({ page }) => {
+  await abreLoja(page);
+  const cartao = page.locator('#grade [data-kit="elementos"]');
+  const preco = await cartao.locator('.kitl > span:last-child').innerText();
+  await cartao.click();
+  await expect(page.locator('#total')).toBeVisible();
+  expect(preco.split('\n').at(-1)).toBe(await page.locator('#total').innerText());
+});

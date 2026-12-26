@@ -45,6 +45,12 @@ describe('itens iguais', () => {
     expect(duas).toHaveLength(1);
     expect(duas[0].quantidade).toBe(2);
   });
+  it('somam também quando as frases do kit foram escritas em outra ordem', () => {
+    const kit = { ...placa, kit: 'elementos' };
+    const um = itemDaPeca({ ...kit, frases: { 'el-sol': 'Oi', 'el-folha': 'Olá' } });
+    const outro = itemDaPeca({ ...kit, frases: { 'el-folha': 'Olá', 'el-sol': 'Oi' } });
+    expect(juntaItem(juntaItem([], um), outro)).toHaveLength(1);
+  });
   it('ficam separados se mudar a frase, a versão ou o efeito 3D', () => {
     let sacola = juntaItem([], itemDaPeca(placa));
     for (const outra of [{ frase: 'Oi' }, { versao: 'cola' as const }, { efeito3d: true }])

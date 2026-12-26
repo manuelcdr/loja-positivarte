@@ -17,7 +17,11 @@ export function itemDaPeca(escolha: Escolha): Escolha {
     efeito3d: escolha.efeito3d && artes.every((id) => id in RELEVOS),
   };
   if (!escolha.kit) return item;
-  const escritas = Object.entries(escolha.frases || {}).filter(([, frase]) => frase.trim());
+  // na ordem das placas do kit, não na ordem em que a pessoa escreveu
+  const escritas = artes.flatMap((id) => {
+    const frase = escolha.frases?.[id]?.trim();
+    return frase ? [[id, frase]] : [];
+  });
   return { ...item, kit: escolha.kit, frases: comFrase ? Object.fromEntries(escritas) : {} };
 }
 

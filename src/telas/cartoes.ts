@@ -5,7 +5,8 @@ import { descontoPor, reais } from '../regras/preco';
 import type { Arte, Kit } from '../tipos';
 
 export function cartaoDoKit(kit: Kit) {
-  const cheio = PRECO.cola * kit.artes.length;
+  // com os suportes, que é como o kit abre: o preço não pode mudar no toque
+  const cheio = PRECO.par * kit.artes.length;
   const comDesconto = cheio * (1 - descontoPor(kit.artes.length) / 100);
   const imagem = (id: string) =>
     `<span class="placa"><img src="${imagemDa(arteDe(id))}" alt="" loading="lazy" width="640" height="908"></span>`;
