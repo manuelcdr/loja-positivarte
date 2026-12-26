@@ -39,6 +39,8 @@ export function mostraAcompanhar(corpo: HTMLElement, pedido?: Pedido) {
   corpo.innerHTML =
     `<div class="duas"><div><p class="ola">Oi, ${escapa(nome.split(' ')[0])}!</p>` +
     `<h2 class="agora">${agora.recado}</h2>` +
+    // o site é público: ninguém pode sair daqui achando que comprou de verdade
+    '<div class="recado"><p><b>Pedido de teste.</b> Nada foi cobrado e nada será enviado.</p></div>' +
     (rastreio
       ? `<div class="recado"><p>Código de rastreio<br><b class="codigo">${escapa(rastreio)}</b></p></div>`
       : '') +

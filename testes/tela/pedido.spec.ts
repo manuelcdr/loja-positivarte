@@ -28,6 +28,7 @@ test('da sacola ao pedido entregue, com o cliente acompanhando em outra aba', as
 
   await expect(page).toHaveURL(/#pedido-1001$/);
   await expect(page.locator('[aria-current=step]')).toContainText('Pedido recebido');
+  await expect(page.locator('#folha')).toContainText('Nada foi cobrado');
   await expect(page.locator('#folha .alto')).toHaveCount(1);
   await expect(page.locator('#total-na-sacola')).toBeHidden();
 
