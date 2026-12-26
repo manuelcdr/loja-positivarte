@@ -23,8 +23,10 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 - `src/estado/cena.ts` o estado do movimento: ângulo, zoom, tela cheia
 - `src/cena/` a placa 3D e o cenário. `movimento.ts` é o coração: leva a `pose` até o `alvo` como uma mola
 - `src/telas/` galeria, abrir e fechar, etapas, painel, teclado, sacola
-- `src/telas/folha.ts` as telas de página inteira, pelo endereço: `#comprar`, `#pedido-1001`, `#painel` e
-  `#painel-1001`. Os pedidos só mudam por `trocaPedidos` e `trocaPedido`, em `src/estado/pedidos.ts`
+- `src/telas/folha.ts` as telas de página inteira, pelo endereço: `#comprar`, `#conta`, `#pedido-1001`,
+  `#painel` e `#painel-1001`. Os pedidos só mudam por `trocaPedidos` e `trocaPedido`, em `src/estado/pedidos.ts`
+- `src/producao/` os arquivos da oficina. Cada um é uma `Prancha` em milímetros, e dela saem o DXF, o PDF e o
+  desenho no painel. Letras e gravações viram contornos em `gravura.ts`
 - `src/estilo/` a ordem em `tudo.css` importa: um arquivo ajusta o que veio antes
 - `ferramentas/` scripts que geraram as imagens. Não fazem parte do site
 
@@ -77,12 +79,14 @@ Ainda têm nomes curtos. As que mais aparecem:
 - Impressão em A4, com linhas guias iguais às do arquivo de corte: a folha é adesivada no MDF, alinhada na laser
   por elas e só então cortada. Relevo em MDF vai na mesma folha e no mesmo corte da frente
 - Corte em DXF, para o RDWorks. **Preto = cortar, vermelho = gravar, verde = linhas guias**
-- `src/regras/producao.ts` diz quais arquivos cada placa pede
+- `src/regras/producao.ts` diz quais arquivos cada placa pede. `src/dados/moldes.ts` tem as medidas, **ainda
+  provisórias**, e a lista das placas que já têm os arquivos conferidos
+- Mudou um molde? Abra o DXF num leitor de verdade e confira as medidas, não só o desenho no painel
 
 ## Ainda falta
 
-- Gerar os arquivos de produção no painel. Moldes e artes em alta não entram neste repositório, que é público
-
+- Moldes definitivos, linhas guias iguais às da oficina e os arquivos das outras placas. Relevo em MDF ainda não
+  tem o corte em contorno. Moldes finais e artes em alta não entram neste repositório, que é público
 - Artes finais (as com `real: false` são de teste) e descontos definitivos
 - Medidas reais dos suportes e o modelo atual do verso, também o das horizontais
 - Preço da caixa no kit: hoje é uma caixa só para o kit todo

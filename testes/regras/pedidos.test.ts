@@ -133,7 +133,9 @@ describe('arquivos de cada placa', () => {
       'Verso',
       'Suportes',
     ]);
-    expect(arquivosDoItem(item())[0].arquivos[2].detalhe).toBe('Espelhado prata, corte e gravação');
+    expect(arquivosDoItem(item())[0].arquivos[2].detalhe).toBe(
+      'Espelhado prata, corte e gravação, visto de frente',
+    );
   });
 
   it('relevo em MDF vai junto da frente', () => {

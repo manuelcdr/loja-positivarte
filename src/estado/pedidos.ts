@@ -13,6 +13,8 @@ let pedidos = lePedidos();
 const ouvintes: (() => void)[] = [];
 
 export const todosOsPedidos = () => pedidos;
+/** Os que foram comprados neste aparelho. Com contas de verdade, vira "os desta pessoa". */
+export const meusPedidos = () => pedidos.filter((p) => !p.exemplo);
 export const pedidoDe = (numero: number) => pedidos.find((p) => p.numero == numero);
 export const aoMudarPedidos = (ouvinte: () => void) => ouvintes.push(ouvinte);
 

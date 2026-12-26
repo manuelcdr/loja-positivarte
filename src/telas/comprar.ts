@@ -1,26 +1,16 @@
-import { $, escapa, escreveEm, todos, um } from '../apoio/dom';
+import { $, escapa, um } from '../apoio/dom';
 import { vaiPara } from '../apoio/endereco';
 import { ENVIOS } from '../dados/envio';
 import { ENTREGA_DE_EXEMPLO } from '../dados/pedidos-de-exemplo';
 import { loja, trocaSacola } from '../estado/loja';
+import { minhaConta, trocaConta } from '../estado/conta';
 import { todosOsPedidos, trocaPedidos } from '../estado/pedidos';
 import { confereEntrega, novoPedido, valoresDoPedido } from '../regras/pedidos';
 import { precoCheio, reais } from '../regras/preco';
 import { escolhasDoItem } from '../regras/sacola';
+import { camposDaEntrega, mostraErro, mostraErros, preencheEntrega } from './campos-da-entrega';
 import { fotosDoItem, nomeDoItem, pintaRelevos } from './itens-do-pedido';
 import type { Entrega, Pagamento } from '../tipos';
-
-const CAMPOS: { id: keyof Entrega; nome: string; tamanho?: string; extra?: string }[] = [
-  { id: 'nome', nome: 'Nome de quem recebe' },
-  { id: 'email', nome: 'E-mail', extra: 'type="email" inputmode="email"' },
-  { id: 'cep', nome: 'CEP', tamanho: 'meio', extra: 'inputmode="numeric" maxlength="9"' },
-  { id: 'rua', nome: 'Rua' },
-  { id: 'numero', nome: 'Número', tamanho: 'meio' },
-  { id: 'complemento', nome: 'Complemento (se tiver)', tamanho: 'meio' },
-  { id: 'bairro', nome: 'Bairro' },
-  { id: 'cidade', nome: 'Cidade', tamanho: 'maior' },
-  { id: 'uf', nome: 'Estado', tamanho: 'menor', extra: 'maxlength="2" autocapitalize="characters"' },
-];
 
 const PAGAMENTOS: { id: Pagamento; nome: string }[] = [
   { id: 'pix', nome: 'Pix' },
@@ -29,16 +19,16 @@ const PAGAMENTOS: { id: Pagamento; nome: string }[] = [
 
 /** Fica enquanto a página está aberta: dá para voltar à sacola e não perder o que já escreveu. */
 const rascunho = {
-  entrega: Object.fromEntries(CAMPOS.map((c) => [c.id, ''])) as unknown as Entrega,
+  /** null = a pessoa ainda não escreveu nada aqui: valem os dados da conta */
+  entrega: null as Entrega | null,
   envio: ENVIOS[0].id,
   pagamento: 'pix' as Pagamento,
 };
 
-// autocomplete desligado de propósito: no protótipo não queremos o endereço de verdade de ninguém
-const campo = ({ id, nome, tamanho, extra }: (typeof CAMPOS)[number]) =>
-  `<label class="campo ${tamanho ?? ''}"><span>${nome}</span>` +
-  `<input id="entrega-${id}" name="${id}" value="${escapa(rascunho.entrega[id])}" autocomplete="off" ` +
-  `aria-describedby="erro-${id}" ${extra ?? ''}><small id="erro-${id}" class="erro"></small></label>`;
+const entregaDeAgora = () => rascunho.entrega ?? minhaConta();
+
+/** Os dados da conta mudaram, e é com eles que a próxima compra começa. */
+export const esqueceRascunho = () => (rascunho.entrega = null);
 
 const opcao = (grupo: string, id: string, texto: string, marcada: boolean) =>
   `<label class="opcao"><input type="radio" name="${grupo}" value="${id}"${marcada ? ' checked' : ''}>${texto}</label>`;
@@ -62,7 +52,7 @@ export function mostraComprar(corpo: HTMLElement) {
     '<form class="duas" id="form-comprar" novalidate><div>' +
     '<div class="recado"><p><b>Isto é um protótipo.</b> Nada é cobrado nem enviado. Use dados inventados.</p>' +
     '<button type="button" class="leve" id="preencher">Preencher com dados inventados</button></div>' +
-    `<fieldset><legend>Entrega</legend><div class="campos">${CAMPOS.map(campo).join('')}</div></fieldset>` +
+    `<fieldset><legend>Entrega</legend>${camposDaEntrega(entregaDeAgora())}<label class="guardar"><input type="checkbox" name="guardar">Guardar para a próxima compra</label></fieldset>` +
     `<fieldset><legend>Envio</legend>${ENVIOS.map((x) =>
       opcao(
         'envio',
@@ -86,17 +76,14 @@ export function mostraComprar(corpo: HTMLElement) {
       rascunho.envio = value;
       mostraContas();
     } else if (name == 'pagamento') rascunho.pagamento = value as Pagamento;
-    else {
-      rascunho.entrega[name as keyof Entrega] = value;
+    else if (name != 'guardar') {
+      rascunho.entrega = { ...entregaDeAgora(), [name]: value };
       mostraErro(name, '');
     }
   };
   $('preencher').onclick = () => {
     rascunho.entrega = { ...ENTREGA_DE_EXEMPLO };
-    todos<HTMLInputElement>('.campo input', form).forEach((x) => {
-      x.value = rascunho.entrega[x.name as keyof Entrega];
-      mostraErro(x.name, '');
-    });
+    preencheEntrega(rascunho.entrega);
   };
   form.onsubmit = (e) => {
     e.preventDefault();
@@ -114,16 +101,12 @@ export const contasDoPedido = (valores: ReturnType<typeof valoresDoPedido>) =>
   `<div><dt>Frete</dt><dd>${reais(valores.frete)}</dd></div>` +
   `<div class="tot"><dt>Total</dt><dd>${reais(valores.total)}</dd></div>`;
 
-function mostraErro(nome: string, recado: string) {
-  escreveEm('erro-' + nome, recado);
-  $('entrega-' + nome).toggleAttribute('aria-invalid', !!recado);
-}
-
 function finaliza() {
-  const erros = confereEntrega(rascunho.entrega);
-  CAMPOS.forEach((c) => mostraErro(c.id, erros[c.id] ?? ''));
-  if (Object.keys(erros).length) return um<HTMLInputElement>('[aria-invalid]', $('folha-corpo')).focus();
-  const pedido = novoPedido(todosOsPedidos(), { ...rascunho, itens: loja.sacola }, Date.now());
+  const entrega = entregaDeAgora();
+  if (mostraErros(confereEntrega(entrega))) return;
+  const pedido = novoPedido(todosOsPedidos(), { ...rascunho, entrega, itens: loja.sacola }, Date.now());
+  if (um<HTMLInputElement>('[name=guardar]').checked) trocaConta(pedido.entrega);
+  esqueceRascunho();
   trocaPedidos([...todosOsPedidos(), pedido]);
   trocaSacola([]);
   // no lugar desta tela: o voltar não pode levar a uma compra que já terminou

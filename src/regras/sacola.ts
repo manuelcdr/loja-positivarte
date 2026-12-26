@@ -66,5 +66,13 @@ export function juntaItem(sacola: ItemDaSacola[], item: Escolha): ItemDaSacola[]
   return i >= 0 ? mudaQuantidade(sacola, i, +1) : [{ ...item, quantidade: 1 }, ...sacola];
 }
 
+/** Põe os itens de um pedido antigo na sacola de agora, somando aos que já estiverem nela. */
+export const compraDeNovo = (sacola: ItemDaSacola[], itens: ItemDaSacola[]) =>
+  itens.reduceRight(
+    (soma, { quantidade, ...item }) =>
+      Array.from({ length: quantidade }).reduce<ItemDaSacola[]>((s) => juntaItem(s, item), soma),
+    sacola,
+  );
+
 export const mudaQuantidade = (sacola: ItemDaSacola[], i: number, soma: number) =>
   sacola.map((item, j) => (j == i ? { ...item, quantidade: item.quantidade + soma } : item));

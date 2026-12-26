@@ -147,11 +147,7 @@ export function ligaGaleria() {
     },
     { passive: true },
   );
-  $('ver-favoritas').onclick = () => {
-    loja.filtro.soFavoritas = !loja.filtro.soFavoritas;
-    mostraGaleria();
-    $('mural').scrollIntoView({ block: 'nearest' });
-  };
+  $('ver-favoritas').onclick = () => mostraFavoritas(!loja.filtro.soFavoritas);
   $('voltar-ao-inicio').onclick = () => {
     loja.filtro = { ...loja.filtro, categoria: 'todas', busca: '', soFavoritas: false };
     fechaBusca();
@@ -168,3 +164,9 @@ export function ligaGaleria() {
 }
 
 let rolagemAnterior = 0;
+
+export function mostraFavoritas(so: boolean) {
+  loja.filtro.soFavoritas = so;
+  mostraGaleria();
+  $('mural').scrollIntoView({ block: 'nearest' });
+}

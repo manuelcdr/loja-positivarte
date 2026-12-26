@@ -7,8 +7,9 @@ import { ENTREGA_DE_EXEMPLO, PEDIDOS_DE_EXEMPLO } from '../dados/pedidos-de-exem
 import { pedidoDe, todosOsPedidos, trocaPedido, trocaPedidos } from '../estado/pedidos';
 import { avancaPedido, etapaDoPedido, novoPedido, pedeRastreio, recuaPedido } from '../regras/pedidos';
 import { quantasPlacas, reais } from '../regras/preco';
-import { arquivosDoItem, placasDoItem } from '../regras/producao';
+import { placasDoItem } from '../regras/producao';
 import { escolhasDoItem } from '../regras/sacola';
+import { ligaArquivos, listasDeArquivos } from './arquivos';
 import { mostraAviso } from './aviso';
 import { contasDoPedido } from './comprar';
 import { fotosDoItem, fotosDoPedido, nomeDoItem, pintaRelevos, quandoFoi } from './itens-do-pedido';
@@ -100,7 +101,7 @@ function poeExemplos() {
         (em += (exemplo.horasAtras * HORA) / (passos + 1)),
         codigoDeTeste(pedido),
       );
-    pedidos.push(pedido);
+    pedidos.push({ ...pedido, exemplo: true });
   }
   trocaPedidos(pedidos);
 }
@@ -108,7 +109,7 @@ function poeExemplos() {
 const codigoDeTeste = (pedido: Pedido) => `TESTE${pedido.numero}BR`;
 
 /** O que fazer com cada item: a foto, o que gravar no verso e os arquivos de cada placa. */
-function itemParaProduzir(item: ItemDaSacola) {
+function itemParaProduzir(item: ItemDaSacola, posicao: number) {
   const placas = placasDoItem(item);
   const letra = item.letra == 'mao' ? 'Caveat' : 'Bellota';
   const gravar = placas
@@ -119,19 +120,11 @@ function itemParaProduzir(item: ItemDaSacola) {
         `<p class="gravar" style="font-family:${letra}">${escapa(x.frase)}</p>`,
     )
     .join('');
-  const arquivos = arquivosDoItem(item)
-    .map(
-      ({ id, arquivos }) =>
-        `${item.kit ? `<h4>${escapa(arteDe(id).frase)}</h4>` : ''}<ul class="arquivos">` +
-        arquivos.map((x) => `<li><b>${x.nome}</b><small>${x.detalhe}</small></li>`).join('') +
-        '</ul>',
-    )
-    .join('');
   return (
     `<li class="pitem"><div class="pcabeca">${fotosDoItem(item)}<div>` +
     `<h3>${escapa(nomeDoItem(item))}</h3><p>${escolhasDoItem(item)}</p>` +
     `<p class="fazer">Fazer ${quantas(item.quantidade, 'unidade', 'unidades')}</p>${gravar}</div></div>` +
-    `<h3>Arquivos para produzir</h3>${arquivos}</li>`
+    `<h3>Arquivos para produzir</h3>${listasDeArquivos(item, posicao)}</li>`
   );
 }
 
@@ -145,8 +138,7 @@ export function mostraPedidoNoPainel(corpo: HTMLElement, pedido: Pedido) {
     .join('');
   corpo.innerHTML =
     `<div class="duas ppedido"><div><p class="petapa" id="etapa-de-agora">${etapa.nome}</p>` +
-    `<ul class="pitens">${pedido.itens.map(itemParaProduzir).join('')}</ul>` +
-    '<p class="nota">Os arquivos para baixar entram na próxima parte do protótipo.</p></div>' +
+    `<ul class="pitens">${pedido.itens.map(itemParaProduzir).join('')}</ul></div>` +
     '<div class="fresumo"><h2>Entregar para</h2>' +
     `<address>${escapa(entrega.nome)}<br>${escapa(entrega.rua)}, ${escapa(entrega.numero)}` +
     `${entrega.complemento ? ', ' + escapa(entrega.complemento) : ''}<br>${escapa(entrega.bairro)}<br>` +
@@ -159,6 +151,7 @@ export function mostraPedidoNoPainel(corpo: HTMLElement, pedido: Pedido) {
     barraDaEtapa(pedido);
   $('ver-como-cliente').onclick = () => vaiPara('pedido-' + pedido.numero);
   pintaRelevos(corpo);
+  ligaArquivos(corpo, pedido);
   ligaBarra(pedido);
 }
 

@@ -111,6 +111,49 @@
   font-size: 15px;
   color: var(--suave);
 }
+.arquivos [data-arquivo] {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+}
+.arquivos [data-arquivo] small {
+  display: block;
+  line-height: 1.35;
+}
+.arquivos .ver {
+  height: 64px;
+  padding: 4px;
+  border-radius: 8px;
+  background: #fff;
+}
+.arquivos .ver svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.arquivos .grande {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.arquivos .grande .ver {
+  grid-column: 1 / -1;
+  height: auto;
+  padding: 12px;
+}
+.arquivos .grande svg {
+  max-height: 70vh;
+}
+.pitem .recado {
+  margin: 10px 0 4px;
+}
+.pitem .recado span {
+  flex: 1 1 180px;
+}
+.ppedido .pitem .leve {
+  margin: 0;
+}
+.pitem .leve:disabled {
+  opacity: 0.45;
+}
 .folha address {
   font-style: normal;
   margin-bottom: 10px;

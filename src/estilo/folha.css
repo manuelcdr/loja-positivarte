@@ -209,6 +209,53 @@
   width: 100%;
 }
 
+.guardar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 8px;
+}
+.guardar input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--indigo);
+}
+
+/* conta */
+.folha .outra {
+  margin-top: 32px;
+}
+.fila-conta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 18px 0;
+}
+.outra + .fila-conta {
+  margin-top: 0;
+}
+#form-conta .campos {
+  margin-top: 14px;
+}
+.meus {
+  display: grid;
+  gap: 12px;
+}
+.meus .pcard {
+  grid-template-columns: 96px minmax(0, 1fr);
+}
+.meus .petapa {
+  justify-self: start;
+  margin-bottom: 6px;
+}
+.meus .leve,
+#meus-pedidos > .leve {
+  margin-top: 8px;
+}
+
 /* acompanhar */
 .ola {
   font-weight: 600;

@@ -4,7 +4,7 @@ import { arteDe, imagemDa } from '../dados/artes';
 import { kitDe } from '../dados/kits';
 import { FAIXAS } from '../dados/precos';
 import { aoMudar, atual, loja, trocaSacola } from '../estado/loja';
-import { todosOsPedidos } from '../estado/pedidos';
+import { meusPedidos } from '../estado/pedidos';
 import { avisoDeDesconto, precoCheio, reais, resumoDaSacola } from '../regras/preco';
 import { escolhasDoItem, itemDaPeca, juntaItem, mudaQuantidade } from '../regras/sacola';
 import { abrePeca, voltaParaGaleria } from './abrir';
@@ -76,7 +76,7 @@ function poeNaSacola(botao: HTMLElement) {
   }, 90);
 }
 
-function abreSacola() {
+export function abreSacola() {
   $('aviso').hidden = true;
   $('sacola').hidden = false;
   document.body.style.overflow = 'hidden';
@@ -121,7 +121,7 @@ const SACOLA_VAZIA =
 
 /** O caminho de volta para o último pedido feito neste aparelho. */
 function linhaDoPedido() {
-  const pedido = todosOsPedidos().at(-1);
+  const pedido = meusPedidos().at(-1);
   if (!pedido) return '';
   return (
     '<li style="display:block;border:0;text-align:center">' +

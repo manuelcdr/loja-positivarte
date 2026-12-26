@@ -3,7 +3,10 @@ import { kitDe } from '../dados/kits';
 import { RELEVOS } from '../dados/relevos';
 import type { Escolha } from '../tipos';
 
+export type IdDoArquivo = 'impressao' | 'frente' | 'relevo' | 'miolo' | 'verso' | 'suportes';
+
 export interface ArquivoDeProducao {
+  id: IdDoArquivo;
   nome: string;
   detalhe: string;
 }
@@ -28,6 +31,7 @@ export function arquivosDoItem(item: Escolha) {
     const deAcrilico = !!acabamento && acabamento != 'mdf';
     const arquivos: ArquivoDeProducao[] = [
       {
+        id: 'impressao',
         nome: 'Impressão A4',
         detalhe:
           (relevo
@@ -37,20 +41,26 @@ export function arquivosDoItem(item: Escolha) {
             : 'Imagem da frente') + ', com linhas guias',
       },
       {
+        id: 'frente',
         nome: 'Corte da frente',
         detalhe: `MDF 3 mm${relevo && !deAcrilico ? ', com o relevo junto' : ''}, com as mesmas linhas guias`,
       },
     ];
     if (relevo && deAcrilico)
       arquivos.push({
+        id: 'relevo',
         nome: 'Relevo em acrílico',
-        detalhe: `${acabamentoDe(acabamento).nome}, ${relevo.gravado ? 'corte e gravação' : 'só corte'}`,
+        detalhe: `${acabamentoDe(acabamento).nome}, ${relevo.gravado ? 'corte e gravação' : 'só corte'}, visto de frente`,
       });
     if (item.versao == 'par')
       arquivos.push(
-        { nome: 'Corte do miolo', detalhe: 'MDF 3 mm' },
-        { nome: 'Verso', detalhe: `MDF 3 mm, corte e gravação da marca${frase ? ' e da frase' : ''}` },
-        { nome: 'Suportes', detalhe: 'De mesa e de parede' },
+        { id: 'miolo', nome: 'Corte do miolo', detalhe: 'MDF 3 mm' },
+        {
+          id: 'verso',
+          nome: 'Verso',
+          detalhe: `MDF 3 mm, corte e gravação da marca${frase ? ' e da frase' : ''}`,
+        },
+        { id: 'suportes', nome: 'Suportes', detalhe: 'De mesa e de parede, MDF 6 mm' },
       );
     return { id, arquivos };
   });

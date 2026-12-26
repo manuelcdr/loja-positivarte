@@ -85,6 +85,8 @@ export interface Pedido {
   /** a última é a etapa de agora. em = quando entrou nela, em milissegundos */
   historico: { etapa: EtapaDoPedido; em: number }[];
   rastreio: string;
+  /** posto pelo botão de exemplos do painel: não é compra de quem usa este aparelho */
+  exemplo?: true;
 }
 
 export interface Filtro {
