@@ -22,6 +22,8 @@ export interface Kit {
 
 /** par = com os suportes, fica na mesa e na parede. cola = fininha, só com fita. */
 export type Versao = 'par' | 'cola';
+/** do acrílico do efeito 3D */
+export type Acabamento = 'transparente' | 'prata' | 'dourado';
 export type Letra = 'mao' | 'del';
 export type Vista = 'kit' | 'mesa' | 'parede' | 'verso' | 'caixa';
 /** Cenários em que a placa pode estar. O verso não é um cenário: ele acontece na mesa ou na parede. */
@@ -37,6 +39,8 @@ export interface Escolha {
   letra: Letra;
   caixa: boolean;
   efeito3d: boolean;
+  /** só nas peças em que o efeito 3D é de acrílico */
+  acabamento?: Acabamento;
   kit?: string;
   /** frases do kit, uma por placa */
   frases?: Record<string, string>;

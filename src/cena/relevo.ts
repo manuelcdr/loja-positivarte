@@ -2,6 +2,7 @@ import { $, pausa, todos, um } from '../apoio/dom';
 import { GRAU, unitario } from '../apoio/vetores';
 import { SOL } from './camera';
 import { alvo, aplicaPose, pose } from './movimento';
+import { acabamentoDe } from '../dados/acabamentos';
 import { RELEVOS } from '../dados/relevos';
 import { cena } from '../estado/cena';
 import { atual, loja } from '../estado/loja';
@@ -10,6 +11,7 @@ import type { Arte, Caixa, Cenario, Kit, Relevo } from '../tipos';
 /**
  * Os cinco arquivos de uma arte com relevo, em public/artes:
  * base sem o detalhe (-b), recorte (-m), sombra do sol (-s), contorno de contato (-a) e a arte inteira.
+ * O acrílico tem mais um: a sombra dele espelhado (-e), que não deixa a luz passar.
  */
 export type Folhas = [
   base: HTMLImageElement,
@@ -17,6 +19,7 @@ export type Folhas = [
   sombraDoSol: HTMLImageElement,
   contato: HTMLImageElement,
   arte: HTMLImageElement,
+  sombraDoEspelho?: HTMLImageElement,
 ];
 
 /** Tela da sombra do detalhe. Guarda a última conta feita para não redesenhar igual. */
@@ -34,7 +37,7 @@ export const carregaRelevo = (id: string) =>
   (cargas[id] = pausa(cena.voando ? 1100 : 0)
     .then(() =>
       Promise.all(
-        (['-b', '-m', '-s', '-a', ''] as const).map((folha) => {
+        ['-b', '-m', '-s', '-a', '', ...(RELEVOS[id]?.material == 'acrilico' ? ['-e'] : [])].map((folha) => {
           const img = new Image();
           img.alt = '';
           img.draggable = false;
@@ -43,7 +46,7 @@ export const carregaRelevo = (id: string) =>
         }),
       ),
     )
-    .then((folhas) => (folhasProntas[id] = folhas as Folhas))
+    .then((folhas) => (folhasProntas[id] = folhas as unknown as Folhas))
     .catch(() => {
       delete cargas[id];
     }));
@@ -139,6 +142,21 @@ const REFLEXO =
     .join('') +
   '</linearGradient>';
 
+/** O que o espelho reflete: a sala clara em cima, uma sombra no meio e a mesa embaixo. */
+const ESPELHOS = (
+  [
+    ['prata', ['#a3adb3', '#dfe5e8', '#b9c2c7', '#76828a', '#a9b3b9', '#7d8990']],
+    ['dourado', ['#c08f2f', '#f2d482', '#d3a340', '#935f10', '#cf9d3a', '#9a6815']],
+  ] as const
+)
+  .map(
+    ([nome, cores]) =>
+      `<linearGradient id="espelho-${nome}" x1=".2" x2=".8" y2="1">` +
+      cores.map((cor, i) => `<stop offset="${[0, 26, 47, 50, 74, 100][i]}%" stop-color="${cor}"/>`).join('') +
+      '</linearGradient>',
+  )
+  .join('');
+
 /** As camadas do detalhe: calços de acrílico, miolo, borda e frente. Alturas (--z) em mm a partir da base. */
 export function htmlDoRelevo(arte: Arte, relevo: Relevo, milimetro: number) {
   const posicao = (b: Caixa) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%`;
@@ -160,6 +178,8 @@ export function htmlDoRelevo(arte: Arte, relevo: Relevo, milimetro: number) {
     for (let i = 0; i <= 4; i++) html += chapa('borda', 6 + i * 0.7);
     return (
       html +
+      `<svg class="rl bd espelho" viewBox="${quadro}" style="${posicao(relevo.lugar)};--z:${8.9 * milimetro}">` +
+      `${ESPELHOS}<path class="prata" fill="url(#espelho-prata)" d="${linha}"/><path class="dourado" fill="url(#espelho-dourado)" d="${linha}"/></svg>` +
       `<canvas class="rl rf gravada" style="${posicao(relevo.lugar)};--z:${9 * milimetro}"></canvas>` +
       `<canvas class="rl bd rf es" style="${posicao(relevo.lugar)};--z:${9.03 * milimetro};opacity:0"></canvas>` +
       chapa('reflexo', 9.06, REFLEXO)
@@ -260,7 +280,8 @@ export function sombreiaRelevo(
   if (reflexo) reflexo.style.opacity = (0.3 + 0.7 * Math.exp(-(((angulo / GRAU + 24) / 16) ** 2))).toFixed(3);
   const folha = placa.querySelector<TelaDeSombra>('.cs');
   if (!folha || subiu < 0.03 || !cena.folhasDoRelevo || cena.relevoPronto != atual().id) return;
-  const conta = [atual().id, folha.width, dx * limite, dy * limite, subiu, y]
+  const espelhado = acabamentoDe(atual().acabamento).id != 'transparente';
+  const conta = [atual().id, espelhado ? 'espelho' : '', folha.width, dx * limite, dy * limite, subiu, y]
     .map((n) => (+n ? (+n).toFixed(3) : n))
     .join();
   if (folha.conta == conta) return;
@@ -274,6 +295,7 @@ export function sombreiaRelevo(
     Math.min(1, subiu * 1.1),
     Math.min(1, subiu * 1.3) * Math.min(1, Math.max(0, y - 0.04) / 0.28),
     larguraDaPlaca,
+    espelhado,
   );
 }
 
@@ -286,8 +308,10 @@ export function desenhaSombraDoRelevo(
   forcaDoContato: number,
   forcaDoSol: number,
   larguraDaPlaca: number,
+  espelhado = false,
 ) {
-  const [, , sombraDoSol, contato] = folhas;
+  const [, , sombraComum, contato, , sombraDoEspelho] = folhas;
+  const sombraDoSol = (espelhado && sombraDoEspelho) || sombraComum;
   const pincel = folha.getContext('2d')!;
   const largura = folha.width;
   const altura = folha.height;

@@ -153,8 +153,20 @@
   fill: url(#reflexo-acrilico);
   stroke: #ffffffe6;
 }
-.obj > .gravada {
+/* o espelho já fica pronto nos dois tons: escolher só acende um deles */
+.obj > .espelho {
+  overflow: visible;
+}
+.obj > :is(.espelho, .gravada) {
   opacity: var(--re, 0);
+}
+.espelho path {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+[data-acrilico='prata'] .espelho .prata,
+[data-acrilico='dourado'] .espelho .dourado {
+  opacity: 1;
 }
 .impressa {
   position: absolute;

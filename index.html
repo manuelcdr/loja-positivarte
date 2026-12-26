@@ -185,24 +185,33 @@
                   ><span><b>Só colar</b><small>Fininha, com fita 3M</small><em id="preco-cola"></em></span>
                 </button>
               </div>
-              <button class="d3" id="efeito-3d" role="switch" aria-checked="false">
-                <svg viewBox="0 0 38 38" aria-hidden="true">
-                  <path d="M4 27h30v5H4Z" fill="#c79b6b" />
-                  <path d="M4 30.500h30V32H4Z" fill="#4a2d1c" />
-                  <path
-                    d="M10 25h18"
-                    stroke="#3a240e"
-                    stroke-opacity=".35"
-                    stroke-width="2.500"
-                    stroke-linecap="round"
-                  />
-                  <g class="sobe">
-                    <path d="M10 19h18v4H10Z" fill="#281b59" />
-                    <path d="M10 21.600h18V23H10Z" fill="#4a2d1c" />
-                  </g></svg
-                ><span><b>Efeito 3D</b><small id="efeito-3d-nome"></small></span><em id="preco-3d"></em
-                ><i></i>
-              </button>
+              <div class="linha-3d">
+                <button class="d3" id="efeito-3d" role="switch" aria-checked="false">
+                  <svg viewBox="0 0 38 38" aria-hidden="true">
+                    <path d="M4 27h30v5H4Z" fill="#c79b6b" />
+                    <path d="M4 30.500h30V32H4Z" fill="#4a2d1c" />
+                    <path
+                      d="M10 25h18"
+                      stroke="#3a240e"
+                      stroke-opacity=".35"
+                      stroke-width="2.500"
+                      stroke-linecap="round"
+                    />
+                    <g class="sobe">
+                      <path d="M10 19h18v4H10Z" fill="#281b59" />
+                      <path d="M10 21.600h18V23H10Z" fill="#4a2d1c" />
+                    </g></svg
+                  ><span><b>Efeito 3D</b><small id="efeito-3d-nome"></small></span><em id="preco-3d"></em
+                  ><i></i>
+                </button>
+                <div
+                  id="acabamentos"
+                  class="acabamentos"
+                  role="radiogroup"
+                  aria-label="Acabamento do acrílico"
+                  hidden
+                ></div>
+              </div>
             </section>
             <section role="tabpanel" aria-label="Verso personalizado">
               <div class="esc" id="escrita">

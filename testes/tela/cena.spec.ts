@@ -92,7 +92,8 @@ test('o acrílico gravado troca a impressão pela chapa e volta', async ({ page 
   await page.locator('#efeito-3d').click();
   await expect(chapa).toBeVisible();
   await expect(page.locator('#placa .impressa')).toHaveCSS('opacity', '0');
-  await page.locator('#efeito-3d').click();
+  // pela chave: com o efeito ligado, o meio do cartão é das amostras de acabamento
+  await page.locator('#efeito-3d > i').click();
   await expect(chapa).toBeHidden();
   await expect(page.locator('#placa .impressa')).toHaveCSS('opacity', '1');
 });

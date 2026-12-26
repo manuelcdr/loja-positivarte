@@ -68,3 +68,23 @@ test('o kit abre com o mesmo preço do cartão', async ({ page }) => {
   await expect(page.locator('#total')).toBeVisible();
   expect(preco.split('\n').at(-1)).toBe(await page.locator('#total').innerText());
 });
+
+test('o acabamento do acrílico vai para a sacola e volta ao editar', async ({ page }) => {
+  await page.goto('/#placa-deus');
+  const dourado = page.locator('[data-acabamento="dourado"]');
+  await expect(dourado).toBeHidden();
+  const altura = await page.locator('#paineis').evaluate((x) => x.scrollHeight);
+  await page.locator('#efeito-3d').click();
+  await dourado.click();
+  await expect(page.locator('#efeito-3d-nome')).toHaveText('Espelhado dourado');
+  await expect(page.locator('#placa .espelho .dourado')).toHaveCSS('opacity', '1');
+  await expect(page.locator('#placa .espelho .prata')).toHaveCSS('opacity', '0');
+  expect(await page.locator('#paineis').evaluate((x) => x.scrollHeight)).toBe(altura);
+  await expect(page.locator('#total')).toHaveText('R$\u00a065');
+  await page.locator('#adicionar-ja').click();
+  await expect(page.locator('#tela')).toBeHidden();
+  await page.locator('#abrir-sacola').click();
+  await expect(page.locator('#itens')).toContainText('com efeito 3D em acrílico espelhado dourado');
+  await page.locator('[data-e="0"]').click();
+  await expect(dourado).toHaveAttribute('aria-checked', 'true');
+});

@@ -8,13 +8,15 @@ import {
   palco,
   tela,
   tocado,
+  todos,
   vibra,
 } from '../apoio/dom';
-import { alvo, vaiParaPose } from '../cena/movimento';
+import { alvo, aplicaPose, vaiParaPose } from '../cena/movimento';
 import { montaPlaca } from '../cena/placa';
 import { levantaRelevo, relevoNoKitPlano } from '../cena/relevo';
 import { desenhaVerso } from '../cena/verso';
 import { aproximaVerso, mostraVista, vistaBase } from '../cena/vistas';
+import { ACABAMENTOS, acabamentoDe } from '../dados/acabamentos';
 import { arteDe, imagemDa } from '../dados/artes';
 import { SUGESTOES } from '../dados/frases';
 import { KITS } from '../dados/kits';
@@ -28,7 +30,7 @@ import { voltaParaGaleria } from './abrir';
 import { cartaoDoKit } from './cartoes';
 import { marcaEtapa, vaiParaEtapa } from './etapas';
 import { alternaFavorita } from './galeria';
-import type { Relevo, Versao, Vista } from '../tipos';
+import type { Acabamento, Relevo, Versao, Vista } from '../tipos';
 
 export function atualizaPainel() {
   const arte = arteDe(atual().id);
@@ -59,11 +61,16 @@ export function atualizaPainel() {
     ? kit.artes.every((i) => RELEVOS[i]) && ({ nome: 'As ' + placas } as Relevo)
     : RELEVOS[arte.id];
   tela.classList.toggle('tem3d', !!relevo);
+  mostraAcabamentos(!!relevo && relevo.material == 'acrilico');
   if (kit && atual().efeito3d) relevoNoKitPlano(kit);
   if (relevo) {
     marca($('efeito-3d'), 'aria-checked', !!atual().efeito3d);
     $('efeito-3d-nome').textContent =
-      relevo.nome + (relevo.material == 'acrilico' ? ' em acrílico' : ' em relevo');
+      relevo.material != 'acrilico'
+        ? relevo.nome + ' em relevo'
+        : atual().efeito3d
+          ? acabamentoDe(atual().acabamento).nome
+          : relevo.nome + ' em acrílico';
     $('preco-3d').textContent = 'Mais ' + reais(PRECO.efeito3d * placas);
   }
   marca($('versao-par'), 'aria-checked', comSuporte);
@@ -86,6 +93,27 @@ export function atualizaPainel() {
   marca($('favoritar'), 'aria-pressed', loja.favoritas.includes(arte.id));
   atualizaTotal();
   marcaEtapa();
+}
+
+/** As três amostras entram no lugar do preço quando o efeito liga: o painel não muda de altura. */
+function mostraAcabamentos(temAcrilico: boolean) {
+  const { id } = acabamentoDe(atual().acabamento);
+  tela.classList.toggle('acrilico', temAcrilico);
+  $('acabamentos').hidden = !temAcrilico;
+  if (!$('acabamentos').firstChild)
+    $('acabamentos').innerHTML = ACABAMENTOS.map(
+      (x) => `<button role="radio" data-acabamento="${x.id}" aria-label="${x.nome}"><i></i></button>`,
+    ).join('');
+  todos('button', $('acabamentos')).forEach((x) => marca(x, 'aria-checked', x.dataset.acabamento == id));
+  if (tela.dataset.acrilico != id) tela.dataset.acrilico = id;
+}
+
+function escolheAcabamento(id: Acabamento) {
+  atual().acabamento = id;
+  atualizaPainel();
+  vibra();
+  aplicaPose(); // a sombra do espelho é cheia, a do transparente não
+  if (atual().vista == 'verso') mostraVista(vistaBase(), true);
 }
 
 function mostraPlacasDoKit() {
@@ -199,6 +227,10 @@ export function ligaPersonalizacao() {
     aproximaVerso();
   };
   $('efeito-3d').onclick = ligaRelevo;
+  $('acabamentos').onclick = (e) => {
+    const b = tocado(e, '[data-acabamento]');
+    if (b) escolheAcabamento(b.dataset.acabamento as Acabamento);
+  };
   $('com-caixa').onclick = () => escolheCaixa(true);
   $('sem-caixa').onclick = () => escolheCaixa(false);
   $('voltar').onclick = voltaParaGaleria;

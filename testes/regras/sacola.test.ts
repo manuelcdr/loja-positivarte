@@ -51,6 +51,22 @@ describe('itens iguais', () => {
     const outro = itemDaPeca({ ...kit, frases: { 'el-folha': 'Olá', 'el-sol': 'Oi' } });
     expect(juntaItem(juntaItem([], um), outro)).toHaveLength(1);
   });
+  it('ficam separados se mudar o acabamento do acrílico', () => {
+    const acrilico = { ...placa, id: 'deus', efeito3d: true };
+    const prata = itemDaPeca({ ...acrilico, acabamento: 'prata' });
+    const sacola = juntaItem(juntaItem([], itemDaPeca(acrilico)), prata);
+    expect(sacola.map((x) => x.acabamento)).toEqual(['prata', 'transparente']);
+    expect(juntaItem(sacola, prata)).toHaveLength(2);
+    // guardado antes de existir a escolha
+    expect(juntaItem([{ ...acrilico, comFrase: false, quantidade: 1 }], itemDaPeca(acrilico))).toHaveLength(
+      1,
+    );
+  });
+  it('só leva o acabamento quem tem o efeito em acrílico', () => {
+    const prata = { ...placa, acabamento: 'prata' as const };
+    expect(itemDaPeca({ ...prata, id: 'deus' })).not.toHaveProperty('acabamento');
+    expect(itemDaPeca({ ...prata, efeito3d: true })).not.toHaveProperty('acabamento');
+  });
   it('ficam separados se mudar a frase, a versão ou o efeito 3D', () => {
     let sacola = juntaItem([], itemDaPeca(placa));
     for (const outra of [{ frase: 'Oi' }, { versao: 'cola' as const }, { efeito3d: true }])

@@ -161,6 +161,76 @@
 .tem3d .d3 {
   display: flex;
 }
+/* acrílico: as amostras ocupam o lugar do preço, que já está no total. Sem o desenho, o nome cabe no celular */
+.linha-3d {
+  position: relative;
+}
+.acrilico .d3 svg {
+  display: none;
+}
+.acrilico .d3 {
+  padding-left: 12px;
+  gap: 8px;
+}
+.acrilico .d3 span {
+  white-space: nowrap;
+}
+.acrilico .d3 small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.acrilico .d3 em {
+  min-width: 116px;
+  text-align: right;
+  transition: opacity 0.2s;
+}
+.acrilico .d3[aria-checked='true'] em {
+  opacity: 0;
+}
+.acabamentos {
+  position: absolute;
+  right: 60px;
+  bottom: 7px;
+  display: flex;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s,
+    visibility 0.2s;
+}
+.acabamentos[hidden] {
+  display: none;
+}
+.d3[aria-checked='true'] + .acabamentos {
+  opacity: 1;
+  visibility: visible;
+}
+.acabamentos button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.acabamentos i {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #281b5966;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+.acabamentos [aria-checked='true'] i {
+  outline-color: var(--indigo);
+}
+.acabamentos [data-acabamento='transparente'] i {
+  background: linear-gradient(135deg, #fff 0 30%, #dfeaea 30% 45%, #fff 45% 55%, #dfeaea 55% 62%, #fff 62%);
+}
+.acabamentos [data-acabamento='prata'] i {
+  background: linear-gradient(135deg, #8d979d, #f7f9fa 35%, #a3adb2 55%, #e9edef 75%, #8d979d);
+}
+.acabamentos [data-acabamento='dourado'] i {
+  background: linear-gradient(135deg, #a8741f, #fbe7a8 35%, #c8932f 55%, #f3d483 75%, #a8741f);
+}
 .ekit .vers {
   height: 122px;
 }

@@ -1,3 +1,4 @@
+import { acabamentoDe } from '../dados/acabamentos';
 import { kitDe } from '../dados/kits';
 import { RELEVOS } from '../dados/relevos';
 import { quantasFrases } from './preco';
@@ -16,7 +17,11 @@ export function itemDaPeca(escolha: Escolha): Escolha {
     caixa: escolha.caixa,
     efeito3d: escolha.efeito3d && artes.every((id) => id in RELEVOS),
   };
-  if (!escolha.kit) return item;
+  if (!escolha.kit) {
+    if (item.efeito3d && RELEVOS[item.id].material == 'acrilico')
+      item.acabamento = acabamentoDe(escolha.acabamento).id;
+    return item;
+  }
   // na ordem das placas do kit, não na ordem em que a pessoa escreveu
   const escritas = artes.flatMap((id) => {
     const frase = escolha.frases?.[id]?.trim();
@@ -28,7 +33,11 @@ export function itemDaPeca(escolha: Escolha): Escolha {
 /** Dois itens iguais em tudo, menos na quantidade. Sacolas antigas podem não ter o campo do efeito 3D. */
 function mesmoItem(a: Escolha, b: Escolha) {
   const campos = ['kit', 'id', 'versao', 'comFrase', 'frase', 'letra', 'caixa', 'frases'] as const;
-  return !!a.efeito3d == !!b.efeito3d && campos.every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
+  return (
+    !!a.efeito3d == !!b.efeito3d &&
+    acabamentoDe(a.acabamento) == acabamentoDe(b.acabamento) &&
+    campos.every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]))
+  );
 }
 
 /** Soma na quantidade se já houver um igual; se não, entra no começo da lista. */

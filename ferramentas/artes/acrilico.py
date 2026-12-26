@@ -1,7 +1,7 @@
 """Efeito 3D em acrílico: a placa "deus" perde as faixas de frequência, que passam para uma chapa transparente gravada.
 
 Parte de originais/deus.webp. Gera deus (a arte sem os ramos e a flor), -b (também sem as faixas), -m (a gravação),
--s (sombra do sol) e -a (sombra de contato) e atualiza relevos.json.
+-s (sombra do sol), -e (a do acrílico espelhado) e -a (sombra de contato) e atualiza relevos.json.
 Rode da raiz do projeto: python3 ferramentas/artes/acrilico.py && npx prettier --write src/dados/relevos.json
 (precisa de numpy e opencv-python-headless)
 """
@@ -159,6 +159,8 @@ contorno = chapa() - chapa(1.1 * MM)
 sol = chapa() * 0.015 + contorno * 0.24 + faixas * 0.5
 folga = lambda m: cv2.copyMakeBorder(m.astype(np.float32), BORDA, BORDA, BORDA, BORDA, cv2.BORDER_CONSTANT)[y0 : y1 + 2 * BORDA, x0 : x1 + 2 * BORDA]
 grava('-s', cv2.GaussianBlur(folga(sol), (0, 0), 1.5))
+# espelhado, não passa luz nenhuma
+grava('-e', cv2.GaussianBlur(folga(chapa()), (0, 0), 3) * 0.5)
 grava('-a', cv2.resize(cv2.GaussianBlur(folga(chapa()), (0, 0), 12) * 0.05, None, fx=0.4, fy=0.4, interpolation=cv2.INTER_AREA))
 
 caixa = lambda x, y, x2, y2: [round(v, 2) for v in (x / W * 100, y / H * 100, (x2 - x) / W * 100, (y2 - y) / H * 100)]
@@ -169,7 +171,6 @@ relevos[ID] = {
     'lugar': caixa(*CHAPA),
     'sombra': caixa(x0 - BORDA, y0 - BORDA, x1 + BORDA, y1 + BORDA),
     'contorno': {'quadro': f'0 0 {x1 - x0} {y1 - y0}', 'linha': contorno_da_chapa()},
-    # de perfil: o meio inteiro e as duas pontas
     # de perfil: o meio inteiro e pedaços menores para os lados
     'fatias': [
         caixa(x, y, x, y2)[:2] + caixa(x, y, x, y2)[3:]

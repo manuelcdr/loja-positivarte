@@ -12,8 +12,9 @@ describe('catálogo', () => {
   it.each(ARTES.map((a) => [a.id, a] as const))('%s tem a imagem', (_, arte) => {
     expect(existsSync('public/' + imagemDa(arte))).toBe(true);
   });
-  it.each(Object.keys(RELEVOS))('relevo de %s tem as quatro folhas', (id) => {
-    for (const folha of ['-b', '-m', '-s', '-a'])
+  it.each(Object.keys(RELEVOS))('relevo de %s tem todas as folhas', (id) => {
+    const doEspelho = RELEVOS[id].material == 'acrilico' ? ['-e'] : [];
+    for (const folha of ['-b', '-m', '-s', '-a', ...doEspelho])
       expect(existsSync(`public/artes/${id}${folha}.webp`)).toBe(true);
   });
   it('chapa de acrílico tem o contorno do corte', () => {
