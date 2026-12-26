@@ -119,3 +119,27 @@ test('o Luz é de acrílico dourado, sem gravação e sem escolha, e o reflexo m
   });
   await expect.poll(async () => (await corDoEspelho(page)).join()).not.toBe(antes.join());
 });
+
+test('a placa com relevo no mural abre com o efeito, e o sorteio não muda ao filtrar nem ao voltar', async ({
+  page,
+}) => {
+  await abreLoja(page);
+  const ordem = () =>
+    page.locator('#grade [data-abre]').evaluateAll((l) => l.map((x) => x.getAttribute('data-abre')));
+  const antes = await ordem();
+  const cartao = page.locator('#grade [data-abre]:has(.alto)').first();
+  await expect(cartao).toBeVisible();
+  await expect(cartao).toHaveAttribute('aria-label', /, com efeito 3D$/);
+  await cartao.click();
+  await expect(page.locator('#efeito-3d')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#total')).toHaveText('R$\u00a065');
+  await page.goBack();
+  await expect(page.locator('#tela')).toBeHidden();
+  await page.locator('[data-s="calma"]').click();
+  await page.locator('[data-s="todas"]').click();
+  expect(await ordem()).toEqual(antes);
+  await expect(page.locator('#grade .alto').first()).toBeVisible();
+  // sem relevo no mural, abre sem o efeito
+  await page.locator('#grade [data-abre]:not(:has(.alto))').first().click();
+  await expect(page.locator('#total')).toHaveText('R$\u00a040');
+});

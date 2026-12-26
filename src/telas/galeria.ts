@@ -2,22 +2,37 @@ import { $, marca, menosMovimento, tocado, todos, um } from '../apoio/dom';
 import { corDaParede } from '../cena/tinta';
 import { vistaDeFrente } from '../cena/vistas';
 import { ARTES } from '../dados/artes';
+import { KITS } from '../dados/kits';
 import { FAIXAS } from '../dados/precos';
+import { RELEVOS } from '../dados/relevos';
 import { SENTIMENTOS } from '../dados/sentimentos';
 import { aoMudar, loja, trocaFavoritas } from '../estado/loja';
 import { artesVisiveis, kitsVisiveis } from '../regras/busca';
+import { embaralha, sorteiaMural } from '../regras/mural';
 import { resumoDaSacola } from '../regras/preco';
 import { abreKit, abrePeca } from './abrir';
 import { soltaEstrelas } from './brilho';
 import { fechaBusca } from './busca';
 import { cartaoDaPlaca, cartaoDoKit } from './cartoes';
 import { encaixaGrade } from './grade';
+import { mostraRelevos } from './mural-3d';
 import { focaPlaca } from './personalizar';
 import type { Categoria } from '../tipos';
 
+/** Sorteado uma vez por visita: filtrar, buscar ou voltar de uma placa não pode trocar tudo de lugar. */
+const mural = sorteiaMural(ARTES, RELEVOS);
+const lugar = (id: string) => mural.ordem.indexOf(id);
+const lugarDoKit = embaralha(KITS);
+
+/** Quem toca numa placa com relevo recebe a que viu: ela abre com o efeito ligado, e o preço já conta com ele. */
+const comoNoMural = (id: string, cartao: HTMLElement) =>
+  cartao.querySelector('.alto')
+    ? { escolha: { efeito3d: true, acabamento: mural.com3d.get(id) } }
+    : undefined;
+
 export function mostraGaleria() {
-  const artes = artesVisiveis(loja.filtro, loja.favoritas);
-  const kits = kitsVisiveis(loja.filtro);
+  const artes = artesVisiveis(loja.filtro, loja.favoritas).sort((a, b) => lugar(a.id) - lugar(b.id));
+  const kits = kitsVisiveis(loja.filtro).sort((a, b) => lugarDoKit.indexOf(a) - lugarDoKit.indexOf(b));
   const itens = artes.map(
     (a, i) => `<li class="${a.deitada ? 'h' : ''}" style="--i:${i}">${cartaoDaPlaca(a, i > 7)}</li>`,
   );
@@ -32,6 +47,7 @@ export function mostraGaleria() {
   $('grade').classList.remove('sem');
   $('grade').classList.toggle('um', loja.filtro.umaPorVez);
   encaixaGrade();
+  mostraRelevos(mural);
   marca($('ver-uma'), 'aria-pressed', loja.filtro.umaPorVez);
   marca($('ver-varias'), 'aria-pressed', !loja.filtro.umaPorVez);
   $('contagem').innerHTML =
@@ -108,7 +124,7 @@ export function ligaGaleria() {
     }
 
     if (d.fav) alternaFavorita(d.fav);
-    else if (d.abre) abrePeca(d.abre, botao);
+    else if (d.abre) abrePeca(d.abre, botao, comoNoMural(d.abre, botao));
     else if (d.kit) abreKit(d.kit, botao);
     else if (d.foca) focaPlaca(d.foca, botao.closest<HTMLElement>('#qual-placa') ? 'verso' : vistaDeFrente());
     else if (d.s) {

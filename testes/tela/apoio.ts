@@ -13,6 +13,9 @@ export async function abreLoja(page: Page) {
 export async function abrePlaca(page: Page, id: string) {
   await page.locator(`#grade [data-abre="${id}"]`).click();
   await expect(page.locator('#tela')).not.toHaveClass(/chega|forma/, { timeout: 15_000 });
+  // o mural sorteia quem aparece em 3D, e quem aparece assim abre com o efeito: aqui a placa começa sempre sem ele
+  if ((await page.locator('#efeito-3d').getAttribute('aria-checked')) == 'true')
+    await page.locator('#efeito-3d > i').click();
 }
 
 /** Arrasta o dedo na cena, sem soltar. */

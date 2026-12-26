@@ -90,11 +90,14 @@ export const enderecosDasFotos = (giro: Giro, angulo: number) => {
 };
 
 /** Quem está com internet fraca, em economia de dados ou com menos movimento não baixa nada adiantado. */
-export function poupaInternet() {
+export function internetFraca() {
   const rede = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
     .connection;
-  return menosMovimento || !!rede?.saveData || /2g/.test(rede?.effectiveType || '');
+  return !!rede?.saveData || /2g/.test(rede?.effectiveType || '');
 }
+
+/** Sem giro não há por que baixar as fotos dele. */
+export const poupaInternet = () => menosMovimento || internetFraca();
 
 let filaDeFotos: Promise<unknown> = Promise.resolve();
 export const naFilaDeFotos = (tarefa: () => Promise<unknown>) => (filaDeFotos = filaDeFotos.then(tarefa));

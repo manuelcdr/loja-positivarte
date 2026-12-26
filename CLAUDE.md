@@ -16,7 +16,7 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 ## Onde fica cada coisa
 
 - `src/dados/` artes, kits, preços, sentimentos. **Para mudar preço ou texto, é só aqui**
-- `src/regras/` preço, desconto, sacola e busca. Funções puras, sem tela, sempre com teste
+- `src/regras/` preço, desconto, sacola, busca e o sorteio do mural (ordem e quem aparece em 3D). Funções puras, sem tela, sempre com teste
 - `src/estado/loja.ts` o que o cliente escolheu. A sacola e as favoritas só mudam por `trocaSacola` e
   `trocaFavoritas`, que guardam no aparelho e avisam as telas
 - `src/estado/cena.ts` o estado do movimento: ângulo, zoom, tela cheia

@@ -73,6 +73,11 @@
   height: 100%;
   object-fit: cover;
 }
+/* a mesma placa com o relevo levantado, por cima da arte */
+.placa .alto {
+  position: absolute;
+  inset: 0;
+}
 .placa:active {
   transform: scale(0.965);
 }

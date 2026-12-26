@@ -1,0 +1,100 @@
+import { GRAU } from '../apoio/vetores';
+import { RELEVOS } from '../dados/relevos';
+import { refleteNoEspelho } from './espelho';
+import type { Folhas } from './relevo';
+import type { Acabamento, Caixa } from '../tipos';
+
+/** Tons da chapa de frente: a lateral que aparece embaixo, o contorno e o fio de luz. */
+const METAIS = {
+  prata: ['#59646b', '#566268', '#ffffffd9'],
+  dourado: ['#6b3d0a', '#6e4a12', '#fffbe9d9'],
+};
+
+const novaFolha = (largura: number, altura: number) => {
+  const folha = document.createElement('canvas');
+  folha.width = largura;
+  folha.height = altura;
+  return [folha, folha.getContext('2d')!] as const;
+};
+
+/** A placa vista de frente com o relevo já levantado, numa pintura só. Para onde ela não gira: o mural e o kit. */
+export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, acabamento?: Acabamento) {
+  const relevo = RELEVOS[id];
+  const [base, detalhe, sombraComum, contato, arte, sombraDoEspelho] = folhas;
+  const altura = Math.round((largura * arte.naturalHeight) / arte.naturalWidth);
+  const decimetro = largura / (arte.naturalWidth > arte.naturalHeight ? 2.1 : 1.48);
+  const emPixels = (lugar: Caixa) => lugar.map((n, i) => (n / 100) * (i % 2 ? altura : largura)) as Caixa;
+  const [folha, pincel] = novaFolha(largura, altura);
+  const espelhado = acabamento == 'prata' || acabamento == 'dourado';
+  const sombra = emPixels(relevo.sombra);
+  const lugar = emPixels(relevo.lugar);
+  pincel.drawImage(base, 0, 0, largura, altura);
+  pincel.drawImage(contato, ...sombra);
+  pincel.drawImage(
+    (espelhado && sombraDoEspelho) || sombraComum,
+    sombra[0] + 0.066 * decimetro,
+    sombra[1] + 0.053 * decimetro,
+    sombra[2],
+    sombra[3],
+  );
+
+  const [recorte, pincelRecorte] = novaFolha(largura, altura);
+  pincelRecorte.drawImage(detalhe, ...lugar);
+  pincelRecorte.globalCompositeOperation = 'source-in';
+  const ponto = largura / 400;
+  if (relevo.material != 'acrilico') {
+    pincelRecorte.fillStyle = '#3d2416';
+    pincelRecorte.fillRect(0, 0, largura, altura);
+    pincel.drawImage(recorte, 0.8 * ponto, ponto);
+    pincelRecorte.globalCompositeOperation = 'source-atop';
+    pincelRecorte.drawImage(arte, 0, 0, largura, altura);
+    pincel.drawImage(recorte, -0.6 * ponto, -0.8 * ponto);
+    return folha;
+  }
+
+  const { quadro, pecas } = relevo.contorno!;
+  const unidades = Number(quadro.split(' ')[2]);
+  const corte = new Path2D(pecas.join(''));
+  const noLugar = (dx: number, dy: number, pinta: () => void) => {
+    pincel.save();
+    pincel.translate(lugar[0] + dx, lugar[1] + dy);
+    pincel.scale(lugar[2] / unidades, lugar[2] / unidades);
+    pinta();
+    pincel.restore();
+  };
+  const risca = (cor: string, milimetros: number) => {
+    pincel.strokeStyle = cor;
+    pincel.lineWidth = ((milimetros / 100) * decimetro * unidades) / lugar[2];
+    pincel.lineJoin = 'round';
+    pincel.stroke(corte);
+  };
+  if (espelhado) {
+    const [lateral, contorno, luz] = METAIS[acabamento];
+    for (let i = 3; i > 0; i--)
+      noLugar(0.6 * i * ponto, 0.6 * i * ponto, () => {
+        pincel.fillStyle = lateral;
+        pincel.fill(corte, 'evenodd');
+      });
+    const [espelho] = novaFolha(Math.round(lugar[2]), Math.round(lugar[3]));
+    refleteNoEspelho(espelho, relevo, acabamento, 14 * GRAU, 0, 0);
+    pincel.drawImage(espelho, ...lugar);
+    noLugar(0, 0, () => risca(contorno, 0.6));
+    noLugar(-0.4 * ponto, -0.4 * ponto, () => risca(luz, 0.22));
+  } else {
+    noLugar(0, 0, () => {
+      pincel.fillStyle = '#ffffff1f';
+      pincel.fill(corte, 'evenodd');
+      risca('#7f9c9fb3', 0.8);
+    });
+    noLugar(-0.4 * ponto, -0.4 * ponto, () => risca('#ffffffe6', 0.4));
+  }
+  if (relevo.gravado) {
+    pincelRecorte.fillStyle = '#fff';
+    pincelRecorte.fillRect(0, 0, largura, altura);
+    pincel.shadowColor = '#101820b3';
+    pincel.shadowBlur = 1.5 * ponto;
+    pincel.shadowOffsetX = pincel.shadowOffsetY = 0.7 * ponto;
+    pincel.drawImage(recorte, 0, 0);
+  }
+  return folha;
+}

@@ -3,6 +3,7 @@ import { GRAU, unitario } from '../apoio/vetores';
 import { SOL } from './camera';
 import { carregaSala, refleteNoEspelho } from './espelho';
 import { alvo, aplicaPose, pose } from './movimento';
+import { pintaRelevoPlano } from './relevo-plano';
 import { acabamentoNaPeca } from '../dados/acabamentos';
 import { RELEVOS } from '../dados/relevos';
 import { cena } from '../estado/cena';
@@ -93,43 +94,7 @@ export function relevoNoKitPlano(kit: Kit) {
   todos('.placa', $('placas-juntas')).forEach((placa, posicao) =>
     carregaRelevo(kit.artes[posicao]).then((folhas) => {
       if (!folhas || !placa.isConnected || placa.querySelector<HTMLElement>('canvas')) return;
-      const id = kit.artes[posicao];
-      const relevo = RELEVOS[id];
-      const folha = document.createElement('canvas');
-      const largura = (folha.width = 400);
-      const altura = (folha.height = 568);
-      const pincel = folha.getContext('2d')!;
-      const emPixels = (lugar: Caixa) => lugar.map((n, i) => (n / 100) * (i % 2 ? altura : largura)) as Caixa;
-      const recorte = document.createElement('canvas');
-      const [base, detalhe, sombraDoSol, contato, arte] = folhas;
-      pincel.drawImage(base, 0, 0, largura, altura);
-      const sombra = emPixels(relevo.sombra);
-      const lugar = emPixels(relevo.lugar);
-      const decimetro = largura / 1.48;
-      pincel.drawImage(contato, ...sombra);
-      pincel.drawImage(
-        sombraDoSol,
-        sombra[0] + 0.066 * decimetro,
-        sombra[1] + 0.053 * decimetro,
-        sombra[2],
-        sombra[3],
-      );
-      recorte.width = largura;
-      recorte.height = altura;
-      const pincelRecorte = recorte.getContext('2d')!;
-      pincelRecorte.drawImage(detalhe, ...lugar);
-      pincelRecorte.globalCompositeOperation = 'source-in';
-      const acrilico = relevo.material == 'acrilico';
-      pincelRecorte.fillStyle = acrilico ? '#fff' : '#3d2416';
-      pincelRecorte.fillRect(0, 0, largura, altura);
-      pincel.drawImage(recorte, 0.8, 1);
-      if (acrilico) {
-        placa.append(folha);
-        return;
-      }
-      pincelRecorte.globalCompositeOperation = 'source-atop';
-      pincelRecorte.drawImage(arte, 0, 0, largura, altura);
-      pincel.drawImage(recorte, -0.6, -0.8);
+      const folha = pintaRelevoPlano(kit.artes[posicao], folhas, 400);
       placa.append(folha);
     }),
   );

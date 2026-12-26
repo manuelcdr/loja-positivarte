@@ -1,7 +1,7 @@
 import type { Arte } from '../tipos';
 
 /**
- * As placas, na ordem em que aparecem na galeria.
+ * As placas. A ordem na galeria é sorteada a cada visita (src/regras/mural.ts).
  * id = nome do arquivo em public/artes. real = arte da Positivarte (false = arte de teste). deitada = 21 x 14,8 cm.
  */
 export const ARTES: Arte[] = [

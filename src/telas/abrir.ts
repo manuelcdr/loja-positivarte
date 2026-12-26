@@ -1,4 +1,4 @@
-import { $, campoDaFrase, menosMovimento, pausa, tela, todos, um } from '../apoio/dom';
+import { $, campoDaFrase, menosMovimento, pausa, tela, todos } from '../apoio/dom';
 import { cenarioDe } from '../cena/cenario';
 import { adiantaFotos } from '../cena/fotos';
 import { alvo, aplicaPose, vaiParaPose } from '../cena/movimento';
@@ -236,7 +236,8 @@ function fechaPeca() {
 function levaDeVolta(cartao: HTMLElement, origem: DOMRect, vez: number) {
   const destino = cartao.getBoundingClientRect();
   if (!destino.width || destino.bottom < 60 || destino.top > innerHeight) return;
-  const img = um('img', cartao).cloneNode() as HTMLImageElement;
+  // a última é a que aparece: a arte ou, por cima dela, a pintura com o relevo
+  const img = todos('img', cartao).at(-1)!.cloneNode() as HTMLImageElement;
   img.removeAttribute('loading');
   img.decoding = 'sync';
   img.className = 'voo' + (cartao.matches('.h') ? ' h' : '');
