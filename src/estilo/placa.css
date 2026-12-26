@@ -146,39 +146,60 @@
   stroke: #ffffffb3;
   stroke-width: 1.5;
 }
-.obj > .borda:nth-of-type(odd) {
+.obj > .borda:not(.clara) {
   stroke: #7f9c9fb3;
+}
+/* o transparente só precisa de metade das folhas */
+[data-acrilico='transparente'] .obj > .meia {
+  visibility: hidden;
 }
 .obj > .reflexo {
   fill: url(#reflexo-acrilico);
   stroke: #ffffffe6;
 }
-/* espelhado, a lateral é maciça: só o transparente mostra os fios de luz da borda */
+/* espelhado: as folhas se encostam e viram uma lateral maciça, escura embaixo e com um fio de luz em cima */
+.quina,
+[data-acrilico='transparente'] .espelho {
+  visibility: hidden;
+}
+:is([data-acrilico='prata'], [data-acrilico='dourado']) .obj:not(.plana) > .quina {
+  visibility: visible;
+}
+:is([data-acrilico='prata'], [data-acrilico='dourado']) .obj > :is(.borda, .quina, .reflexo) {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-width: calc(var(--u) * 0.5);
+}
 [data-acrilico='prata'] .obj > .borda {
-  fill: #87939a;
-  stroke: #a9b4ba;
+  stroke: url(#borda-prata);
 }
 [data-acrilico='dourado'] .obj > .borda {
-  fill: #96671a;
-  stroke: #b98a34;
+  stroke: url(#borda-dourado);
 }
-/* o espelho já fica pronto nos dois tons: escolher só acende um deles */
-.obj > :is(.espelho, .borda, .reflexo) {
-  fill-rule: evenodd;
+[data-acrilico='prata'] .obj > .fundo {
+  stroke: #2b3338;
 }
-.obj > .espelho {
-  overflow: visible;
+[data-acrilico='dourado'] .obj > .fundo {
+  stroke: #3d2105;
+}
+[data-acrilico='prata'] .obj > .quina {
+  stroke: #56626899;
+}
+[data-acrilico='dourado'] .obj > .quina {
+  stroke: #6e4a1299;
+}
+:is([data-acrilico='prata'], [data-acrilico='dourado']) .obj > .reflexo {
+  stroke: #fffbe9d9;
+  stroke-width: calc(var(--u) * 0.16);
+}
+[data-acrilico='prata'] .obj > .mi.r.ac {
+  background: #aab5bacc;
+}
+[data-acrilico='dourado'] .obj > .mi.r.ac {
+  background: #c08d2ecc;
 }
 .obj > :is(.espelho, .gravada) {
   opacity: var(--re, 0);
-}
-.espelho path {
-  opacity: 0;
-  transition: opacity 0.3s;
-}
-[data-acrilico='prata'] .espelho .prata,
-[data-acrilico='dourado'] .espelho .dourado {
-  opacity: 1;
 }
 .impressa {
   position: absolute;

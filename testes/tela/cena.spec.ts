@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { abreLoja, abrePlaca, arrasta, solta } from './apoio';
+import { abreLoja, abrePlaca, arrasta, solta, corDoEspelho } from './apoio';
 
 const vista = (page: Page) => page.locator('#palco').getAttribute('data-v');
 
@@ -98,11 +98,24 @@ test('o acrílico gravado troca a impressão pela chapa e volta', async ({ page 
   await expect(page.locator('#placa .impressa')).toHaveCSS('opacity', '1');
 });
 
-test('o Luz é de acrílico dourado, sem gravação e sem escolha', async ({ page }) => {
+test('o Luz é de acrílico dourado, sem gravação e sem escolha, e o reflexo muda com o ângulo', async ({
+  page,
+}) => {
   await page.goto('/#placa-sorrir');
   await page.locator('#efeito-3d').click();
-  await expect(page.locator('#placa .espelho .dourado')).toHaveCSS('opacity', '1');
+  await expect(page.locator('#placa .espelho')).toBeVisible();
   await expect(page.locator('#placa .gravada')).toHaveCount(0);
   await expect(page.locator('#acabamentos')).toBeHidden();
   await expect(page.locator('#efeito-3d-nome')).toHaveText('Espelhado dourado');
+  await page.waitForTimeout(2500); // a viradinha de quando liga
+  const antes = await corDoEspelho(page);
+  expect(antes[0]).toBeGreaterThan(antes[2] + 40); // dourado: mais vermelho que azul
+  await page.locator('#palco').evaluate((palco) => {
+    const dedo = (tipo: string, x: number) =>
+      palco.dispatchEvent(new PointerEvent(tipo, { clientX: x, clientY: 200, pointerId: 1, bubbles: true }));
+    dedo('pointerdown', 200);
+    dedo('pointermove', 190);
+    dedo('pointermove', 140);
+  });
+  await expect.poll(async () => (await corDoEspelho(page)).join()).not.toBe(antes.join());
 });

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { abreLoja, abrePlaca } from './apoio';
+import { abreLoja, abrePlaca, corDoEspelho } from './apoio';
 
 test('compra uma placa com frase e caixa, passando pelas três etapas', async ({ page }) => {
   await abreLoja(page);
@@ -69,6 +69,8 @@ test('o kit abre com o mesmo preço do cartão', async ({ page }) => {
   expect(preco.split('\n').at(-1)).toBe(await page.locator('#total').innerText());
 });
 
+const dourada = ([vermelho, , azul]: number[]) => vermelho > azul + 40;
+
 test('o acabamento do acrílico vai para a sacola e volta ao editar', async ({ page }) => {
   await page.goto('/#placa-deus');
   const dourado = page.locator('[data-acabamento="dourado"]');
@@ -77,8 +79,10 @@ test('o acabamento do acrílico vai para a sacola e volta ao editar', async ({ p
   await page.locator('#efeito-3d').click();
   await dourado.click();
   await expect(page.locator('#efeito-3d-nome')).toHaveText('Espelhado dourado');
-  await expect(page.locator('#placa .espelho .dourado')).toHaveCSS('opacity', '1');
-  await expect(page.locator('#placa .espelho .prata')).toHaveCSS('opacity', '0');
+  await expect.poll(async () => dourada(await corDoEspelho(page))).toBe(true);
+  await page.locator('[data-acabamento="prata"]').click();
+  await expect.poll(async () => dourada(await corDoEspelho(page))).toBe(false);
+  await dourado.click();
   expect(await page.locator('#paineis').evaluate((x) => x.scrollHeight)).toBe(altura);
   await expect(page.locator('#total')).toHaveText('R$\u00a065');
   await page.locator('#adicionar-ja').click();

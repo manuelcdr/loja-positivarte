@@ -172,7 +172,7 @@ relevos[ID] = {
     'gravado': True,
     'lugar': caixa(*CHAPA),
     'sombra': caixa(x0 - BORDA, y0 - BORDA, x1 + BORDA, y1 + BORDA),
-    'contorno': {'quadro': f'0 0 {x1 - x0} {y1 - y0}', 'linha': contorno_da_chapa()},
+    'contorno': {'quadro': f'0 0 {x1 - x0} {y1 - y0}', 'pecas': [contorno_da_chapa()]},
     # de perfil: o meio inteiro e pedaços menores para os lados
     'fatias': [
         caixa(x, y, x, y2)[:2] + caixa(x, y, x, y2)[3:]

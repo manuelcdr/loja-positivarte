@@ -39,3 +39,13 @@ export const solta = (page: Page, x: number) =>
         new PointerEvent('pointerup', { clientX: x, clientY: 200, pointerId: 1, bubbles: true }),
       );
   }, x);
+
+/** Cor média do que o acrílico espelhado reflete agora. */
+export const corDoEspelho = (page: Page) =>
+  page.locator('#placa .espelho').evaluate((folha: HTMLCanvasElement) => {
+    const { data } = folha.getContext('2d')!.getImageData(0, 0, folha.width, folha.height);
+    const soma = [0, 0, 0, 0];
+    for (let i = 0; i < data.length; i += 64)
+      if (data[i + 3] > 250) ([0, 1, 2].forEach((k) => (soma[k] += data[i + k])), soma[3]++);
+    return soma.slice(0, 3).map((x) => Math.round(x / (soma[3] || 1)));
+  });

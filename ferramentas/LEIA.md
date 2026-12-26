@@ -14,6 +14,7 @@ arrumação do site: estão como foram usados, com caminhos fixos (`../site/...`
 | `gkit.py`, `pkit.py` | O mesmo para o kit |
 | `junta.py`, `exporta.py`, `expkit.py` | Recortam e gravam em `giro/` e `girok/`, com as medidas de `src/cena/giro.json` |
 | `malha_mural.py` | As linhas da parede do mural, a partir de `src/cena/malha.json`. Este já roda da raiz do projeto |
+| `reflexo.py` | A sala borrada que o acrílico espelhado reflete. Já roda da raiz do projeto |
 | `vazia.py` | A parede sem os objetos |
 | `mate.py`, `pos*.py` | Texturas, luz, máscaras e exportação para `public/cena` |
 
@@ -24,5 +25,6 @@ arrumação do site: estão como foram usados, com caminhos fixos (`../site/...`
 | `relevos.py`, `relevos2.py` | Separam o detalhe que vira relevo e geram `-b`, `-m`, `-s`, `-a` e `relevos.json` |
 | `sup.py`, `supar.py` | Suportes de mesa e de parede |
 | `acrilico.py` | A chapa de acrílico gravada da placa `deus`: arte sem as plantas e sem as faixas, gravação, corte e sombras (a do espelhado também). Parte de `originais/deus.webp`; `SEM_PLANTAS = False` volta a arte antiga. Já roda da raiz do projeto |
-| `acrilico_liso.py` | Passa um relevo de MDF para acrílico espelhado sem gravação (o Luz da placa `sorrir`). Já roda da raiz do projeto |
+| `luz.py`, `acrilico_liso.py` | O Luz da placa `sorrir` em acrílico espelhado: `luz.py` redesenha a palavra em traços lisos (`luz.json`) e `acrilico_liso.py` gera corte, recorte e sombras. Já rodam da raiz do projeto |
+| `curvas.py` | Usado pelos dois acima: transforma um recorte em poucas curvas longas |
 | `vh.py`, `logo.py` | Verso das horizontais e o traço da marca |

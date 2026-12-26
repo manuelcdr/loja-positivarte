@@ -20,7 +20,8 @@ describe('catálogo', () => {
   it('acrílico tem o contorno do corte e ao menos um acabamento', () => {
     for (const relevo of Object.values(RELEVOS))
       if (relevo.material == 'acrilico') {
-        expect(relevo.contorno?.linha).toMatch(/^M.+Z$/);
+        expect(relevo.contorno?.pecas.length).toBeGreaterThan(0);
+        for (const peca of relevo.contorno!.pecas) expect(peca).toMatch(/^M.+Z$/);
         expect(relevo.acabamentos?.length).toBeGreaterThan(0);
       }
   });
