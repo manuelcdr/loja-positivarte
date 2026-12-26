@@ -79,6 +79,8 @@ export interface Relevo {
   acabamentos?: Acabamento[];
   /** acrílico gravado: o recorte é a gravação a laser, e não a forma da chapa */
   gravado?: boolean;
+  /** cor da gravação. Sem ela, é branca e fosca; escura = o laser tirou o espelho do fundo, e aparece a sombra de trás */
+  tintaDaGravacao?: string;
   /** o corte do acrílico: viewBox e um path por peça solta, com os furos dela */
   contorno?: { quadro: string; pecas: string[] };
   lugar: Caixa;

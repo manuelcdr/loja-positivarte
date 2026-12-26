@@ -90,9 +90,9 @@ export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, ac
     noLugar(-0.4 * ponto, -0.4 * ponto, () => risca('#ffffffe6', 0.4));
   }
   if (relevo.gravado) {
-    pincelRecorte.fillStyle = '#fff';
+    pincelRecorte.fillStyle = relevo.tintaDaGravacao ?? '#fff';
     pincelRecorte.fillRect(0, 0, largura, altura);
-    pincel.shadowColor = '#101820b3';
+    pincel.shadowColor = relevo.tintaDaGravacao ? 'transparent' : '#101820b3';
     pincel.shadowBlur = 1.5 * ponto;
     pincel.shadowOffsetX = pincel.shadowOffsetY = 0.7 * ponto;
     pincel.drawImage(recorte, 0, 0);

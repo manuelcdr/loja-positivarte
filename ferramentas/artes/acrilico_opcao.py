@@ -1,4 +1,4 @@
-"""Dá a opção de acrílico espelhado a peças que já têm relevo em MDF: o corte sai do próprio recorte (-m).
+"""Passa para acrílico espelhado, ou dá a opção dele, a peças que já têm relevo em MDF: o corte sai do próprio recorte (-m).
 
 Rode da raiz do projeto: python3 ferramentas/artes/acrilico_opcao.py
 """
@@ -10,10 +10,9 @@ import numpy as np
 
 from curvas import curvas
 
-LUA = ['mdf', 'prata', 'dourado']
 PECAS = {
-    **dict.fromkeys(['silencio', 'descansa', 'luzfe', 'luz', 'amo', 'h-noite'], LUA),
-    'somos': ['mdf', 'prata'],
+    **dict.fromkeys(['silencio', 'descansa', 'luzfe', 'luz', 'amo', 'h-noite'], ['dourado']),
+    'somos': ['mdf', 'prata', 'dourado'],
 }
 K = 4
 

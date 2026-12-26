@@ -93,8 +93,8 @@ test('o acabamento do acrílico vai para a sacola e volta ao editar', async ({ p
   await expect(dourado).toHaveAttribute('aria-checked', 'true');
 });
 
-test('a lua troca de MDF para espelhada, e o infinito só tem prata', async ({ page }) => {
-  await page.goto('/#placa-amo');
+test('o infinito troca de MDF para espelhado', async ({ page }) => {
+  await page.goto('/#placa-somos');
   await page.locator('#efeito-3d').click();
   await expect(page.locator('#efeito-3d-nome')).toHaveText('Relevo em MDF');
   await expect(page.locator('#acabamentos button:visible')).toHaveCount(3);
@@ -108,9 +108,20 @@ test('a lua troca de MDF para espelhada, e o infinito só tem prata', async ({ p
   await page.locator('#adicionar-ja').click();
   await page.locator('#abrir-sacola').click();
   await expect(page.locator('#itens')).toContainText('com efeito 3D em acrílico espelhado dourado');
-  await page.goto('/#placa-somos');
-  await page.reload();
-  await page.locator('#efeito-3d').click();
-  await expect(page.locator('#acabamentos button:visible')).toHaveCount(2);
-  await expect(page.locator('[data-acabamento="dourado"]')).toBeHidden();
+});
+
+test('a lua amarela só vem espelhada dourada, e a do sonho só prata gravada', async ({ page }) => {
+  for (const [id, nome, gravadas] of [
+    ['amo', 'Espelhado dourado', 0],
+    ['sonho', 'Espelhado prata', 1],
+  ] as const) {
+    await page.goto('about:blank');
+    await page.goto('/#placa-' + id);
+    await expect(page.locator('#efeito-3d-nome')).toHaveText(nome);
+    await page.locator('#efeito-3d').click();
+    await expect(page.locator('#placa .espelho')).toBeVisible();
+    await expect(page.locator('#acabamentos')).toBeHidden();
+    await expect(page.locator('#placa .gravada')).toHaveCount(gravadas);
+    await expect.poll(async () => dourada(await corDoEspelho(page))).toBe(id == 'amo');
+  }
 });

@@ -224,19 +224,21 @@ export function pintaRelevo(id: string, folhas: Folhas, corpo = $('placa')) {
     .forEach((x, i) => pintaDe(x, larguraPequena, i % 3 == 1 ? '#24140b' : '#4a2c1b'));
   const [frente, escura] = corpo.querySelectorAll<HTMLCanvasElement>('.rf');
   if (!frente) return;
-  const pincel = pintaDe(frente, largura, '#fff');
+  const pincel = pintaDe(frente, largura, relevo.tintaDaGravacao ?? '#fff');
   if (relevo.gravado) {
-    // um fio de sombra em volta: a gravação continua legível quando o espelho reflete a janela
-    const risco = document.createElement('canvas');
-    risco.width = frente.width;
-    risco.height = frente.height;
-    risco.getContext('2d')!.drawImage(frente, 0, 0);
-    pincel.globalCompositeOperation = 'source-over';
-    pincel.shadowColor = '#101820b3';
-    pincel.shadowBlur = largura / 220;
-    pincel.shadowOffsetX = pincel.shadowOffsetY = largura / 500;
-    pincel.drawImage(risco, 0, 0);
-    pincel.shadowColor = 'transparent';
+    if (!relevo.tintaDaGravacao) {
+      // um fio de sombra em volta: a gravação continua legível quando o espelho reflete a janela
+      const risco = document.createElement('canvas');
+      risco.width = frente.width;
+      risco.height = frente.height;
+      risco.getContext('2d')!.drawImage(frente, 0, 0);
+      pincel.globalCompositeOperation = 'source-over';
+      pincel.shadowColor = '#101820b3';
+      pincel.shadowBlur = largura / 220;
+      pincel.shadowOffsetX = pincel.shadowOffsetY = largura / 500;
+      pincel.drawImage(risco, 0, 0);
+      pincel.shadowColor = 'transparent';
+    }
     pintaDe(escura, larguraPequena, '#1d1206');
     return;
   }

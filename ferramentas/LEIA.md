@@ -26,6 +26,7 @@ arrumação do site: estão como foram usados, com caminhos fixos (`../site/...`
 | `sup.py`, `supar.py` | Suportes de mesa e de parede |
 | `acrilico.py` | A chapa de acrílico gravada da placa `deus`: arte sem as plantas e sem as faixas, gravação, corte e sombras (a do espelhado também). Parte de `originais/deus.webp`; `SEM_PLANTAS = False` volta a arte antiga. Já roda da raiz do projeto |
 | `luz.py`, `acrilico_liso.py` | O Luz da placa `sorrir` em acrílico espelhado: `luz.py` redesenha a palavra em traços lisos (`luz.json`) e `acrilico_liso.py` gera corte, recorte e sombras. Já rodam da raiz do projeto |
-| `acrilico_opcao.py` | Dá a opção de acrílico espelhado às luas e ao infinito, a partir do recorte em MDF. Já roda da raiz do projeto |
-| `curvas.py` | Usado pelos três acima: transforma um recorte em poucas curvas longas |
+| `acrilico_sonho.py` | A lua da placa `sonho` em acrílico prata, com as hachuras gravadas. Já roda da raiz do projeto |
+| `acrilico_opcao.py` | Acrílico espelhado nas luas amarelas (dourado) e no infinito (opção), a partir do recorte em MDF. Já roda da raiz do projeto |
+| `curvas.py` | Usado pelos quatro acima: transforma um recorte em poucas curvas longas |
 | `vh.py`, `logo.py` | Verso das horizontais e o traço da marca |
