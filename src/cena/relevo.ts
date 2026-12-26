@@ -4,7 +4,7 @@ import { SOL } from './camera';
 import { carregaSala, refleteNoEspelho } from './espelho';
 import { alvo, aplicaPose, pose } from './movimento';
 import { pintaRelevoPlano } from './relevo-plano';
-import { acabamentoNaPeca } from '../dados/acabamentos';
+import { acabamentoNaPeca, aceitaMdf } from '../dados/acabamentos';
 import { RELEVOS } from '../dados/relevos';
 import { cena } from '../estado/cena';
 import { atual, loja } from '../estado/loja';
@@ -146,38 +146,52 @@ export function htmlDoRelevo(arte: Arte, relevo: Relevo, milimetro: number) {
       html += `<i class="rl bd calco" style="left:${kx - d / 2}%;top:${ky - (d * proporcao) / 2}%;width:${d}%;aspect-ratio:1;--z:${(1 + i * 1.5) * milimetro}"></i>`;
     html += `<i class="mi r ac" style="--g:${6 * milimetro};--z:${3 * milimetro};left:${kx}%;top:${ky - (d * proporcao) / 2}%;height:${d * proporcao}%"></i>`;
   }
+  // quem pode ser dos dois leva as duas pilhas: trocar de acabamento só mostra uma e esconde a outra
   const acrilico = relevo.material == 'acrilico';
-  for (const [fx, fy, fh] of relevo.fatias)
-    html += `<i class="mi r${acrilico ? ' ac' : ''}" style="--g:${2.95 * milimetro};--z:${7.45 * milimetro};left:${fx}%;top:${fy}%;height:${fh}%"></i>`;
-  if (acrilico) {
-    const { quadro, pecas } = relevo.contorno!;
-    const [, , unidades, alto] = quadro.split(' ').map(Number);
-    // --u: quantas unidades do desenho cabem em 1 mm, para a borda ter a mesma grossura em qualquer peça
-    const porMm = unidades / ((relevo.lugar[2] / 100) * (arte.deitada ? 210 : 148));
-    const chapa = (classe: string, altura: number, dentro = '') =>
-      `<svg class="rl bd ${classe}" viewBox="${quadro}" style="${posicao(relevo.lugar)};--z:${altura * milimetro};--u:${porMm.toFixed(2)}">` +
-      `${dentro}<path d="${pecas.join('')}"/></svg>`;
-    // o espelho fica no fundo da chapa, com 3 mm transparentes por cima: é isso que dá a profundidade na borda
-    html += `<canvas class="rl bd espelho" width="${LARGURA_DO_ESPELHO}" height="${Math.round((LARGURA_DO_ESPELHO * alto) / unidades)}" style="${posicao(relevo.lugar)};--z:${6.1 * milimetro}"></canvas>`;
-    // juntas o bastante para não abrir fresta até uns 60 graus
-    for (let i = 0; i <= 8; i++)
-      html += chapa(
-        'borda' + ['', ' meia', ' clara', ' meia'][i % 4] + (i ? '' : ' fundo'),
-        6 + i * 0.35,
-        i ? '' : BORDAS,
-      );
-    if (relevo.gravado)
-      html +=
-        `<canvas class="rl rf gravada" style="${posicao(relevo.lugar)};--z:${9 * milimetro}"></canvas>` +
-        `<canvas class="rl bd rf es" style="${posicao(relevo.lugar)};--z:${9.03 * milimetro};opacity:0"></canvas>`;
-    return html + chapa('quina', 8.98) + chapa('reflexo', 9.06, REFLEXO);
-  }
+  const mdf = aceitaMdf(relevo);
+  const fatias = (classe: string) =>
+    relevo.fatias
+      .map(
+        ([fx, fy, fh]) =>
+          `<i class="mi r ${classe}" style="--g:${2.95 * milimetro};--z:${7.45 * milimetro};left:${fx}%;top:${fy}%;height:${fh}%"></i>`,
+      )
+      .join('');
+  if (acrilico)
+    html += fatias('ac so-acrilico') + chapaDeAcrilico(arte, relevo, milimetro, posicao(relevo.lugar));
+  if (!mdf) return html;
+  html += fatias('so-mdf');
   for (let i = 0; i <= 6; i++)
-    html += `<canvas class="rl bd fo" style="${posicao(relevo.lugar)};--z:${(6 + i * 0.48) * milimetro}"></canvas>`;
+    html += `<canvas class="rl bd fo so-mdf" style="${posicao(relevo.lugar)};--z:${(6 + i * 0.48) * milimetro}"></canvas>`;
   return (
     html +
-    `<canvas class="rl rf" style="${posicao(relevo.lugar)};--z:${9 * milimetro}"></canvas><canvas class="rl rf es" style="${posicao(relevo.lugar)};--z:${9.03 * milimetro};opacity:0"></canvas>`
+    `<canvas class="rl rf so-mdf" style="${posicao(relevo.lugar)};--z:${9 * milimetro}"></canvas>` +
+    `<canvas class="rl rf es so-mdf" style="${posicao(relevo.lugar)};--z:${9.03 * milimetro};opacity:0"></canvas>`
   );
+}
+
+function chapaDeAcrilico(arte: Arte, relevo: Relevo, milimetro: number, lugar: string) {
+  const { quadro, pecas } = relevo.contorno!;
+  const [, , unidades, alto] = quadro.split(' ').map(Number);
+  // --u: quantas unidades do desenho cabem em 1 mm, para a borda ter a mesma grossura em qualquer peça
+  const porMm = unidades / ((relevo.lugar[2] / 100) * (arte.deitada ? 210 : 148));
+  const chapa = (classe: string, altura: number, dentro = '') =>
+    `<svg class="rl bd so-acrilico ${classe}" viewBox="${quadro}" style="${lugar};--z:${altura * milimetro};--u:${porMm.toFixed(2)}">` +
+    `${dentro}<path d="${pecas.join('')}"/></svg>`;
+  const largura = Math.round(LARGURA_DO_ESPELHO * Math.min(1, Math.max(0.6, relevo.lugar[2] / 60)));
+  // o espelho fica no fundo da chapa, com 3 mm transparentes por cima: é isso que dá a profundidade na borda
+  let html = `<canvas class="rl bd espelho so-acrilico" width="${largura}" height="${Math.round((largura * alto) / unidades)}" style="${lugar};--z:${6.1 * milimetro}"></canvas>`;
+  // juntas o bastante para não abrir fresta até uns 60 graus
+  for (let i = 0; i <= 8; i++)
+    html += chapa(
+      'borda' + ['', ' meia', ' clara', ' meia'][i % 4] + (i ? '' : ' fundo'),
+      6 + i * 0.35,
+      i ? '' : BORDAS,
+    );
+  if (relevo.gravado)
+    html +=
+      `<canvas class="rl rf gravada" style="${lugar};--z:${9 * milimetro}"></canvas>` +
+      `<canvas class="rl bd rf es" style="${lugar};--z:${9.03 * milimetro};opacity:0"></canvas>`;
+  return html + chapa('quina', 8.98) + chapa('reflexo', 9.06, REFLEXO);
 }
 
 const PEROLADO = new Image();
@@ -211,7 +225,7 @@ export function pintaRelevo(id: string, folhas: Folhas, corpo = $('placa')) {
   const [frente, escura] = corpo.querySelectorAll<HTMLCanvasElement>('.rf');
   if (!frente) return;
   const pincel = pintaDe(frente, largura, '#fff');
-  if (relevo.material == 'acrilico') {
+  if (relevo.gravado) {
     // um fio de sombra em volta: a gravação continua legível quando o espelho reflete a janela
     const risco = document.createElement('canvas');
     risco.width = frente.width;

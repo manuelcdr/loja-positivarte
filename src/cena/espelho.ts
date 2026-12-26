@@ -71,14 +71,14 @@ export function refleteNoEspelho(
   paraQuemOlha: number,
   inclinacao: number,
 ) {
-  if (acabamento == 'transparente' || !SALA.naturalWidth) return;
+  if ((acabamento != 'prata' && acabamento != 'dourado') || !SALA.naturalWidth) return;
   const lado = (naSala + paraQuemOlha) / GRAU;
   const cima = (inclinacao * 2) / GRAU;
   const conta = [acabamento, lado.toFixed(1), cima.toFixed(1)].join();
   if (folha.conta == conta) return;
   folha.conta = conta;
   const sala = salaDe(acabamento);
-  const [, , largura, altura] = relevo.contorno!.quadro.split(' ').map(Number);
+  const [esquerda, topo, largura, altura] = relevo.contorno!.quadro.split(' ').map(Number);
   const cortes = (folha.cortes ??= relevo.contorno!.pecas.map((linha) => new Path2D(linha)));
   const pincel = folha.getContext('2d')!;
   const escala = folha.width / largura;
@@ -90,15 +90,15 @@ export function refleteNoEspelho(
     Math.max((SALA.naturalHeight - alturaVista) * 0.42 - cima * grau, 0),
     SALA.naturalHeight - alturaVista,
   );
-  pincel.setTransform(escala, 0, 0, escala, 0, 0);
-  pincel.clearRect(0, 0, largura, altura);
+  pincel.setTransform(escala, 0, 0, escala, -esquerda * escala, -topo * escala);
+  pincel.clearRect(esquerda, topo, largura, altura);
   cortes.forEach((corte, i) => {
     // cada letra é colada à mão e fica um tiquinho torta: o reflexo dela não continua certinho o da vizinha
     const torta = i % 2 ? 4 : i ? -3 : 0;
     const x = ((((lado + torta) * grau - larguraVista / 2) % volta) + volta) % volta;
     pincel.save();
     pincel.clip(corte, 'evenodd');
-    pincel.drawImage(sala, x, y, larguraVista, alturaVista, 0, 0, largura, altura);
+    pincel.drawImage(sala, x, y, larguraVista, alturaVista, esquerda, topo, largura, altura);
     pincel.restore();
   });
 }

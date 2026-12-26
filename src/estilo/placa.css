@@ -206,6 +206,15 @@
   inset: 0;
   opacity: calc(1 - var(--re, 0));
 }
+/* a peça que pode ser de MDF ou de acrílico tem as duas pilhas: só a escolhida aparece */
+[data-acrilico='mdf'] .so-acrilico,
+:is([data-acrilico='prata'], [data-acrilico='dourado'], [data-acrilico='transparente']) .so-mdf {
+  display: none;
+}
+/* o recorte de MDF já cobre a arte no lugar dela: ela some logo, para não sobrar uma lua atrás da outra */
+[data-acrilico='mdf'] .impressa {
+  opacity: calc(1 - var(--re, 0) * 12);
+}
 .plana > .bd {
   visibility: hidden;
 }

@@ -92,3 +92,25 @@ test('o acabamento do acrílico vai para a sacola e volta ao editar', async ({ p
   await page.locator('[data-e="0"]').click();
   await expect(dourado).toHaveAttribute('aria-checked', 'true');
 });
+
+test('a lua troca de MDF para espelhada, e o infinito só tem prata', async ({ page }) => {
+  await page.goto('/#placa-amo');
+  await page.locator('#efeito-3d').click();
+  await expect(page.locator('#efeito-3d-nome')).toHaveText('Relevo em MDF');
+  await expect(page.locator('#acabamentos button:visible')).toHaveCount(3);
+  await expect(page.locator('#placa .fo').first()).toBeVisible();
+  await expect(page.locator('#placa .espelho')).toBeHidden();
+  await page.locator('[data-acabamento="dourado"]').click();
+  await expect(page.locator('#placa .espelho')).toBeVisible();
+  await expect(page.locator('#placa .fo').first()).toBeHidden();
+  await expect.poll(async () => dourada(await corDoEspelho(page))).toBe(true);
+  await expect(page.locator('#total')).toHaveText('R$\u00a065');
+  await page.locator('#adicionar-ja').click();
+  await page.locator('#abrir-sacola').click();
+  await expect(page.locator('#itens')).toContainText('com efeito 3D em acrílico espelhado dourado');
+  await page.goto('/#placa-somos');
+  await page.reload();
+  await page.locator('#efeito-3d').click();
+  await expect(page.locator('#acabamentos button:visible')).toHaveCount(2);
+  await expect(page.locator('[data-acabamento="dourado"]')).toBeHidden();
+});

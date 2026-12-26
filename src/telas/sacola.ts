@@ -98,7 +98,11 @@ function linhaDaSacola(item: ItemDaSacola, i: number) {
     (kit ? kit.artes.length + ' placas. ' : '') +
     (item.versao == 'par' ? 'Mesa e parede' : 'Só colar') +
     (item.efeito3d ? ', com efeito 3D' : '') +
-    (item.acabamento ? ' em acrílico ' + acabamentoDe(item.acabamento).nome.toLowerCase() : '') +
+    (item.acabamento == 'mdf'
+      ? ' em MDF'
+      : item.acabamento
+        ? ' em acrílico ' + acabamentoDe(item.acabamento).nome.toLowerCase()
+        : '') +
     (item.caixa ? ', com caixa de presente' : '');
   const frasesDoKit = Object.entries(item.frases ?? {})
     .map(([id, frase]) => `<p>Verso, ${escapa(arteDe(id).frase)}: “${escapa(frase)}”</p>`)

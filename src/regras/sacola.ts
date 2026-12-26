@@ -1,4 +1,4 @@
-import { acabamentoDe, acabamentoNaPeca } from '../dados/acabamentos';
+import { acabamentoNaPeca } from '../dados/acabamentos';
 import { kitDe } from '../dados/kits';
 import { RELEVOS } from '../dados/relevos';
 import { quantasFrases } from './preco';
@@ -30,12 +30,15 @@ export function itemDaPeca(escolha: Escolha): Escolha {
   return { ...item, kit: escolha.kit, frases: comFrase ? Object.fromEntries(escritas) : {} };
 }
 
+/** Sacolas de antes desta escolha não têm acabamento: valem como o de fábrica da peça. */
+const acabamentoDoItem = (item: Escolha) => acabamentoNaPeca(RELEVOS[item.id], item.acabamento);
+
 /** Dois itens iguais em tudo, menos na quantidade. Sacolas antigas podem não ter o campo do efeito 3D. */
 function mesmoItem(a: Escolha, b: Escolha) {
   const campos = ['kit', 'id', 'versao', 'comFrase', 'frase', 'letra', 'caixa', 'frases'] as const;
   return (
     !!a.efeito3d == !!b.efeito3d &&
-    acabamentoDe(a.acabamento) == acabamentoDe(b.acabamento) &&
+    acabamentoDoItem(a) == acabamentoDoItem(b) &&
     campos.every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]))
   );
 }

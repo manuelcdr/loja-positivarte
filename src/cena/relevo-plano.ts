@@ -42,7 +42,7 @@ export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, ac
   pincelRecorte.drawImage(detalhe, ...lugar);
   pincelRecorte.globalCompositeOperation = 'source-in';
   const ponto = largura / 400;
-  if (relevo.material != 'acrilico') {
+  if (relevo.material != 'acrilico' || acabamento == 'mdf') {
     pincelRecorte.fillStyle = '#3d2416';
     pincelRecorte.fillRect(0, 0, largura, altura);
     pincel.drawImage(recorte, 0.8 * ponto, ponto);
@@ -53,12 +53,13 @@ export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, ac
   }
 
   const { quadro, pecas } = relevo.contorno!;
-  const unidades = Number(quadro.split(' ')[2]);
+  const [esquerda, topo, unidades] = quadro.split(' ').map(Number);
   const corte = new Path2D(pecas.join(''));
   const noLugar = (dx: number, dy: number, pinta: () => void) => {
     pincel.save();
     pincel.translate(lugar[0] + dx, lugar[1] + dy);
     pincel.scale(lugar[2] / unidades, lugar[2] / unidades);
+    pincel.translate(-esquerda, -topo);
     pinta();
     pincel.restore();
   };

@@ -67,7 +67,15 @@ describe('itens iguais', () => {
     expect(itemDaPeca(luz).acabamento).toBe('dourado');
     expect(itemDaPeca({ ...luz, acabamento: 'prata' }).acabamento).toBe('dourado');
   });
-  it('só leva o acabamento quem tem o efeito em acrílico', () => {
+  it('a lua pode ser de MDF, prata ou dourado, e a sacola antiga vale como MDF', () => {
+    const lua = { ...placa, id: 'amo', efeito3d: true };
+    expect(itemDaPeca(lua).acabamento).toBe('mdf');
+    const sacola = [{ ...lua, comFrase: false, quantidade: 1 }];
+    expect(juntaItem(sacola, itemDaPeca(lua))).toHaveLength(1);
+    expect(juntaItem(sacola, itemDaPeca({ ...lua, acabamento: 'prata' }))).toHaveLength(2);
+    expect(itemDaPeca({ ...lua, id: 'somos', acabamento: 'dourado' }).acabamento).toBe('mdf');
+  });
+  it('só leva o acabamento quem tem o que escolher', () => {
     const prata = { ...placa, acabamento: 'prata' as const };
     expect(itemDaPeca({ ...prata, id: 'deus' })).not.toHaveProperty('acabamento');
     expect(itemDaPeca({ ...prata, efeito3d: true })).not.toHaveProperty('acabamento');

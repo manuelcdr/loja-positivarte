@@ -22,8 +22,8 @@ export interface Kit {
 
 /** par = com os suportes, fica na mesa e na parede. cola = fininha, só com fita. */
 export type Versao = 'par' | 'cola';
-/** do acrílico do efeito 3D */
-export type Acabamento = 'transparente' | 'prata' | 'dourado';
+/** de que é feito o detalhe do efeito 3D, nas peças em que ele pode ser de acrílico */
+export type Acabamento = 'mdf' | 'transparente' | 'prata' | 'dourado';
 export type Letra = 'mao' | 'del';
 export type Vista = 'kit' | 'mesa' | 'parede' | 'verso' | 'caixa';
 /** Cenários em que a placa pode estar. O verso não é um cenário: ele acontece na mesa ou na parede. */
@@ -39,7 +39,7 @@ export interface Escolha {
   letra: Letra;
   caixa: boolean;
   efeito3d: boolean;
-  /** só nas peças em que o efeito 3D é de acrílico */
+  /** só nas peças em que o efeito 3D pode ser de acrílico */
   acabamento?: Acabamento;
   kit?: string;
   /** frases do kit, uma por placa */
@@ -75,7 +75,7 @@ export interface Relevo {
   nome: string;
   /** sem material = recorte em MDF */
   material?: 'acrilico';
-  /** como o acrílico pode vir nesta peça. Com um só, não há o que escolher */
+  /** como o detalhe pode vir nesta peça, com o acrílico e às vezes o MDF. O primeiro é o de fábrica; com um só, não há o que escolher */
   acabamentos?: Acabamento[];
   /** acrílico gravado: o recorte é a gravação a laser, e não a forma da chapa */
   gravado?: boolean;

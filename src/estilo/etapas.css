@@ -211,6 +211,9 @@
   display: grid;
   place-items: center;
 }
+.acabamentos button[hidden] {
+  display: none;
+}
 .acabamentos i {
   width: 28px;
   height: 28px;
@@ -221,6 +224,9 @@
 }
 .acabamentos [aria-checked='true'] i {
   outline-color: var(--indigo);
+}
+.acabamentos [data-acabamento='mdf'] i {
+  background: linear-gradient(#b98d63 0 70%, #6d452b 70%);
 }
 .acabamentos [data-acabamento='transparente'] i {
   background: linear-gradient(135deg, #fff 0 30%, #dfeaea 30% 45%, #fff 45% 55%, #dfeaea 55% 62%, #fff 62%);
