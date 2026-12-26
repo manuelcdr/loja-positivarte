@@ -47,7 +47,7 @@ export function atualizaPainel() {
   const kitDela = !kit && KITS.find((x) => x.artes.includes(arte.id) && (!loja.filtro.soReais || x.real));
   $('kit-da-placa').hidden = !kitDela;
   if (kitDela)
-    $('kit-da-placa-cartao').innerHTML = cartaoDoKit(kitDela).replace(
+    $('kit-da-placa-cartao').innerHTML = cartaoDoKit(kitDela, true).replace(
       'class="kitc"',
       'class="kitc" style="background:#f9e8c9"',
     );

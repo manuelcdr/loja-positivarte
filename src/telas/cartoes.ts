@@ -4,17 +4,26 @@ import { PRECO } from '../dados/precos';
 import { descontoPor, reais } from '../regras/preco';
 import type { Arte, Kit } from '../tipos';
 
-export function cartaoDoKit(kit: Kit) {
+/** No mural vão só as placas, como o resto. comPreco = dentro de uma placa aberta, onde nome e preço ajudam a decidir. */
+export function cartaoDoKit(kit: Kit, comPreco = false) {
+  const imagem = (id: string) =>
+    `<span class="placa"><img src="${imagemDa(arteDe(id))}" alt="" loading="lazy" width="640" height="908"></span>`;
+  const descricao = `com ${kit.artes.length} placas${kit.descricao ? ': ' + kit.descricao : ''}`;
+  // sem nome à vista, quem ouve a tela ainda precisa dele
+  const falado = comPreco ? '' : ` aria-label="${escapa(`Kit ${kit.nome}, ${descricao}`)}"`;
+  return (
+    `<button class="kitc" data-kit="${kit.id}"${falado}><span class="fila">${kit.artes.map(imagem).join('')}</span>` +
+    `${comPreco ? legendaDoKit(kit, descricao) : ''}</button>`
+  );
+}
+
+function legendaDoKit(kit: Kit, descricao: string) {
   // com os suportes, que é como o kit abre: o preço não pode mudar no toque
   const cheio = PRECO.par * kit.artes.length;
   const comDesconto = cheio * (1 - descontoPor(kit.artes.length) / 100);
-  const imagem = (id: string) =>
-    `<span class="placa"><img src="${imagemDa(arteDe(id))}" alt="" loading="lazy" width="640" height="908"></span>`;
-  const descricao = `Kit com ${kit.artes.length} placas${kit.descricao ? ': ' + kit.descricao : ''}`;
   return (
-    `<button class="kitc" data-kit="${kit.id}"><span class="fila">${kit.artes.map(imagem).join('')}</span>` +
-    `<span class="kitl"><span><b>${escapa(kit.nome)}</b><small>${descricao}</small></span>` +
-    `<span><s>${reais(cheio)}</s><br>${reais(comDesconto)}</span></span></button>`
+    `<span class="kitl"><span><b>${escapa(kit.nome)}</b><small>Kit ${descricao}</small></span>` +
+    `<span><s>${reais(cheio)}</s><br>${reais(comDesconto)}</span></span>`
   );
 }
 

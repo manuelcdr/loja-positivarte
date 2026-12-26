@@ -1,4 +1,4 @@
-import { $, todos } from '../apoio/dom';
+import { $, todos, um } from '../apoio/dom';
 import { loja } from '../estado/loja';
 import { DETALHES, ENFEITES } from './enfeites';
 
@@ -25,12 +25,19 @@ export function encaixaGrade() {
     !loja.filtro.busca &&
     !loja.filtro.soFavoritas &&
     loja.filtro.categoria != 'kits';
+  // solta tudo antes de contar: um kit largo da medida anterior criaria colunas que não cabem mais
+  itens.forEach((item) => (item.style.gridColumn = item.style.gridRow = ''));
   const colunas = getComputedStyle(grade).gridTemplateColumns.split(' ').length;
   let horizontais = 0;
   let altos = 0;
   let detalhes = 0;
   itens.forEach((item) => {
-    item.style.gridColumn = item.style.gridRow = '';
+    if (item.matches('.kit')) {
+      const placas = todos('.placa', item).length;
+      const cabe = colunas > 2 && placas <= colunas;
+      item.classList.toggle('igual', cabe);
+      if (cabe) item.style.gridColumn = 'span ' + placas;
+    }
     if (item.matches('.h')) {
       item.className = 'h ' + LADOS[horizontais++ % 3];
       if (comDetalhes && item.className != 'h ' && altos < 12)
@@ -53,8 +60,11 @@ export function encaixaGrade() {
         if (i > 4 && i % 5 == 1 && detalhes < DETALHES.length) item.after(novo());
       });
   const espaco = loja.filtro.umaPorVez ? 36 : colunas == 2 ? 22 : 30;
-  const linhasDe = (item: HTMLElement) =>
-    Math.ceil(((item.firstElementChild as HTMLElement).offsetHeight + espaco) / 2);
+  const linhasDe = (item: HTMLElement) => {
+    // no kit do tamanho das outras, o que conta é a placa: o fundo ocupa o vão
+    const peca = item.matches('.igual') ? um('.placa', item) : (item.firstElementChild as HTMLElement);
+    return Math.ceil((peca.offsetHeight + espaco) / 2);
+  };
   if (colunas != 2 || loja.filtro.umaPorVez) {
     const alturas = ([...grade.children] as HTMLElement[]).map((item) => [item, linhasDe(item)] as const);
     alturas.forEach(([item, n]) => (item.style.gridRow = 'auto / span ' + n));

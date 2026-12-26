@@ -163,7 +163,7 @@
   background: var(--creme);
   border-radius: 22px;
   box-shadow: 5px 5px 6px -1px #4a2f1447;
-  padding: 18px 16px 16px;
+  padding: 16px;
   transition: transform 0.2s;
 }
 .kitc:active {
@@ -213,6 +213,17 @@
   font-weight: 700;
   font-size: 19px;
   line-height: 1.15;
+}
+/* cabe na largura: as placas do kit têm o tamanho e o lugar das outras, e o fundo avança só no vão entre elas */
+.kit.igual .kitc {
+  --borda: calc(var(--gx) / 2);
+  width: calc(100% + var(--borda) * 2);
+  margin: calc(var(--borda) * -1);
+  padding: var(--borda);
+}
+.kit.igual .fila {
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--gx);
 }
 s {
   font-weight: 400;

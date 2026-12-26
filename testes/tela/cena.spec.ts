@@ -143,3 +143,23 @@ test('a placa com relevo no mural abre com o efeito, e o sorteio não muda ao fi
   await page.locator('#grade [data-abre]:not(:has(.alto))').first().click();
   await expect(page.locator('#total')).toHaveText('R$\u00a040');
 });
+
+test('na tela larga as placas do kit têm o tamanho das outras do mural; no celular o kit cabe inteiro', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await abreLoja(page);
+  const largura = (seletor: string) =>
+    page
+      .locator(seletor)
+      .first()
+      .evaluate((x) => (x as HTMLElement).offsetWidth);
+  const kit = '#grade [data-kit="elementos"]';
+  const placa = '#grade [data-abre]:not(.h)';
+  expect(Math.abs((await largura(kit + ' .placa')) - (await largura(placa)))).toBeLessThanOrEqual(1);
+  await expect(page.locator(kit)).toHaveText('');
+  await expect(page.locator(kit)).toHaveAttribute('aria-label', /^Kit Quatro reinos, com 4 placas/);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect.poll(() => largura(kit + ' .placa')).toBeLessThan(await largura(placa));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
