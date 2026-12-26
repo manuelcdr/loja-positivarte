@@ -97,3 +97,12 @@ test('o acrílico gravado troca a impressão pela chapa e volta', async ({ page 
   await expect(chapa).toBeHidden();
   await expect(page.locator('#placa .impressa')).toHaveCSS('opacity', '1');
 });
+
+test('o Luz é de acrílico dourado, sem gravação e sem escolha', async ({ page }) => {
+  await page.goto('/#placa-sorrir');
+  await page.locator('#efeito-3d').click();
+  await expect(page.locator('#placa .espelho .dourado')).toHaveCSS('opacity', '1');
+  await expect(page.locator('#placa .gravada')).toHaveCount(0);
+  await expect(page.locator('#acabamentos')).toBeHidden();
+  await expect(page.locator('#efeito-3d-nome')).toHaveText('Espelhado dourado');
+});

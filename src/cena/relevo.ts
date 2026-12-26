@@ -2,7 +2,7 @@ import { $, pausa, todos, um } from '../apoio/dom';
 import { GRAU, unitario } from '../apoio/vetores';
 import { SOL } from './camera';
 import { alvo, aplicaPose, pose } from './movimento';
-import { acabamentoDe } from '../dados/acabamentos';
+import { acabamentoNaPeca } from '../dados/acabamentos';
 import { RELEVOS } from '../dados/relevos';
 import { cena } from '../estado/cena';
 import { atual, loja } from '../estado/loja';
@@ -11,7 +11,7 @@ import type { Arte, Caixa, Cenario, Kit, Relevo } from '../tipos';
 /**
  * Os cinco arquivos de uma arte com relevo, em public/artes:
  * base sem o detalhe (-b), recorte (-m), sombra do sol (-s), contorno de contato (-a) e a arte inteira.
- * O acrílico tem mais um: a sombra dele espelhado (-e), que não deixa a luz passar.
+ * O acrílico que pode ser transparente tem mais um: a sombra dele espelhado (-e), que não deixa a luz passar.
  */
 export type Folhas = [
   base: HTMLImageElement,
@@ -37,7 +37,14 @@ export const carregaRelevo = (id: string) =>
   (cargas[id] = pausa(cena.voando ? 1100 : 0)
     .then(() =>
       Promise.all(
-        ['-b', '-m', '-s', '-a', '', ...(RELEVOS[id]?.material == 'acrilico' ? ['-e'] : [])].map((folha) => {
+        [
+          '-b',
+          '-m',
+          '-s',
+          '-a',
+          '',
+          ...(RELEVOS[id]?.acabamentos?.includes('transparente') ? ['-e'] : []),
+        ].map((folha) => {
           const img = new Image();
           img.alt = '';
           img.draggable = false;
@@ -176,12 +183,14 @@ export function htmlDoRelevo(arte: Arte, relevo: Relevo, milimetro: number) {
       `<svg class="rl bd ${classe}" viewBox="${quadro}" style="${posicao(relevo.lugar)};--z:${altura * milimetro}">` +
       `${dentro}<path d="${linha}"/></svg>`;
     for (let i = 0; i <= 4; i++) html += chapa('borda', 6 + i * 0.7);
+    const gravacao =
+      `<canvas class="rl rf gravada" style="${posicao(relevo.lugar)};--z:${9 * milimetro}"></canvas>` +
+      `<canvas class="rl bd rf es" style="${posicao(relevo.lugar)};--z:${9.03 * milimetro};opacity:0"></canvas>`;
     return (
       html +
       `<svg class="rl bd espelho" viewBox="${quadro}" style="${posicao(relevo.lugar)};--z:${8.9 * milimetro}">` +
       `${ESPELHOS}<path class="prata" fill="url(#espelho-prata)" d="${linha}"/><path class="dourado" fill="url(#espelho-dourado)" d="${linha}"/></svg>` +
-      `<canvas class="rl rf gravada" style="${posicao(relevo.lugar)};--z:${9 * milimetro}"></canvas>` +
-      `<canvas class="rl bd rf es" style="${posicao(relevo.lugar)};--z:${9.03 * milimetro};opacity:0"></canvas>` +
+      (relevo.gravado ? gravacao : '') +
       chapa('reflexo', 9.06, REFLEXO)
     );
   }
@@ -280,7 +289,7 @@ export function sombreiaRelevo(
   if (reflexo) reflexo.style.opacity = (0.3 + 0.7 * Math.exp(-(((angulo / GRAU + 24) / 16) ** 2))).toFixed(3);
   const folha = placa.querySelector<TelaDeSombra>('.cs');
   if (!folha || subiu < 0.03 || !cena.folhasDoRelevo || cena.relevoPronto != atual().id) return;
-  const espelhado = acabamentoDe(atual().acabamento).id != 'transparente';
+  const espelhado = acabamentoNaPeca(RELEVOS[atual().id], atual().acabamento) != 'transparente';
   const conta = [atual().id, espelhado ? 'espelho' : '', folha.width, dx * limite, dy * limite, subiu, y]
     .map((n) => (+n ? (+n).toFixed(3) : n))
     .join();

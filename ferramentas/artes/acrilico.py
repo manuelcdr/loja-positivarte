@@ -168,6 +168,8 @@ relevos = json.load(open('src/dados/relevos.json'))
 relevos[ID] = {
     'nome': 'Faixas',
     'material': 'acrilico',
+    'acabamentos': ['transparente', 'prata', 'dourado'],
+    'gravado': True,
     'lugar': caixa(*CHAPA),
     'sombra': caixa(x0 - BORDA, y0 - BORDA, x1 + BORDA, y1 + BORDA),
     'contorno': {'quadro': f'0 0 {x1 - x0} {y1 - y0}', 'linha': contorno_da_chapa()},

@@ -62,6 +62,11 @@ describe('itens iguais', () => {
       1,
     );
   });
+  it('peça de um acabamento só vai sempre com ele', () => {
+    const luz = { ...placa, id: 'sorrir', efeito3d: true };
+    expect(itemDaPeca(luz).acabamento).toBe('dourado');
+    expect(itemDaPeca({ ...luz, acabamento: 'prata' }).acabamento).toBe('dourado');
+  });
   it('só leva o acabamento quem tem o efeito em acrílico', () => {
     const prata = { ...placa, acabamento: 'prata' as const };
     expect(itemDaPeca({ ...prata, id: 'deus' })).not.toHaveProperty('acabamento');

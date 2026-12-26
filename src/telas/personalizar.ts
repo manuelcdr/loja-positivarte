@@ -16,7 +16,7 @@ import { montaPlaca } from '../cena/placa';
 import { levantaRelevo, relevoNoKitPlano } from '../cena/relevo';
 import { desenhaVerso } from '../cena/verso';
 import { aproximaVerso, mostraVista, vistaBase } from '../cena/vistas';
-import { ACABAMENTOS, acabamentoDe } from '../dados/acabamentos';
+import { ACABAMENTOS, acabamentoDe, acabamentoNaPeca } from '../dados/acabamentos';
 import { arteDe, imagemDa } from '../dados/artes';
 import { SUGESTOES } from '../dados/frases';
 import { KITS } from '../dados/kits';
@@ -61,15 +61,15 @@ export function atualizaPainel() {
     ? kit.artes.every((i) => RELEVOS[i]) && ({ nome: 'As ' + placas } as Relevo)
     : RELEVOS[arte.id];
   tela.classList.toggle('tem3d', !!relevo);
-  mostraAcabamentos(!!relevo && relevo.material == 'acrilico');
+  mostraAcabamentos(relevo || undefined);
   if (kit && atual().efeito3d) relevoNoKitPlano(kit);
   if (relevo) {
     marca($('efeito-3d'), 'aria-checked', !!atual().efeito3d);
     $('efeito-3d-nome').textContent =
       relevo.material != 'acrilico'
         ? relevo.nome + ' em relevo'
-        : atual().efeito3d
-          ? acabamentoDe(atual().acabamento).nome
+        : atual().efeito3d || relevo.acabamentos!.length == 1
+          ? acabamentoDe(acabamentoNaPeca(relevo, atual().acabamento)).nome
           : relevo.nome + ' em acrílico';
     $('preco-3d').textContent = 'Mais ' + reais(PRECO.efeito3d * placas);
   }
@@ -96,10 +96,11 @@ export function atualizaPainel() {
 }
 
 /** As três amostras entram no lugar do preço quando o efeito liga: o painel não muda de altura. */
-function mostraAcabamentos(temAcrilico: boolean) {
-  const { id } = acabamentoDe(atual().acabamento);
-  tela.classList.toggle('acrilico', temAcrilico);
-  $('acabamentos').hidden = !temAcrilico;
+function mostraAcabamentos(relevo?: Relevo) {
+  const id = acabamentoNaPeca(relevo, atual().acabamento) ?? '';
+  const temEscolha = (relevo?.acabamentos?.length ?? 0) > 1;
+  tela.classList.toggle('acrilico', temEscolha);
+  $('acabamentos').hidden = !temEscolha;
   if (!$('acabamentos').firstChild)
     $('acabamentos').innerHTML = ACABAMENTOS.map(
       (x) => `<button role="radio" data-acabamento="${x.id}" aria-label="${x.nome}"><i></i></button>`,

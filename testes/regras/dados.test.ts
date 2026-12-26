@@ -13,13 +13,16 @@ describe('catálogo', () => {
     expect(existsSync('public/' + imagemDa(arte))).toBe(true);
   });
   it.each(Object.keys(RELEVOS))('relevo de %s tem todas as folhas', (id) => {
-    const doEspelho = RELEVOS[id].material == 'acrilico' ? ['-e'] : [];
+    const doEspelho = RELEVOS[id].acabamentos?.includes('transparente') ? ['-e'] : [];
     for (const folha of ['-b', '-m', '-s', '-a', ...doEspelho])
       expect(existsSync(`public/artes/${id}${folha}.webp`)).toBe(true);
   });
-  it('chapa de acrílico tem o contorno do corte', () => {
+  it('acrílico tem o contorno do corte e ao menos um acabamento', () => {
     for (const relevo of Object.values(RELEVOS))
-      if (relevo.material == 'acrilico') expect(relevo.contorno?.linha).toMatch(/^M.+Z$/);
+      if (relevo.material == 'acrilico') {
+        expect(relevo.contorno?.linha).toMatch(/^M.+Z$/);
+        expect(relevo.acabamentos?.length).toBeGreaterThan(0);
+      }
   });
   it.each(KITS.map((k) => [k.nome, k] as const))('kit %s só tem artes que existem', (_, kit) => {
     expect(kit.artes.every(existeArte)).toBe(true);

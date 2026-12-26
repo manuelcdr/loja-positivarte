@@ -153,7 +153,19 @@
   fill: url(#reflexo-acrilico);
   stroke: #ffffffe6;
 }
+/* espelhado, a lateral é maciça: só o transparente mostra os fios de luz da borda */
+[data-acrilico='prata'] .obj > .borda {
+  fill: #87939a;
+  stroke: #a9b4ba;
+}
+[data-acrilico='dourado'] .obj > .borda {
+  fill: #96671a;
+  stroke: #b98a34;
+}
 /* o espelho já fica pronto nos dois tons: escolher só acende um deles */
+.obj > :is(.espelho, .borda, .reflexo) {
+  fill-rule: evenodd;
+}
 .obj > .espelho {
   overflow: visible;
 }

@@ -1,4 +1,4 @@
-import { acabamentoDe } from '../dados/acabamentos';
+import { acabamentoDe, acabamentoNaPeca } from '../dados/acabamentos';
 import { kitDe } from '../dados/kits';
 import { RELEVOS } from '../dados/relevos';
 import { quantasFrases } from './preco';
@@ -18,8 +18,8 @@ export function itemDaPeca(escolha: Escolha): Escolha {
     efeito3d: escolha.efeito3d && artes.every((id) => id in RELEVOS),
   };
   if (!escolha.kit) {
-    if (item.efeito3d && RELEVOS[item.id].material == 'acrilico')
-      item.acabamento = acabamentoDe(escolha.acabamento).id;
+    const acabamento = item.efeito3d && acabamentoNaPeca(RELEVOS[item.id], escolha.acabamento);
+    if (acabamento) item.acabamento = acabamento;
     return item;
   }
   // na ordem das placas do kit, não na ordem em que a pessoa escreveu

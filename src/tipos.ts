@@ -73,8 +73,12 @@ export type Caixa = [number, number, number, number];
 /** Detalhe recortado que flutua à frente da placa. Medidas em % da placa. */
 export interface Relevo {
   nome: string;
-  /** sem material = recorte em MDF. acrilico = chapa transparente; o recorte é a gravação a laser dela */
+  /** sem material = recorte em MDF */
   material?: 'acrilico';
+  /** como o acrílico pode vir nesta peça. Com um só, não há o que escolher */
+  acabamentos?: Acabamento[];
+  /** acrílico gravado: o recorte é a gravação a laser, e não a forma da chapa */
+  gravado?: boolean;
   /** o corte da chapa de acrílico: viewBox e path */
   contorno?: { quadro: string; linha: string };
   lugar: Caixa;
