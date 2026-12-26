@@ -1,4 +1,4 @@
-import { acabamentoNaPeca } from '../dados/acabamentos';
+import { acabamentoDe, acabamentoNaPeca } from '../dados/acabamentos';
 import { kitDe } from '../dados/kits';
 import { RELEVOS } from '../dados/relevos';
 import { quantasFrases } from './preco';
@@ -28,6 +28,23 @@ export function itemDaPeca(escolha: Escolha): Escolha {
     return frase ? [[id, frase]] : [];
   });
   return { ...item, kit: escolha.kit, frases: comFrase ? Object.fromEntries(escritas) : {} };
+}
+
+/** O que foi escolhido, numa frase: na sacola, no pedido e no painel. */
+export function escolhasDoItem(item: Escolha) {
+  const material =
+    item.acabamento == 'mdf'
+      ? ' em MDF'
+      : item.acabamento
+        ? ' em acrílico ' + acabamentoDe(item.acabamento).nome.toLowerCase()
+        : '';
+  return (
+    (item.kit ? kitDe(item.kit).artes.length + ' placas. ' : '') +
+    (item.versao == 'par' ? 'Mesa e parede' : 'Só colar') +
+    (item.efeito3d ? ', com efeito 3D' : '') +
+    material +
+    (item.caixa ? ', com caixa de presente' : '')
+  );
 }
 
 /** Sacolas de antes desta escolha não têm acabamento: valem como o de fábrica da peça. */

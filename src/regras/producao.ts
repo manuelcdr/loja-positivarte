@@ -1,0 +1,57 @@
+import { acabamentoDe, acabamentoNaPeca } from '../dados/acabamentos';
+import { kitDe } from '../dados/kits';
+import { RELEVOS } from '../dados/relevos';
+import type { Escolha } from '../tipos';
+
+export interface ArquivoDeProducao {
+  nome: string;
+  detalhe: string;
+}
+
+/** As placas de um item, cada uma com a frase dela e de que é o relevo. */
+export function placasDoItem(item: Escolha) {
+  return (item.kit ? kitDe(item.kit).artes : [item.id]).map((id) => ({
+    id,
+    frase: item.comFrase ? ((item.kit ? item.frases?.[id] : item.frase) ?? '').trim() : '',
+    /** undefined = sem relevo ou com o relevo em MDF que não tem opção */
+    acabamento: item.efeito3d ? acabamentoNaPeca(RELEVOS[id], item.acabamento) : undefined,
+  }));
+}
+
+/**
+ * O que a oficina precisa para fazer cada placa. O relevo em MDF é impresso e cortado junto com a frente;
+ * o de acrílico é outra chapa, então vira um arquivo só dele.
+ */
+export function arquivosDoItem(item: Escolha) {
+  return placasDoItem(item).map(({ id, frase, acabamento }) => {
+    const relevo = item.efeito3d ? RELEVOS[id] : undefined;
+    const deAcrilico = !!acabamento && acabamento != 'mdf';
+    const arquivos: ArquivoDeProducao[] = [
+      {
+        nome: 'Impressão A4',
+        detalhe:
+          (relevo
+            ? deAcrilico
+              ? 'Imagem da frente, sem o detalhe em relevo'
+              : 'Imagem da frente e o relevo'
+            : 'Imagem da frente') + ', com linhas guias',
+      },
+      {
+        nome: 'Corte da frente',
+        detalhe: `MDF 3 mm${relevo && !deAcrilico ? ', com o relevo junto' : ''}, com as mesmas linhas guias`,
+      },
+    ];
+    if (relevo && deAcrilico)
+      arquivos.push({
+        nome: 'Relevo em acrílico',
+        detalhe: `${acabamentoDe(acabamento).nome}, ${relevo.gravado ? 'corte e gravação' : 'só corte'}`,
+      });
+    if (item.versao == 'par')
+      arquivos.push(
+        { nome: 'Corte do miolo', detalhe: 'MDF 3 mm' },
+        { nome: 'Verso', detalhe: `MDF 3 mm, corte e gravação da marca${frase ? ' e da frase' : ''}` },
+        { nome: 'Suportes', detalhe: 'De mesa e de parede' },
+      );
+    return { id, arquivos };
+  });
+}

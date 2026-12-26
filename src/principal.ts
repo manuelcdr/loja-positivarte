@@ -15,6 +15,7 @@ import { trocaVerbos } from './telas/abertura';
 import { abrePeca, ligaEnderecos, segueEndereco, voltaParaGaleria } from './telas/abrir';
 import { cabecalho, fechaBusca, ligaBusca } from './telas/busca';
 import { ligaEtapas } from './telas/etapas';
+import { ligaFolha, mostraFolha } from './telas/folha';
 import { ligaGaleria, mostraGaleria } from './telas/galeria';
 import { encaixaGrade } from './telas/grade';
 import { ligaPersonalizacao } from './telas/personalizar';
@@ -65,6 +66,7 @@ ligaZoom();
 ligaTelaCheia();
 ligaEtapas();
 ligaEnderecos();
+ligaFolha();
 ligaDedo();
 ligaPersonalizacao();
 ligaTeclado();
@@ -99,6 +101,7 @@ function comeca(antes?: Retomada) {
   if (peca && existeArte(peca.id) && (!peca.kit || existeKit(peca.kit)))
     abrePeca(peca.id, null, { escolha: peca, naSacola: antes.editando });
   else segueEndereco();
+  mostraFolha();
 }
 
 aoVivo?.snapshot?.(() => ({ filtro: loja.filtro, peca: loja.peca, editando: loja.editando }));

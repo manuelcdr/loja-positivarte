@@ -2,7 +2,8 @@
 
 Loja de placas decorativas em MDF, tamanho A5 (14,8 x 21 cm). A pessoa escolhe uma placa ou um kit na
 galeria, vê em 3D na mesa e na parede, escreve uma frase no verso, escolhe caixa e monta a sacola.
-Ainda é um protótipo: não tem pagamento, frete, pedidos nem banco de dados.
+Ainda é um protótipo: não tem pagamento nem banco de dados. O caminho do pedido
+(finalizar, acompanhar e painel) funciona com dados inventados, guardados só no aparelho.
 
 HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 
@@ -22,6 +23,8 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 - `src/estado/cena.ts` o estado do movimento: ângulo, zoom, tela cheia
 - `src/cena/` a placa 3D e o cenário. `movimento.ts` é o coração: leva a `pose` até o `alvo` como uma mola
 - `src/telas/` galeria, abrir e fechar, etapas, painel, teclado, sacola
+- `src/telas/folha.ts` as telas de página inteira, pelo endereço: `#comprar`, `#pedido-1001`, `#painel` e
+  `#painel-1001`. Os pedidos só mudam por `trocaPedidos` e `trocaPedido`, em `src/estado/pedidos.ts`
 - `src/estilo/` a ordem em `tudo.css` importa: um arquivo ajusta o que veio antes
 - `ferramentas/` scripts que geraram as imagens. Não fazem parte do site
 
@@ -68,10 +71,20 @@ Ainda têm nomes curtos. As que mais aparecem:
 | `sp`, `supar` | suporte de mesa, suporte de parede |
 | `ic`, `ln`, `cta` | botão redondo, ícone de linha, botão principal |
 
+## Produção (o que a oficina usa)
+
+- A placa são 3 chapas de MDF de 3 mm: frente (com a imagem adesivada), miolo e verso (gravado). Feita por demanda
+- Impressão em A4, com linhas guias iguais às do arquivo de corte: a folha é adesivada no MDF, alinhada na laser
+  por elas e só então cortada. Relevo em MDF vai na mesma folha e no mesmo corte da frente
+- Corte em DXF, para o RDWorks. **Preto = cortar, vermelho = gravar, verde = linhas guias**
+- `src/regras/producao.ts` diz quais arquivos cada placa pede
+
 ## Ainda falta
+
+- Gerar os arquivos de produção no painel. Moldes e artes em alta não entram neste repositório, que é público
 
 - Artes finais (as com `real: false` são de teste) e descontos definitivos
 - Medidas reais dos suportes e o modelo atual do verso, também o das horizontais
 - Preço da caixa no kit: hoje é uma caixa só para o kit todo
-- Pagamento, frete e pedidos. O plano é Supabase, com `src/regras/` conferindo o preço também no servidor
+- Pagamento, frete de verdade, contas e pedidos no servidor. O plano é Supabase, com `src/regras/` conferindo o preço também no servidor
 - Classes do CSS com nomes claros e a arrumação de `ferramentas/`

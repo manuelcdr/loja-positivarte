@@ -1,0 +1,89 @@
+import { envioDe } from '../dados/envio';
+import { ETAPAS, PASSOS_DO_CLIENTE } from '../dados/etapas-do-pedido';
+import { resumoDaSacola } from './preco';
+import type { Entrega, ItemDaSacola, Pagamento, Pedido } from '../tipos';
+
+const UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
+
+const PRIMEIRO_NUMERO = 1001;
+
+export function valoresDoPedido(itens: ItemDaSacola[], envio: string) {
+  const { total, valor } = resumoDaSacola(itens);
+  const frete = envioDe(envio).preco;
+  return { produtos: total + valor, desconto: valor, frete, total: total + frete };
+}
+
+/** O que falta ou está errado, por campo. Vazio = pode finalizar. */
+export function confereEntrega(entrega: Entrega) {
+  const erros: Partial<Record<keyof Entrega, string>> = {};
+  const obrigatorios: [keyof Entrega, string][] = [
+    ['nome', 'Escreva o nome de quem recebe'],
+    ['email', 'Escreva um e-mail'],
+    ['cep', 'Escreva o CEP'],
+    ['rua', 'Escreva a rua'],
+    ['numero', 'Escreva o número'],
+    ['bairro', 'Escreva o bairro'],
+    ['cidade', 'Escreva a cidade'],
+    ['uf', 'Escreva o estado'],
+  ];
+  for (const [campo, recado] of obrigatorios) if (!entrega[campo].trim()) erros[campo] = recado;
+  if (!erros.email && !/^\S+@\S+\.\S+$/.test(entrega.email.trim())) erros.email = 'Confira o e-mail';
+  if (!erros.cep && entrega.cep.replace(/\D/g, '').length != 8) erros.cep = 'O CEP tem 8 números';
+  if (!erros.uf && !UFS.includes(entrega.uf.trim().toUpperCase())) erros.uf = 'Use a sigla, como SP';
+  return erros;
+}
+
+/** Copia a sacola e os valores: o pedido não muda se a loja mudar. */
+export function novoPedido(
+  pedidos: Pedido[],
+  dados: { itens: ItemDaSacola[]; entrega: Entrega; envio: string; pagamento: Pagamento },
+  em: number,
+): Pedido {
+  const limpa = Object.fromEntries(Object.entries(dados.entrega).map(([k, v]) => [k, v.trim()]));
+  const entrega = limpa as unknown as Entrega;
+  const cep = entrega.cep.replace(/\D/g, '');
+  return {
+    ...dados,
+    numero: Math.max(PRIMEIRO_NUMERO - 1, ...pedidos.map((p) => p.numero)) + 1,
+    itens: structuredClone(dados.itens),
+    entrega: { ...entrega, uf: entrega.uf.toUpperCase(), cep: cep.slice(0, 5) + '-' + cep.slice(5) },
+    valores: valoresDoPedido(dados.itens, dados.envio),
+    historico: [{ etapa: 'novo', em }],
+    rastreio: '',
+  };
+}
+
+export const etapaDoPedido = (pedido: Pedido) =>
+  ETAPAS.find((x) => x.id == pedido.historico.at(-1)!.etapa) ?? ETAPAS[0];
+
+/** Para marcar como enviado é preciso o código: é ele que o cliente usa para acompanhar. */
+export const pedeRastreio = (pedido: Pedido) => etapaDoPedido(pedido).id == 'postar';
+
+/** Leva à etapa seguinte. Sem o código de rastreio, ou já entregue, fica onde está. */
+export function avancaPedido(pedido: Pedido, em: number, rastreio = ''): Pedido {
+  const seguinte = ETAPAS[ETAPAS.indexOf(etapaDoPedido(pedido)) + 1];
+  const codigo = rastreio.trim().toUpperCase();
+  if (!seguinte || (pedeRastreio(pedido) && !codigo)) return pedido;
+  return {
+    ...pedido,
+    rastreio: codigo || pedido.rastreio,
+    historico: [...pedido.historico, { etapa: seguinte.id, em }],
+  };
+}
+
+export const recuaPedido = (pedido: Pedido): Pedido =>
+  pedido.historico.length > 1 ? { ...pedido, historico: pedido.historico.slice(0, -1) } : pedido;
+
+/** A linha do tempo de quem comprou. em = quando chegou ao passo; sem ele, ainda não chegou. */
+export function passosDoCliente(pedido: Pedido) {
+  const agora = etapaDoPedido(pedido).passo;
+  return PASSOS_DO_CLIENTE.map((passo, i) => ({
+    ...passo,
+    em: pedido.historico.find((h) => ETAPAS.find((e) => e.id == h.etapa)?.passo == i)?.em,
+    agora: i == agora,
+  }));
+}
+
+/** O código só aparece para o cliente depois de postado. */
+export const rastreioDoCliente = (pedido: Pedido) =>
+  etapaDoPedido(pedido).passo >= 3 ? pedido.rastreio : '';
