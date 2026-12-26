@@ -28,7 +28,7 @@ import { voltaParaGaleria } from './abrir';
 import { cartaoDoKit } from './cartoes';
 import { marcaEtapa, vaiParaEtapa } from './etapas';
 import { alternaFavorita } from './galeria';
-import type { Versao, Vista } from '../tipos';
+import type { Relevo, Versao, Vista } from '../tipos';
 
 export function atualizaPainel() {
   const arte = arteDe(atual().id);
@@ -55,12 +55,15 @@ export function atualizaPainel() {
     : '';
   if (paredeLisa) $('placas-juntas').prepend(paredeLisa);
   mostraPlacasDoKit();
-  const relevo = kit ? kit.artes.every((i) => RELEVOS[i]) && { nome: 'As ' + placas } : RELEVOS[arte.id];
+  const relevo = kit
+    ? kit.artes.every((i) => RELEVOS[i]) && ({ nome: 'As ' + placas } as Relevo)
+    : RELEVOS[arte.id];
   tela.classList.toggle('tem3d', !!relevo);
   if (kit && atual().efeito3d) relevoNoKitPlano(kit);
   if (relevo) {
     marca($('efeito-3d'), 'aria-checked', !!atual().efeito3d);
-    $('efeito-3d-nome').textContent = relevo.nome + ' em relevo';
+    $('efeito-3d-nome').textContent =
+      relevo.nome + (relevo.material == 'acrilico' ? ' em acrílico' : ' em relevo');
     $('preco-3d').textContent = 'Mais ' + reais(PRECO.efeito3d * placas);
   }
   marca($('versao-par'), 'aria-checked', comSuporte);

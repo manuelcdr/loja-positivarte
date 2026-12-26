@@ -23,4 +23,5 @@ arrumação do site: estão como foram usados, com caminhos fixos (`../site/...`
 | --- | --- |
 | `relevos.py`, `relevos2.py` | Separam o detalhe que vira relevo e geram `-b`, `-m`, `-s`, `-a` e `relevos.json` |
 | `sup.py`, `supar.py` | Suportes de mesa e de parede |
+| `acrilico.py` | A chapa de acrílico gravada da placa `deus`: arte sem as faixas, gravação e sombras. Já roda da raiz do projeto |
 | `vh.py`, `logo.py` | Verso das horizontais e o traço da marca |

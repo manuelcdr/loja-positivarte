@@ -84,3 +84,15 @@ for (const [nome, seletor] of [
     });
     expect(mudancas).toEqual({ alturas: 1, repetidas: 0 });
   });
+
+test('o acrílico gravado troca a impressão pela chapa e volta', async ({ page }) => {
+  await page.goto('/#placa-deus');
+  const chapa = page.locator('#placa .reflexo');
+  await expect(chapa).toBeHidden();
+  await page.locator('#efeito-3d').click();
+  await expect(chapa).toBeVisible();
+  await expect(page.locator('#placa .impressa')).toHaveCSS('opacity', '0');
+  await page.locator('#efeito-3d').click();
+  await expect(chapa).toBeHidden();
+  await expect(page.locator('#placa .impressa')).toHaveCSS('opacity', '1');
+});

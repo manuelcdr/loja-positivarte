@@ -16,6 +16,10 @@ describe('catálogo', () => {
     for (const folha of ['-b', '-m', '-s', '-a'])
       expect(existsSync(`public/artes/${id}${folha}.webp`)).toBe(true);
   });
+  it('chapa de acrílico tem o contorno do corte', () => {
+    for (const relevo of Object.values(RELEVOS))
+      if (relevo.material == 'acrilico') expect(relevo.contorno?.linha).toMatch(/^M.+Z$/);
+  });
   it.each(KITS.map((k) => [k.nome, k] as const))('kit %s só tem artes que existem', (_, kit) => {
     expect(kit.artes.every(existeArte)).toBe(true);
   });

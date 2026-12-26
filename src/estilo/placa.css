@@ -139,6 +139,28 @@
   );
   box-shadow: none;
 }
+/* chapa de acrílico gravada: transparente, com a luz presa nas bordas */
+.obj > :is(.borda, .reflexo) {
+  overflow: visible;
+  fill: none;
+  stroke: #ffffffb3;
+  stroke-width: 1.5;
+}
+.obj > .borda:nth-of-type(odd) {
+  stroke: #7f9c9fb3;
+}
+.obj > .reflexo {
+  fill: url(#reflexo-acrilico);
+  stroke: #ffffffe6;
+}
+.obj > .gravada {
+  opacity: var(--re, 0);
+}
+.impressa {
+  position: absolute;
+  inset: 0;
+  opacity: calc(1 - var(--re, 0));
+}
 .plana > .bd {
   visibility: hidden;
 }
