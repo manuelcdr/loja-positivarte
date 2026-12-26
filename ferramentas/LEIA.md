@@ -13,6 +13,7 @@ arrumação do site: estão como foram usados, com caminhos fixos (`../site/...`
 | `giro.py`, `prof.py` | Estante em vários ângulos, com o mapa de profundidade de cada um (uma placa) |
 | `gkit.py`, `pkit.py` | O mesmo para o kit |
 | `junta.py`, `exporta.py`, `expkit.py` | Recortam e gravam em `giro/` e `girok/`, com as medidas de `src/cena/giro.json` |
+| `malha_mural.py` | As linhas da parede do mural, a partir de `src/cena/malha.json`. Este já roda da raiz do projeto |
 | `vazia.py` | A parede sem os objetos |
 | `mate.py`, `pos*.py` | Texturas, luz, máscaras e exportação para `public/cena` |
 
