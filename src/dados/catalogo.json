@@ -4,9 +4,17 @@
       "id": "vida-vem-ondas",
       "frase": "A vida vem em ondas",
       "sentimento": "calma",
-      "tambem": [
-        "fe"
-      ],
+      "tambem": ["fe"],
+      "real": true,
+      "deitada": false,
+      "cadastrada": true,
+      "alta": true
+    },
+    {
+      "id": "sentindo-que-encontra",
+      "frase": "É sentindo que se encontra sentido",
+      "sentimento": "natureza",
+      "tambem": ["calma"],
       "real": true,
       "deitada": false,
       "cadastrada": true,
