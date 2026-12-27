@@ -1,7 +1,7 @@
 # separa objeto e sombra da parede: vira imagem transparente que funciona sobre qualquer cor
 import cv2,numpy as np,os
 O='/home/claude/site/cena/'; tot=0
-for n in 'papel1 papel2 papel3 caixa cestos sol livros suculentas mudas filtro macrame avenca jiboia'.split():
+for n in 'vinil resina camadas relevo papel1 papel2 papel3 caixa cestos sol livros suculentas mudas filtro macrame avenca jiboia'.split():
     I=cv2.imread(f'en/{n}.png').astype(np.float32); h,w=I.shape[:2]; m=1-cv2.imread(f'en/k-{n}.png',0).astype(np.float32)/255 if False else cv2.imread(f'en/k-{n}.png',0).astype(np.float32)/255
     V=cv2.imread(f"en/v-{720 if h==720 else 440}.png").astype(np.float32); V=cv2.GaussianBlur(V,(0,0),6); 
     def fundo(X): # menor transparência que explica a diferença para a parede limpa

@@ -14,10 +14,11 @@ import { abreKit, abrePeca } from './abrir';
 import { soltaEstrelas } from './brilho';
 import { fechaBusca } from './busca';
 import { cartaoDaPlaca, cartaoDoKit } from './cartoes';
+import { levaAosDiferenciais } from './diferenciais';
 import { encaixaGrade } from './grade';
 import { mostraRelevos } from './mural-3d';
 import { focaPlaca } from './personalizar';
-import type { Categoria } from '../tipos';
+import type { Categoria, PecaAberta } from '../tipos';
 
 /** Sorteado uma vez por visita: filtrar, buscar ou voltar de uma placa não pode trocar tudo de lugar. */
 const mural = sorteiaMural(ARTES, RELEVOS);
@@ -29,6 +30,14 @@ const comoNoMural = (id: string, cartao: HTMLElement) =>
   cartao.querySelector('.alto')
     ? { escolha: { efeito3d: true, acabamento: mural.com3d.get(id) } }
     : undefined;
+
+/** Com o que a placa abre quando a pessoa toca num detalhe da parede. */
+const ESCOLHA_DO_DETALHE: Record<string, Partial<PecaAberta> | undefined> = {
+  verso: { etapa: 1 },
+  caixa: { etapa: 2, caixa: true },
+  relevo: { efeito3d: true },
+};
+const EXPLICADOS_NO_PAINEL = ['vinil', 'resina', 'camadas'];
 
 export function mostraGaleria() {
   const artes = artesVisiveis(loja.filtro, loja.favoritas).sort((a, b) => lugar(a.id) - lugar(b.id));
@@ -116,11 +125,13 @@ export function ligaGaleria() {
         scrollTo({ top: $('mural').offsetTop - 60, behavior: 'instant' });
         return;
       }
-      const l = artesVisiveis(loja.filtro, loja.favoritas).filter((a) => !a.deitada);
+      const emPe = artesVisiveis(loja.filtro, loja.favoritas).filter((a) => !a.deitada);
+      const comRelevo = emPe.filter((a) => RELEVOS[a.id]);
+      const l = d.ir == 'relevo' && comRelevo.length ? comRelevo : emPe;
       const x = l[(Math.random() * Math.min(l.length, 12)) | 0];
-      return abrePeca(x.id, botao, {
-        escolha: d.ir == 'verso' ? { etapa: 1 } : d.ir == 'caixa' ? { etapa: 2, caixa: true } : {},
-      });
+      abrePeca(x.id, botao, { escolha: ESCOLHA_DO_DETALHE[d.ir] });
+      if (EXPLICADOS_NO_PAINEL.includes(d.ir)) levaAosDiferenciais();
+      return;
     }
 
     if (d.fav) alternaFavorita(d.fav);

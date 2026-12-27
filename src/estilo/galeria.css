@@ -363,6 +363,26 @@ button.dt:active > span {
     700 10.5cqw/1.12 Bellota,
     sans-serif;
 }
+/* os diferenciais: o texto fica na parte livre de cada objeto */
+.dif > span {
+  font-size: 13.5cqw;
+  color: var(--creme);
+}
+.d-vinil > span {
+  inset: 9% 38% 42% 11%;
+  color: var(--indigo);
+}
+.d-resina > span {
+  inset: 10% 15% 12%;
+}
+.d-camadas > span {
+  inset: 9% 22% 41% 8%;
+  color: var(--indigo);
+}
+.d-relevo > span {
+  inset: 14% 47% 24% 9%;
+  font-size: 12.5cqw;
+}
 .cxa svg {
   position: absolute;
   left: -22%;

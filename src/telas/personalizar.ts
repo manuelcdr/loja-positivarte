@@ -28,6 +28,7 @@ import { atual, kitAberto, loja } from '../estado/loja';
 import { precoCheio, precoComDesconto, quantasFrases, quantasPlacas, reais } from '../regras/preco';
 import { voltaParaGaleria } from './abrir';
 import { cartaoDoKit } from './cartoes';
+import { mostraDiferenciais } from './diferenciais';
 import { marcaEtapa, vaiParaEtapa } from './etapas';
 import { alternaFavorita } from './galeria';
 import type { Acabamento, Relevo, Versao, Vista } from '../tipos';
@@ -71,6 +72,7 @@ export function atualizaPainel() {
         : relevo.nome + (aceitaMdf(relevo) ? ' em relevo' : ' em acrílico');
     $('preco-3d').textContent = 'Mais ' + reais(PRECO.efeito3d * placas);
   }
+  mostraDiferenciais();
   marca($('versao-par'), 'aria-checked', comSuporte);
   marca($('versao-cola'), 'aria-checked', !comSuporte);
   $('preco-par').textContent = reais(PRECO.par * placas) + (kit ? ` as ${placas}` : '');

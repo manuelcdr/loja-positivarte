@@ -21,6 +21,24 @@ export function embaralha<T>(lista: readonly T[], sorteio = Math.random): T[] {
 }
 
 /**
+ * O que vai entre as placas: um diferencial da loja, um convite ou enfeite, e assim por diante.
+ * Alternar é o que impede dois avisos sobre o produto de aparecerem juntos e virarem propaganda.
+ */
+export function alternaDetalhes<T>(
+  diferenciais: readonly T[],
+  convites: readonly T[],
+  enfeites: readonly T[],
+  sorteio = Math.random,
+): T[] {
+  const avisos = embaralha(diferenciais, sorteio);
+  const respiros = embaralha(
+    [...convites, ...embaralha(enfeites, sorteio).slice(0, Math.max(0, avisos.length - convites.length))],
+    sorteio,
+  );
+  return respiros.flatMap((r, i) => (avisos[i] ? [r, avisos[i]] : [r]));
+}
+
+/**
  * Sorteia a ordem das placas e quais mostram o efeito 3D.
  * É um acaso com medida: sorteio puro junta as horizontais e deixa telas inteiras sem nenhum relevo.
  */

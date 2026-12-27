@@ -125,3 +125,16 @@ test('a lua amarela só vem espelhada dourada, e a do sonho só prata gravada', 
     await expect.poll(async () => dourada(await corDoEspelho(page))).toBe(id == 'amo');
   }
 });
+
+test('um diferencial do mural abre uma placa e leva até a explicação', async ({ page }) => {
+  await abreLoja(page);
+  await page.locator('[data-ir="camadas"]').click();
+  const explica = page.locator('#feita-para-durar');
+  await expect(explica).toBeInViewport({ ratio: 1, timeout: 8000 });
+  await expect(explica).toContainText('três chapas de MDF');
+  // trocar de versão muda o texto, nunca a altura
+  const altura = (await explica.boundingBox())!.height;
+  await page.locator('#versao-cola').click();
+  await expect(explica).toContainText('Uma chapa só');
+  expect((await explica.boundingBox())!.height).toBe(altura);
+});

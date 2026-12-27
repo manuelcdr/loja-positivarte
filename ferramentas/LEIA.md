@@ -9,7 +9,8 @@ arrumação do site: estão como foram usados, com caminhos fixos (`../site/...`
 | Arquivo | O que faz |
 | --- | --- |
 | `cenas.py` | Monta e renderiza a mesa, a parede, o kit e a caixa. 1 unidade = 1 dm |
-| `enf.py` | Plantas, livros e outros enfeites da galeria |
+| `enf.py` | Plantas, livros, os diferenciais (vinil, resina, camadas, relevo) e outros enfeites da galeria |
+| `artes-dos-diferenciais.py` | As artes impressas nas plaquinhas dos diferenciais. Roda antes do `enf.py` |
 | `giro.py`, `prof.py` | Estante em vários ângulos, com o mapa de profundidade de cada um (uma placa) |
 | `gkit.py`, `pkit.py` | O mesmo para o kit |
 | `junta.py`, `exporta.py`, `expkit.py` | Recortam e gravam em `giro/` e `girok/`, com as medidas de `src/cena/giro.json` |

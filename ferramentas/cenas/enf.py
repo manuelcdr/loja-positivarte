@@ -209,6 +209,54 @@ if EXX!='vazio':
     for i in range(2):
         for j in range(24): b=i*25+j; F.append((b,b+1,b+26,b+25))
     malha('fc',V,F,ft)
+  elif nome in('vinil','resina','camadas','relevo'):
+    # os diferenciais: plaquinhas como as de verdade, cantos redondos e lateral queimada pelo laser
+    def pontos(w,h,r,n=14): return [(sx*(w/2-r)+r*cos(a0+pi/2*i/n),sz*(h/2-r)+r*sin(a0+pi/2*i/n)) for sx,sz,a0 in((1,1,0),(-1,1,pi/2),(-1,-1,pi),(1,-1,3*pi/2)) for i in range(n+1)]
+    def solido(n,P,yf,t,mf,x0=0,z0=0,bev=.012):
+        xs=[p[0] for p in P]; zs=[p[1] for p in P]; k=len(P); me=bpy.data.meshes.new(n)
+        me.from_pydata([(x+x0,yf,z+z0) for x,z in P]+[(x+x0,yf+t,z+z0) for x,z in P],[],[tuple(range(k)),tuple(range(2*k-1,k-1,-1))]+[(i,i+k,(i+1)%k+k,(i+1)%k) for i in range(k)]); me.update(); o=obj(n,me,mf,False); me.materials.append(mdf)
+        l=me.uv_layers.new()
+        for f in me.polygons:
+            f.material_index=0 if f.index==0 else 1
+            for j in f.loop_indices: q=me.vertices[me.loops[j].vertex_index].co; l.data[j].uv=((q.x-x0-min(xs))/(max(xs)-min(xs)),(q.z-z0-min(zs))/(max(zs)-min(zs)))
+        b=o.modifiers.new('b','BEVEL'); b.width=bev; b.segments=3; b.limit_method='ANGLE'; return o
+    def impressa(arq,ru=.5):
+        x=M('imp'); im=x.n('ShaderNodeTexImage',Vector=x.tc.outputs['UV']); im.image=bpy.data.images.load(os.path.abspath(arq)); n=x.noi(x.map((1,1,1)),60,3); return x.set(Base_Color=im.outputs[0],Roughness=ru,Normal=x.bump(n.outputs[0],.12,.006))
+    def cru(a,b,ru=.7):
+        x=M('cru'); n=x.noi(x.map((1,1,1)),46,5,.75); q=x.noi(x.map((1,1,1)),1.6,4); return x.set(Base_Color=mistura(x,.45,x.ramp(n.outputs[0],[(.3,rgb(a)),(.7,rgb(b))]),x.ramp(q.outputs[0],[(.3,rgb(a)),(.7,rgb(b))])),Roughness=ru,Normal=x.bump(n.outputs[0],.3,.008))
+    w,h=2.82,1.98
+    if nome=='vinil':
+        yf=PY-.20; solido('pl',pontos(w,h,.15),yf,.18,impressa('arte-vinil.png'))
+        an=math.radians(38); nx_,nz_=cos(an),sin(an); s0=.80; R0=.15; V=[];F=[];SO=[]; a,b=150,106
+        for i in range(b+1):
+            for j in range(a+1):
+                X=(j/a-.5)*(w-.05); Z=(i/b-.5)*(h-.05); s=X*nx_+Z*nz_; al=0
+                if s>s0: tt=(s-s0)/R0; k=R0*(1+.05*tt); ds=k*sin(tt)-(s-s0); al=k*(1-cos(tt)); X+=ds*nx_; Z+=ds*nz_
+                V.append((X,yf-.012-al,Z)); SO.append(.10 if s<=s0 else min(.62,.10+(s-s0)*1.6))
+        # os cantos da película acompanham os da placa
+        rc=.14; ok=lambda i,j:(lambda X,Z:not(X>(w-.05)/2-rc and Z>(h-.05)/2-rc and math.hypot(X-(w-.05)/2+rc,Z-(h-.05)/2+rc)>rc))(abs((j+.5)/a-.5)*(w-.05),abs((i+.5)/b-.5)*(h-.05))
+        for i in range(b):
+            for j in range(a):
+                if ok(i,j): q=i*(a+1)+j; F.append((q,q+1,q+a+2,q+a+1))
+        x=M('filme'); tb=x.n('ShaderNodeBsdfTransparent'); gl=x.n('ShaderNodeBsdfGlossy',Roughness=.13); df=x.n('ShaderNodeBsdfDiffuse',Color=(.95,.97,1,1)); m1=x.n('ShaderNodeMixShader'); m1.inputs[0].default_value=.35; x.t.links.new(gl.outputs[0],m1.inputs[1]); x.t.links.new(df.outputs[0],m1.inputs[2])
+        lw=x.n('ShaderNodeLayerWeight',Blend=.42); rp=x.ramp(lw.outputs['Facing'],[(0,(.10,)*3),(.5,(.24,)*3),(1,(.92,)*3)]); m2=x.n('ShaderNodeMixShader'); x.t.links.new(rp,m2.inputs[0]); x.t.links.new(tb.outputs[0],m2.inputs[1]); x.t.links.new(m1.outputs[0],m2.inputs[2]); ou=next(q for q in x.t.nodes if q.type=='OUTPUT_MATERIAL'); x.t.links.new(m2.outputs[0],ou.inputs[0]); ob=malha('filme',V,F,x.m); at=ob.data.attributes.new('solta','FLOAT','POINT'); at.data.foreach_set('value',SO); aq=x.n('ShaderNodeAttribute',_attribute_name='solta'); mx=x.n('ShaderNodeMath',_operation='MAXIMUM'); x.t.links.new(rp,mx.inputs[0]); x.t.links.new(aq.outputs['Fac'],mx.inputs[1]); x.t.links.new(mx.outputs[0],m2.inputs[0])
+    elif nome=='resina':
+        yf=PY-.20; solido('pl',pontos(w,h,.15),yf,.18,cru('6f4526','8d5c36',.2))
+        luz=M('luz').set(Base_Color=(1,1,1,1),Emission_Color=(1,1,1,1),Emission_Strength=1.6); x=M('agua'); x.set(Base_Color=(1,1,1,1),Roughness=.02,IOR=1.33,Transmission_Weight=1); lp=x.n('ShaderNodeLightPath'); tb=x.n('ShaderNodeBsdfTransparent',Color=(.50,.45,.40,1)); ms=x.n('ShaderNodeMixShader'); x.t.links.new(lp.outputs['Is Shadow Ray'],ms.inputs[0]); x.t.links.new(x.b.outputs[0],ms.inputs[1]); x.t.links.new(tb.outputs[0],ms.inputs[2]); ou=next(q for q in x.t.nodes if q.type=='OUTPUT_MATERIAL'); x.t.links.new(ms.outputs[0],ou.inputs[0])
+        def gota(X,Z,r,al=1,ac=.52):
+            g=[(r*cos(pi/2*i/14)**.8 if i<14 else 0,r*ac*sin(pi/2*i/14)) for i in range(15)]; o=lathe('gota',[(0,-.02),(r,-.02)]+g,x.m,48); o.rotation_euler=(pi/2,0,0); o.location=(X,yf,Z); o.scale=(1,al,1); bl=lathe('luz',[(0,.012),(.8,.008),(1,0)],luz,24); bl.rotation_euler=(pi/2,0,0); bl.scale=(r*.17,r*.12,1); bl.location=(X-r*.38,yf-r*ac*.98,Z+r*.42*al)
+        # as grandes na borda, para o texto do meio ficar livre
+        for X,Z,r,al in[(1.06,.64,.200,1.12),(.72,.82,.080,1),(1.24,.36,.070,1.1),(-1.12,-.62,.185,1.1),(-.86,-.80,.070,1),(-1.26,-.36,.060,1),(1.02,-.72,.135,1.15),(1.26,-.52,.050,1),(-1.12,.72,.110,1.05),(-.92,.84,.045,1),(.30,.86,.050,1),(-.30,-.85,.055,1),(.42,-.80,.085,1.05),(-1.28,.42,.040,1),(.68,-.88,.04,1)]: gota(X,Z,r,al)
+    elif nome=='camadas':
+        # fundo, miolo e frente em degrau: dá para contar as três
+        a,b=2.36,1.56; solido('verso',pontos(a,b,.13),PY-.12,.10,cru('8a5a36','a87449'),.23,-.21); solido('miolo',pontos(a,b,.13),PY-.30,.10,cru('c99a62','dcb584'),0,0); solido('frente',pontos(a,b,.13),PY-.48,.10,impressa('arte-camadas.png'),-.23,.21)
+    else:
+        yf=PY-.20; solido('pl',pontos(w,h,.15),yf,.18,impressa('arte-relevo.png'))
+        x=M('ouro'); mr=x.n('ShaderNodeMapRange'); se=x.n('ShaderNodeSeparateXYZ',Vector=x.map((1,1,1),rot=(0,math.radians(38),0))); x.t.links.new(se.outputs[2],mr.inputs[0]); mr.inputs[1].default_value=-.5; mr.inputs[2].default_value=1.1; ouro=x.set(Base_Color=x.ramp(mr.outputs[0],[(0,rgb('b27a22')),(.3,rgb('f0c25c')),(.46,rgb('fff0b8')),(.6,rgb('e6ae45')),(.8,rgb('c8902f')),(1,rgb('f8dc8c'))]),Roughness=.3,Metallic=.35)
+        # crescente dourado, afastado da placa por um calço
+        r1,r2,dx=.52,.44,.25; ca=(dx*dx+r1*r1-r2*r2)/(2*dx*r1); t1=math.acos(ca); t2=math.acos((r1*cos(t1)-dx)/r2); n=70
+        P=[(r1*cos(t1+(tau-2*t1)*i/n),r1*sin(t1+(tau-2*t1)*i/n)) for i in range(n+1)]+[(dx+r2*cos(tau-t2-(tau-2*t2)*i/n),r2*sin(tau-t2-(tau-2*t2)*i/n)) for i in range(1,n)]
+        g=math.radians(32); P=[(X*cos(g)-Z*sin(g),X*sin(g)+Z*cos(g)) for X,Z in P]; o=solido('lua',P,yf-.26,.07,ouro,.80,.20,.016); o.data.materials[1]=metal('b5802c',.3); box('calco',(.55,yf-.10,.10),(.12,.20,.12),mdf,.01)
   elif nome=='caixa':
     x=M('cart'); n=x.noi(x.map((1,1,1)),70,3); q=x.noi(x.map((1,1,1)),2,4); ind=x.set(Base_Color=mistura(x,.5,rgb('2f2168'),x.ramp(q.outputs[0],[(.3,rgb('261a55')),(.7,rgb('40307f'))])),Roughness=.55,Normal=x.bump(n.outputs[0],.25,.006)); w,h=2.86,2.02; box('cx',(0,PY-.24,-.0),(w-.05,.44,h-.05),ind,.02); box('tp',(0,PY-.44,0),(w,.18,h),ind,.02)
     x=M('ft'); a=x.noi(x.map((120,1,1)),1,3); f1=x.set(Base_Color=x.ramp(a.outputs[0],[(.3,rgb('b9822f')),(.7,rgb('e2b660'))]),Roughness=.32,Sheen_Weight=.3,Normal=x.bump(a.outputs[0],.2,.006),Metallic=.25); x=M('ft2'); a=x.noi(x.map((1,1,120)),1,3); f2=x.set(Base_Color=x.ramp(a.outputs[0],[(.3,rgb('b9822f')),(.7,rgb('e2b660'))]),Roughness=.32,Sheen_Weight=.3,Normal=x.bump(a.outputs[0],.2,.006),Metallic=.25)

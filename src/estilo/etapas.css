@@ -471,3 +471,106 @@
     top: 10px;
   }
 }
+
+/* "Feita para durar": a placa aberta em camadas, parada. Cada chapa é a mesma forma, só mais acima */
+.durar-junto {
+  display: grid;
+  grid-template-columns: minmax(116px, 0.75fr) 1fr;
+  gap: 18px;
+  align-items: center;
+}
+.durar ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.durar li b,
+.durar li span {
+  display: block;
+}
+.durar li span,
+#tambem-tem {
+  color: var(--suave);
+  font-size: 15px;
+  line-height: 1.35;
+}
+/* duas linhas sempre: a frase muda com a versão */
+.durar li span,
+#tambem-tem {
+  min-height: 2.7em;
+}
+#tambem-tem {
+  margin: 14px 0 0;
+}
+.camadas {
+  position: relative;
+  height: 236px;
+  --larg: 92px;
+  --alt: 130px;
+}
+.camadas.deitada {
+  --larg: 130px;
+  --alt: 92px;
+}
+.camadas i {
+  position: absolute;
+  left: calc(50% - var(--larg) / 2);
+  top: calc(50% - var(--alt) / 2 + var(--sobe));
+  width: var(--larg);
+  height: var(--alt);
+  border-radius: 9px;
+  transform: rotateX(56deg) rotateZ(-38deg);
+  box-shadow:
+    -1px 1px 0 #4a2d1c,
+    -2px 2px 0 #4a2d1c,
+    -3px 3px 0 #4a2d1c,
+    -4px 4px 0 #3a2212,
+    -13px 13px 14px #5a34182e;
+}
+.camadas .verso {
+  --sobe: 72px;
+  background: #a87449;
+}
+.camadas .miolo {
+  --sobe: 26px;
+  background: #d9b183;
+}
+.camadas .frente {
+  --sobe: -20px;
+}
+.camadas .pelicula {
+  --sobe: -72px;
+  background: linear-gradient(120deg, #fff9 10%, #ffffff2e 45%, #fffc 55%, #ffffff40 75%);
+  border: 1.5px solid #fff;
+  box-shadow:
+    0 0 0 1px #281b5938,
+    -9px 9px 12px #281b5924;
+}
+.camadas img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+/* só colar: uma chapa. As outras somem sem mudar a altura */
+.camadas.fina .verso,
+.camadas.fina .miolo {
+  opacity: 0;
+}
+@media (max-width: 374px) {
+  .durar li span,
+  #tambem-tem {
+    min-height: 4.05em;
+  }
+  .camadas {
+    --larg: 74px;
+    --alt: 105px;
+  }
+  .camadas.deitada {
+    --larg: 105px;
+    --alt: 74px;
+  }
+}
