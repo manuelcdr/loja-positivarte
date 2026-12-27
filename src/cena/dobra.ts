@@ -22,10 +22,14 @@ export function htmlDaDobra(arte: Arte, dobra: Dobra, milimetro: number) {
     const linhaY = (dobra.centro[1] / 100) * alturaDaPlaca + lado * faixa * Math.sin(g);
     const largura = lado ? dobra.largura / 2 - faixa : dobra.largura;
     const esquerda = linhaX - (lado < 0 ? largura : lado ? 0 : largura / 2);
+    // a frente é montada no dobro e encolhida (.dupla): cresce para longe da linha da dobra, que fica no lugar
+    const [l, a] = classe == 'cor-da-asa' ? [largura, dobra.altura] : [0, 0];
+    const x = esquerda - (lado < 0 ? l : lado ? 0 : l / 2);
+    const y = linhaY - dobra.altura / 2 - a / 2;
     return (
-      `<canvas class="rl asa ${classe}" data-lado="${lado}" style="left:${(esquerda / larguraDaPlaca) * 100}%;` +
-      `top:${((linhaY - dobra.altura / 2) / alturaDaPlaca) * 100}%;width:${(largura / larguraDaPlaca) * 100}%;` +
-      `height:${(dobra.altura / alturaDaPlaca) * 100}%;transform-origin:${lado < 0 ? 100 : lado ? 0 : 50}% 50%;` +
+      `<canvas class="rl asa ${classe}${l ? ' dupla' : ''}" data-lado="${lado}" style="left:${(x / larguraDaPlaca) * 100}%;` +
+      `top:${(y / alturaDaPlaca) * 100}%;width:${((largura + l) / larguraDaPlaca) * 100}%;` +
+      `height:${((dobra.altura + a) / alturaDaPlaca) * 100}%;transform-origin:${lado < 0 ? 100 : lado ? 0 : 50}% 50%;` +
       `--gi:${dobra.giro}deg;--an:${-lado * dobra.angulo}deg;--z:${z * milimetro}${mais}"></canvas>`
     );
   };

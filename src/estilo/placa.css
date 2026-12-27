@@ -109,10 +109,19 @@
   border-radius: 0;
   transform: translateZ(calc(var(--w) * (var(--e) + 0.0022 + var(--z) * var(--re, 0))));
 }
+/* montada no dobro do tamanho e encolhida: sem placa de vídeo, é o que faz o navegador guardar mais pontos */
+.obj > .dupla {
+  transform: translateZ(calc(var(--w) * (var(--e) + 0.0022 + var(--z) * var(--re, 0)))) scale(0.5);
+  transform-origin: 0 0;
+}
 /* a asa dobrada: gira em volta da linha dela. Deitada na placa, já tem a largura de quem está dobrada */
 .obj > .asa {
   transform: translateZ(calc(var(--w) * (var(--e) + 0.0022 + var(--z) * var(--re, 0)))) rotateZ(var(--gi))
     scale3d(1, 1, calc(0.01 + 0.99 * var(--re, 0))) rotateY(var(--an));
+}
+.obj > .asa.dupla {
+  transform: translateZ(calc(var(--w) * (var(--e) + 0.0022 + var(--z) * var(--re, 0)))) rotateZ(var(--gi))
+    scale3d(1, 1, calc(0.01 + 0.99 * var(--re, 0))) rotateY(var(--an)) scale(0.5);
 }
 .obj > .rl.cs {
   inset: 0;
@@ -292,20 +301,25 @@
   height: 100%;
   display: block;
 }
-/* a arte com mais pontos, para ver de perto (cena/nitidez.ts). Enquanto o relevo sobe ou desce, some sem pintar nada */
-.nitida {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+/* a arte com mais pontos, para ver de perto (cena/nitidez.ts). Enquanto o relevo sobe ou desce, some sem pintar nada.
+   No dobro do tamanho, como a .dupla */
+.obj > .nitida {
+  inset: 0 auto auto 0;
+  width: 200%;
+  height: 200%;
+  border-radius: 0;
   opacity: 0;
-  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: none;
+  transform: translateZ(calc(var(--w) * (var(--e) + 0.0002))) scale(0.5);
+  transform-origin: 0 0;
   will-change: transform, opacity;
 }
-.nitida.da-arte {
+.obj > .nitida.da-arte {
   opacity: calc(1 - var(--re, 0) * 1000);
 }
-.nitida.da-base {
+.obj > .nitida.da-base {
   opacity: calc(var(--re, 0) * 1000 - 990);
 }
 .tras {

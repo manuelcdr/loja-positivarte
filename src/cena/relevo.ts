@@ -150,9 +150,12 @@ const LARGURA_DO_ESPELHO = 820;
 /** Em mm. Provisória: a oficina ainda vai dizer a medida certa, sempre abaixo de 1. */
 const CHAPA_FINA = 0.5;
 
+const posicao = (b: Caixa) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%`;
+/** Para as folhas `.dupla`, que o CSS encolhe pela metade: de perto, guardam mais pontos. */
+const noDobro = ([x, y, w, h]: Caixa): Caixa => [x, y, 2 * w, 2 * h];
+
 /** As camadas do detalhe: calços de acrílico, miolo, borda e frente. Alturas (--z) em mm a partir da base. */
 export function htmlDoRelevo(arte: Arte, relevo: Relevo, milimetro: number) {
-  const posicao = (b: Caixa) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%`;
   let html = `<canvas class="rl cs" width="${arte.deitada ? 454 : 320}" height="${arte.deitada ? 320 : 454}"></canvas>`;
   const proporcao = arte.deitada ? 210 / 148 : 148 / 210;
   for (const [kx, ky, d] of relevo.calcos) {
@@ -182,7 +185,7 @@ export function htmlDoRelevo(arte: Arte, relevo: Relevo, milimetro: number) {
     html += `<canvas class="rl bd fo so-mdf" style="${posicao(relevo.lugar)};--z:${(6 + (i * 0.96 * grossura) / 6) * milimetro}"></canvas>`;
   return (
     html +
-    `<canvas class="rl rf so-mdf" style="${posicao(relevo.lugar)};--z:${(6 + grossura) * milimetro}"></canvas>` +
+    `<canvas class="rl rf so-mdf dupla" style="${posicao(noDobro(relevo.lugar))};--z:${(6 + grossura) * milimetro}"></canvas>` +
     `<canvas class="rl rf es so-mdf" style="${posicao(relevo.lugar)};--z:${(6.03 + grossura) * milimetro};opacity:0"></canvas>`
   );
 }
@@ -202,12 +205,12 @@ function chapaDeAcrilico(arte: Arte, relevo: Relevo, milimetro: number, lugar: s
   for (let i = 0; i <= 8; i++) html += chapa(i ? 'borda' : 'borda fundo', 6 + i * 0.35, i ? '' : BORDAS);
   if (relevo.gravado)
     html +=
-      `<canvas class="rl rf gravada" style="${lugar};--z:${9 * milimetro}"></canvas>` +
+      `<canvas class="rl rf gravada dupla" style="${posicao(noDobro(relevo.lugar))};--z:${9 * milimetro}"></canvas>` +
       `<canvas class="rl bd rf es" style="${lugar};--z:${9.03 * milimetro};opacity:0"></canvas>`;
   // o adesivo é a arte inteira, então não divide a folha com a gravação
   if (relevo.acabamentos!.includes('adesivado'))
     html +=
-      `<canvas class="rl adesivo so-adesivo" style="${lugar};--z:${9 * milimetro}"></canvas>` +
+      `<canvas class="rl adesivo so-adesivo dupla" style="${posicao(noDobro(relevo.lugar))};--z:${9 * milimetro}"></canvas>` +
       `<canvas class="rl bd adesivo es so-adesivo" style="${lugar};--z:${9.03 * milimetro};opacity:0"></canvas>`;
   return html + chapa('quina', 8.98) + chapa('reflexo', 9.06, REFLEXO);
 }
@@ -215,6 +218,19 @@ function chapaDeAcrilico(arte: Arte, relevo: Relevo, milimetro: number, lugar: s
 const PEROLADO = new Image();
 
 PEROLADO.src = 'cena/perola.webp';
+
+/** O brilho do papel, igual ao `.perola` do CSS. largura = a que a folha ocupa na tela, em px. */
+export function pintaPerolado(pincel: CanvasRenderingContext2D, largura: number) {
+  if (!PEROLADO.complete || !PEROLADO.naturalWidth) return;
+  const folha = pincel.canvas;
+  const escala = ((folha.width / largura) * 200) / PEROLADO.naturalWidth;
+  const padrao = pincel.createPattern(PEROLADO, 'repeat')!;
+  padrao.setTransform(new DOMMatrix([escala, 0, 0, escala, 0, 0]));
+  pincel.globalAlpha = 0.55;
+  pincel.fillStyle = padrao;
+  pincel.fillRect(0, 0, folha.width, folha.height);
+  pincel.globalAlpha = 1;
+}
 
 /** Para ver de perto: a arte com mais pontos, se houver, e a largura da placa em pontos. */
 interface MaisPontos {
@@ -256,15 +272,7 @@ export function pintaRelevo(id: string, folhas: Folhas, corpo = $('placa'), dePe
     );
     pincel.globalCompositeOperation = 'source-atop';
     pincel.drawImage(arte, x, y, w, h, 0, 0, folha.width, folha.height);
-    if (!PEROLADO.complete || !PEROLADO.naturalWidth) return;
-    const escala =
-      ((folha.width / ((corpo.offsetWidth * relevo.lugar[2]) / 100)) * 200) / PEROLADO.naturalWidth;
-    const padrao = pincel.createPattern(PEROLADO, 'repeat');
-    padrao!.setTransform(new DOMMatrix([escala, 0, 0, escala, 0, 0]));
-    pincel.globalAlpha = 0.55;
-    pincel.fillStyle = padrao!;
-    pincel.fillRect(0, 0, folha.width, folha.height);
-    pincel.globalAlpha = 1;
+    pintaPerolado(pincel, (corpo.offsetWidth * relevo.lugar[2]) / 100);
   };
   corpo.querySelectorAll<HTMLCanvasElement>('.adesivo').forEach((folha) => {
     // o recorte pode ser só a gravação: a forma do adesivo vem do corte

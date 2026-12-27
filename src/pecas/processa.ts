@@ -49,6 +49,8 @@ export interface PecaPronta {
 const LOJA = [640, 908];
 /** 148 mm a 300 pontos por polegada: acima disso a impressora não aproveita. */
 const MAIOR_ALTA = 1748;
+/** Qualidade do JPG de impressão. A loja também baixa esse arquivo, para ver de perto: acima disso só pesa mais. */
+const NA_ALTA = 0.86;
 /** Em mm, entre a gravação e o corte. */
 const FOLGA_DA_GRAVACAO = 0.8;
 /** Pontos do recorte para cada ponto da imagem da loja. */
@@ -173,7 +175,7 @@ async function fazRelevo(
     const alta = await abre(pronta.imagens['-alta'], 'A arte');
     if (!furo) {
       const fundo = cobre(await abre(entrada.fundo!, 'O fundo'), alta.width, alta.height);
-      pronta.imagens['-alta-b'] = await grava(fundo, 'image/jpeg', 0.92);
+      pronta.imagens['-alta-b'] = await grava(fundo, 'image/jpeg', NA_ALTA);
     } else {
       // só o pedaço preenchido vem da imagem pequena: o resto continua nítido
       const [folha, p] = novaFolha(alta.width, alta.height);
@@ -186,7 +188,7 @@ async function fazRelevo(
       p.drawImage(base, 0, 0, alta.width, alta.height);
       p.globalCompositeOperation = 'destination-over';
       p.drawImage(alta, 0, 0);
-      pronta.imagens['-alta-b'] = await grava(folha, 'image/jpeg', 0.92);
+      pronta.imagens['-alta-b'] = await grava(folha, 'image/jpeg', NA_ALTA);
     }
   }
 
@@ -339,7 +341,7 @@ export async function processaPeca(entrada: Entrada): Promise<PecaPronta> {
     pronta.imagens['-alta'] = await grava(
       cobre(arte, largura, Math.round((largura * H) / W)),
       'image/jpeg',
-      0.92,
+      NA_ALTA,
     );
   if (entrada.relevo) await fazRelevo(entrada, arte, loja, [W, H], pronta);
   return pronta;

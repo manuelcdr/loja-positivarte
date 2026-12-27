@@ -78,6 +78,15 @@ def amplia(imagem):
     return grande
 
 
+def devolve_cor(grande, original):
+    """A IA muda um pouco o tom. O detalhe fica o dela; a cor de cada região volta a ser a do original."""
+    h, w = original.shape[:2]
+    pequena = cv2.resize(grande, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32)
+    falta = cv2.GaussianBlur(original.astype(np.float32) - pequena, (0, 0), 6)
+    falta = cv2.resize(falta, grande.shape[1::-1], interpolation=cv2.INTER_LINEAR)
+    return np.clip(grande + falta + 0.5, 0, 255).astype(np.uint8)
+
+
 if __name__ == '__main__':
     imagem = cv2.imread(sys.argv[1])
     if imagem is None:
@@ -92,5 +101,5 @@ if __name__ == '__main__':
     # reduzir de 4x para o tamanho certo também limpa o que a IA exagerou
     escala = min(1, falta / VEZES)
     grande = cv2.resize(grande, None, fx=escala, fy=escala, interpolation=cv2.INTER_AREA)
-    cv2.imwrite(sys.argv[2], grande)
+    cv2.imwrite(sys.argv[2], devolve_cor(grande, imagem))
     print(f'{w} x {h} virou {grande.shape[1]} x {grande.shape[0]}')

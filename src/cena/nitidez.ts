@@ -1,15 +1,16 @@
 import { $, menosMovimento, palco, tela } from '../apoio/dom';
 import { internetFraca } from './fotos';
 import { pose } from './movimento';
-import { pintaRelevo } from './relevo';
+import { pintaPerolado, pintaRelevo } from './relevo';
 import { arquivoDaArte, arteDe, imagemDa } from '../dados/artes';
 import { RELEVOS } from '../dados/relevos';
 import { cena } from '../estado/cena';
 import { atual, loja } from '../estado/loja';
 import { larguraNitida } from '../regras/nitidez';
 
-// O navegador guarda a frente da placa pintada no tamanho de antes do zoom e depois só estica: de perto, embaça.
-// A folha `.nitida` já nasce com a placa, por cima da imagem, e recebe a arte com mais pontos quando tudo para.
+// O navegador desenha a `.frente`, com tudo o que tem dentro, no tamanho de antes do zoom e depois só estica: de
+// perto, embaça. Por isso a folha `.nitida` fica fora dela, por cima, já com os cantos e o brilho do papel. Ela nasce
+// com a placa e recebe a arte com mais pontos quando tudo para.
 
 /** Lembra o que está pintado, para não repetir. */
 interface FolhaNitida extends HTMLCanvasElement {
@@ -99,7 +100,13 @@ async function acerta() {
   folha.height = Math.round((largura * fonte.naturalHeight) / fonte.naturalWidth);
   const pincel = folha.getContext('2d')!;
   pincel.imageSmoothingQuality = 'high';
+  // os cantos vão pintados: um recorte do CSS traria de volta o desenho no tamanho sem zoom
+  const canto = 0.07 * Math.min(folha.width, folha.height);
+  pincel.beginPath();
+  pincel.roundRect(0, 0, folha.width, folha.height, canto);
+  pincel.clip();
   pincel.drawImage(fonte, 0, 0, folha.width, folha.height);
+  pintaPerolado(pincel, $('placa').offsetWidth);
   folha.classList.toggle('da-base', levantado);
   folha.classList.toggle('da-arte', !levantado);
   folha.conta = conta;

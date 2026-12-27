@@ -50,7 +50,8 @@ export function montaPlaca() {
   };
   $('placa').innerHTML =
     html +
-    `<div class="frente"><img src="${imagemDa(arte)}" alt="${escapa(arte.frase)}" draggable="false"><canvas class="nitida" width="1" height="1"></canvas><i class="perola"></i></div>` +
+    `<div class="frente"><img src="${imagemDa(arte)}" alt="${escapa(arte.frase)}" draggable="false"><i class="perola"></i></div>` +
+    '<canvas class="nitida" width="1" height="1"></canvas>' +
     ['mesa', 'parede', 'caixa'].map(folhaDeLuz).join('') +
     '<i class="pl esc-f"></i><div class="tras" id="tras"></div><i class="pl esc-t"></i>' +
     (relevo ? htmlDoRelevo(arte, relevo, milimetro) : '');

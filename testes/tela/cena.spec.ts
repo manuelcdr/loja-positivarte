@@ -175,7 +175,8 @@ test('de perto a placa ganha pontos, e de longe volta à pintura comum', async (
   await expect.poll(() => grandes.length).toBeGreaterThan(0);
   await page.locator('#efeito-3d > i').click();
   await expect(page.locator('#efeito-3d')).toHaveAttribute('aria-checked', 'true');
-  const folha = page.locator('#placa .nitida');
+  // dentro da .frente ela perderia os pontos a mais: o navegador desenha a moldura no tamanho sem zoom
+  const folha = page.locator('#placa > .nitida');
   await expect(folha).not.toHaveClass(/da-base/);
   const meio = (await page.locator('#palco').boundingBox())!;
   await page.mouse.move(meio.x + meio.width / 2, meio.y + meio.height / 2);

@@ -29,7 +29,9 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 - `src/estado/cena.ts` o estado do movimento: ângulo, zoom, tela cheia
 - `src/cena/` a placa 3D e o cenário. `movimento.ts` é o coração: leva a `pose` até o `alvo` como uma mola
 - `src/cena/nitidez.ts` a definição de perto: com tudo parado, pinta na folha `.nitida` a arte de impressão
-  (`-alta`), baixada quando a placa abre. De longe volta a pintura comum, senão serrilha
+  (`-alta`), baixada quando a placa abre. De longe volta a pintura comum, senão serrilha.
+  Ela fica fora da `.frente`, e as folhas impressas do relevo são `.dupla` (o dobro do tamanho, encolhidas): dentro
+  de um recorte, ou no tamanho normal, o navegador guarda a placa sem zoom e de perto só estica
 - `src/telas/` galeria, abrir e fechar, etapas, painel, teclado, sacola
 - `src/telas/folha.ts` as telas de página inteira, pelo endereço: `#comprar`, `#conta`, `#pedido-1001`,
   `#painel` e `#painel-1001`. Os pedidos só mudam por `trocaPedidos` e `trocaPedido`, em `src/estado/pedidos.ts`.
