@@ -208,6 +208,11 @@ function chapaDeAcrilico(arte: Arte, relevo: Relevo, milimetro: number, lugar: s
     html +=
       `<canvas class="rl rf gravada" style="${lugar};--z:${9 * milimetro}"></canvas>` +
       `<canvas class="rl bd rf es" style="${lugar};--z:${9.03 * milimetro};opacity:0"></canvas>`;
+  // o adesivo é a arte inteira, então não divide a folha com a gravação
+  if (relevo.acabamentos!.includes('adesivado'))
+    html +=
+      `<canvas class="rl adesivo so-adesivo" style="${lugar};--z:${9 * milimetro}"></canvas>` +
+      `<canvas class="rl bd adesivo es so-adesivo" style="${lugar};--z:${9.03 * milimetro};opacity:0"></canvas>`;
   return html + chapa('quina', 8.98) + chapa('reflexo', 9.06, REFLEXO);
 }
 
@@ -241,6 +246,37 @@ export function pintaRelevo(id: string, folhas: Folhas, corpo = $('placa')) {
   corpo
     .querySelectorAll<HTMLCanvasElement>('.fo')
     .forEach((x, i) => pintaDe(x, larguraPequena, bordas[+(i % 3 == 1)]));
+  const pintaArte = (pincel: CanvasRenderingContext2D) => {
+    const folha = pincel.canvas;
+    const [x, y, w, h] = relevo.lugar.map(
+      (n, i) => (n / 100) * (i % 2 ? arte.naturalHeight : arte.naturalWidth),
+    );
+    pincel.globalCompositeOperation = 'source-atop';
+    pincel.drawImage(arte, x, y, w, h, 0, 0, folha.width, folha.height);
+    if (!PEROLADO.complete || !PEROLADO.naturalWidth) return;
+    const escala =
+      ((folha.width / ((corpo.offsetWidth * relevo.lugar[2]) / 100)) * 200) / PEROLADO.naturalWidth;
+    const padrao = pincel.createPattern(PEROLADO, 'repeat');
+    padrao!.setTransform(new DOMMatrix([escala, 0, 0, escala, 0, 0]));
+    pincel.globalAlpha = 0.55;
+    pincel.fillStyle = padrao!;
+    pincel.fillRect(0, 0, folha.width, folha.height);
+    pincel.globalAlpha = 1;
+  };
+  corpo.querySelectorAll<HTMLCanvasElement>('.adesivo').forEach((folha) => {
+    // o recorte pode ser só a gravação: a forma do adesivo vem do corte
+    const [esquerda, topo, unidades, alto] = relevo.contorno!.quadro.split(' ').map(Number);
+    const daFrente = !folha.classList.contains('es');
+    folha.width = daFrente ? largura : larguraPequena;
+    folha.height = Math.round((folha.width * alto) / unidades);
+    const pincel = folha.getContext('2d')!;
+    const escala = folha.width / unidades;
+    pincel.setTransform(escala, 0, 0, escala, -esquerda * escala, -topo * escala);
+    pincel.fillStyle = '#1d1206';
+    pincel.fill(new Path2D(relevo.contorno!.pecas.join('')), 'evenodd');
+    pincel.resetTransform();
+    if (daFrente) pintaArte(pincel);
+  });
   const [frente, escura] = corpo.querySelectorAll<HTMLCanvasElement>('.rf');
   if (!frente) return;
   const pincel = pintaDe(frente, largura, relevo.tintaDaGravacao ?? '#fff');
@@ -261,21 +297,7 @@ export function pintaRelevo(id: string, folhas: Folhas, corpo = $('placa')) {
     pintaDe(escura, larguraPequena, '#1d1206');
     return;
   }
-  const [x, y, w, h] = relevo.lugar.map(
-    (n, i) => (n / 100) * (i % 2 ? arte.naturalHeight : arte.naturalWidth),
-  );
-  pincel.globalCompositeOperation = 'source-atop';
-  pincel.drawImage(arte, x, y, w, h, 0, 0, frente.width, frente.height);
-  if (PEROLADO.complete && PEROLADO.naturalWidth) {
-    const escala =
-      ((frente.width / ((corpo.offsetWidth * relevo.lugar[2]) / 100)) * 200) / PEROLADO.naturalWidth;
-    const padrao = pincel.createPattern(PEROLADO, 'repeat');
-    padrao!.setTransform(new DOMMatrix([escala, 0, 0, escala, 0, 0]));
-    pincel.globalAlpha = 0.55;
-    pincel.fillStyle = padrao!;
-    pincel.fillRect(0, 0, frente.width, frente.height);
-    pincel.globalAlpha = 1;
-  }
+  pintaArte(pincel);
   pintaDe(escura, larguraPequena, '#1d1206');
 }
 
@@ -314,8 +336,7 @@ export function sombreiaRelevo(
       folha.style.opacity = Math.min(0.85, +escuro + daAsa[i]).toFixed(3);
     });
   } else {
-    const folhaEscura = placa.querySelector<HTMLElement>('.es');
-    if (folhaEscura) folhaEscura.style.opacity = escuro;
+    placa.querySelectorAll<HTMLElement>('.es').forEach((folha) => (folha.style.opacity = escuro));
   }
   // o acrílico brilha quando a chapa passa de frente para a janela
   const reflexo = placa.querySelector<HTMLElement>('.reflexo');

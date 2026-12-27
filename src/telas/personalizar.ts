@@ -16,7 +16,7 @@ import { montaPlaca } from '../cena/placa';
 import { levantaRelevo, relevoNoKitPlano } from '../cena/relevo';
 import { desenhaVerso } from '../cena/verso';
 import { aproximaVerso, mostraVista, vistaBase } from '../cena/vistas';
-import { ACABAMENTOS, acabamentoDe, acabamentoNaPeca, aceitaMdf } from '../dados/acabamentos';
+import { ACABAMENTOS, acabamentoNaPeca, aceitaMdf, nomeNoPainel } from '../dados/acabamentos';
 import { arteDe, imagemDa } from '../dados/artes';
 import { SUGESTOES } from '../dados/frases';
 import { KITS } from '../dados/kits';
@@ -68,7 +68,7 @@ export function atualizaPainel() {
     marca($('efeito-3d'), 'aria-checked', !!atual().efeito3d);
     $('efeito-3d-nome').textContent =
       relevo.acabamentos && (atual().efeito3d || relevo.acabamentos.length == 1)
-        ? acabamentoDe(acabamentoNaPeca(relevo, atual().acabamento)!).nome
+        ? nomeNoPainel(acabamentoNaPeca(relevo, atual().acabamento)!, relevo.acabamentos.length)
         : relevo.nome + (aceitaMdf(relevo) ? ' em relevo' : ' em acrílico');
     $('preco-3d').textContent = 'Mais ' + reais(PRECO.efeito3d * placas);
   }
@@ -100,6 +100,7 @@ function mostraAcabamentos(relevo?: Relevo) {
   const id = acabamentoNaPeca(relevo, atual().acabamento) ?? '';
   const temEscolha = (relevo?.acabamentos?.length ?? 0) > 1;
   tela.classList.toggle('acrilico', temEscolha);
+  tela.classList.toggle('muitos', (relevo?.acabamentos?.length ?? 0) > 3);
   $('acabamentos').hidden = !temEscolha;
   if (!$('acabamentos').firstChild)
     $('acabamentos').innerHTML = ACABAMENTOS.map(

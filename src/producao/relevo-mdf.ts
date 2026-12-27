@@ -1,8 +1,8 @@
-// O relevo impresso, em MDF ou na chapa fina, é cortado a partir do mesmo desenho: aqui se decide onde ele vai na folha.
+// O relevo impresso, em MDF, no acrílico adesivado ou na chapa fina, é cortado a partir do mesmo desenho: aqui se decide onde ele vai na folha.
 import { A4, PLACA } from '../dados/moldes';
 import { pontosDoCaminho } from './tracos';
 import { LUGAR_NA_A4 } from './moldes';
-import type { Ponto, Relevo } from '../tipos';
+import type { Acabamento, Ponto, Relevo } from '../tipos';
 
 /** Quanto a imagem do detalhe passa do corte. */
 export const SOBRA_DO_RELEVO = 2;
@@ -24,13 +24,13 @@ export interface LugarDoRelevo {
   junto: boolean;
 }
 
-export function lugarDoRelevo(relevo: Relevo): LugarDoRelevo {
+export function lugarDoRelevo(relevo: Relevo, acabamento?: Acabamento): LugarDoRelevo {
   // a peça dobrada é impressa e cortada aberta, maior do que se vê na placa
   const largura = relevo.dobra?.largura ?? (relevo.lugar[2] / 100) * PLACA.largura;
   const altura = relevo.dobra?.altura ?? (relevo.lugar[3] / 100) * PLACA.altura;
   const s = 2 * SOBRA_DO_RELEVO;
   const cabe = (l: number, a: number) => l + s <= PLACA.largura && a + s <= FAIXA.pe - FAIXA.topo;
-  const mesmaChapa = relevo.material != 'fina';
+  const mesmaChapa = relevo.material != 'fina' && acabamento != 'adesivado';
   const girado = mesmaChapa && !cabe(largura, altura) && cabe(altura, largura);
   const junto = girado || (mesmaChapa && cabe(largura, altura));
   const [l, a] = girado ? [altura, largura] : [largura, altura];

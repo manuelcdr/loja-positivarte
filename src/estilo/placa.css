@@ -155,7 +155,7 @@
   stroke: #7f9c9fb3;
 }
 /* o transparente só precisa de metade das folhas */
-[data-acrilico='transparente'] .obj > .meia {
+:is([data-acrilico='transparente'], [data-acrilico='adesivado']) .obj > .meia {
   visibility: hidden;
 }
 .obj > .reflexo {
@@ -164,7 +164,8 @@
 }
 /* espelhado: as folhas se encostam e viram uma lateral maciça, escura embaixo e com um fio de luz em cima */
 .quina,
-[data-acrilico='transparente'] .espelho {
+[data-acrilico='transparente'] .espelho,
+[data-acrilico='adesivado'] .obj > :is(.espelho, .gravada, .gravada + .es) {
   visibility: hidden;
 }
 :is([data-acrilico='prata'], [data-acrilico='dourado']) .obj:not(.plana) > .quina {
@@ -213,11 +214,23 @@
 }
 /* a peça que pode ser de MDF ou de acrílico tem as duas pilhas: só a escolhida aparece */
 [data-acrilico='mdf'] .so-acrilico,
-:is([data-acrilico='prata'], [data-acrilico='dourado'], [data-acrilico='transparente']) .so-mdf {
+:is(
+    [data-acrilico='prata'],
+    [data-acrilico='dourado'],
+    [data-acrilico='transparente'],
+    [data-acrilico='adesivado']
+  )
+  .so-mdf,
+.tela:not([data-acrilico='adesivado']) .so-adesivo {
   display: none;
 }
+/* a janela não reflete no papel: sobra só o fio de luz da borda */
+[data-acrilico='adesivado'] .obj > .reflexo {
+  fill: none;
+  stroke: #ffffff99;
+}
 /* o recorte de MDF já cobre a arte no lugar dela: ela some logo, para não sobrar uma lua atrás da outra */
-[data-acrilico='mdf'] .impressa {
+:is([data-acrilico='mdf'], [data-acrilico='adesivado']) .impressa {
   opacity: calc(1 - var(--re, 0) * 12);
 }
 .obj:has(> .asa) .impressa {

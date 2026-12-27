@@ -1,12 +1,20 @@
 import type { Acabamento, Relevo } from '../tipos';
 
 /** Como o detalhe do efeito 3D pode vir. Todos pelo mesmo preço. Cada peça diz em relevos.json quais aceita. */
-export const ACABAMENTOS: { id: Acabamento; nome: string }[] = [
+export const ACABAMENTOS: { id: Acabamento; nome: string; curto?: string }[] = [
   { id: 'mdf', nome: 'Relevo em MDF' },
+  // acrílico com a arte impressa por cima, sem gravação
+  { id: 'adesivado', nome: 'Adesivado' },
   { id: 'transparente', nome: 'Transparente' },
-  { id: 'prata', nome: 'Espelhado prata' },
-  { id: 'dourado', nome: 'Espelhado dourado' },
+  { id: 'prata', nome: 'Espelhado prata', curto: 'Prata' },
+  { id: 'dourado', nome: 'Espelhado dourado', curto: 'Dourado' },
 ];
+
+/** O nome no painel. Com quatro amostras do lado, o inteiro não cabe no celular. */
+export const nomeNoPainel = (id: Acabamento, opcoes: number) => {
+  const { nome, curto } = acabamentoDe(id);
+  return opcoes > 3 ? (curto ?? nome) : nome;
+};
 
 export const acabamentoDe = (id: Acabamento) => ACABAMENTOS.find((x) => x.id == id)!;
 

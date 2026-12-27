@@ -19,6 +19,16 @@
       "deitada": false,
       "cadastrada": true,
       "alta": true
+    },
+    {
+      "id": "intencao-pura-cura",
+      "frase": "Intenção pura cura",
+      "sentimento": "calma",
+      "tambem": ["fe"],
+      "real": true,
+      "deitada": false,
+      "cadastrada": true,
+      "alta": true
     }
   ],
   "mudancas": {}

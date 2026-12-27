@@ -342,7 +342,7 @@ export function contornoDoRecorte(m: Mapa): string[] {
   const opaco = Array.from(m.v, (n) => n * 255);
   const voltas = contorna(opaco, m.largura, m.altura)
     .filter((c) => c.length > 8)
-    .map((c) => simplifica(c, 0.7));
+    .map((c) => simplifica(c, 0.25)); // mais folga que isso deixa a curva em trechos retos na laser
   const escreve = (c: Ponto[]) => 'M' + c.map((p) => p.map((n) => +n.toFixed(2)).join(' ')).join('L') + 'Z';
   // dentro de um número par de voltas = peça; ímpar = furo da menor peça que o envolve
   const niveis = voltas.map((c) => voltas.filter((o) => o != c && dentroDe(c[0], o)));

@@ -304,10 +304,10 @@ async function monta(pedido: Pedido, item: ItemDaSacola, id: string): Promise<Ar
   const { frase, acabamento } = placasDoItem(item).find((x) => x.id == id)!;
   const arte = arteDe(id);
   const comRelevo = item.efeito3d && id in RELEVOS;
-  // o relevo em MDF com contorno é impresso e cortado aqui; o de acrílico é outra chapa
+  // o relevo impresso (MDF, chapa fina, acrílico adesivado) sai aqui; o acrílico gravado tem um arquivo só dele
   const onde =
-    comRelevo && (!acabamento || acabamento == 'mdf') && RELEVOS[id].contorno
-      ? lugarDoRelevo(RELEVOS[id])
+    comRelevo && (!acabamento || acabamento == 'mdf' || acabamento == 'adesivado') && RELEVOS[id].contorno
+      ? lugarDoRelevo(RELEVOS[id], acabamento)
       : undefined;
   const lugar = onde?.junto ? LUGAR_COM_RELEVO : LUGAR_NA_A4;
   const corteDoDetalhe = () => corteDoRelevo(RELEVOS[id], onde!).map((volta) => fechado('corte', volta));

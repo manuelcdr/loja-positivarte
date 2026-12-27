@@ -87,6 +87,8 @@ Ainda têm nomes curtos. As que mais aparecem:
 - Impressão em A4, com linhas guias iguais às do arquivo de corte: a folha é adesivada no MDF, alinhada na laser
   por elas e só então cortada. Relevo em MDF vai na mesma folha e no mesmo corte da frente.
   Detalhe pequeno ou delicado é impresso direto numa chapa de menos de 1 mm (`material: 'fina'`), com os mesmos calços
+- Acrílico adesivado (`adesivado`): a arte impressa colada numa chapa transparente de 3 mm, sem gravação. Tem folha e
+  corte só dele, com as mesmas linhas guias. Convive na mesma peça com os gravados, que têm um DXF próprio
 - Relevo dobrado (`dobra`, a borboleta): impresso e cortado aberto, com as asas dobradas à mão. As contas ficam em
   `src/regras/dobra.ts` e as folhas em `src/cena/dobra.ts`. O `contorno` é o da peça aberta, `-m` são as asas e `-c` o corpo
 - Corte em DXF, para o RDWorks. **Preto = cortar, vermelho = gravar, verde = linhas guias**

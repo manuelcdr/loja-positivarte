@@ -38,7 +38,8 @@ frase e avise se parecer errada, sem corrigir por conta própria.
    Peça que vai ser dobrada: `--aberta caminho/aberta.png` (já é chapa fina). O relevo mostra a peça como ela fica na
    arte; a aberta é o que se imprime e corta. O programa acha sozinho o tamanho, o giro e o ângulo da dobra.
 
-   Outras opções: `--acrilico prata,dourado` (junte `mdf` para oferecer também em MDF), `--fundo`, `--gravacao`,
+   Outras opções: `--acrilico prata,dourado` (também `transparente` e `adesivado`, com a arte impressa por cima; junte `mdf` para
+   oferecer também em MDF; a primeira da lista é a que a loja mostra), `--fundo`, `--gravacao`,
    `--teste` (arte que não é final), `--pausada`.
 
 2. Abra a imagem gerada e confira: a linha rosa contorna o detalhe inteiro, sem sobras nem pedaços soltos; a base

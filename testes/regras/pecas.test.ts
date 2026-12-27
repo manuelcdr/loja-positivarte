@@ -12,7 +12,7 @@ import {
   preencheFundo,
   type Mapa,
 } from '../../src/regras/recorte';
-import type { Arte, Escolha, Relevo } from '../../src/tipos';
+import type { Acabamento, Arte, Escolha, Relevo } from '../../src/tipos';
 
 const arte: Arte = { id: 'mar', frase: 'Mar', sentimento: 'calma', real: true, deitada: false };
 
@@ -150,5 +150,30 @@ describe('relevo em MDF na folha', () => {
     expect(de('relevoImpresso')).toContain('chapa fina');
     expect(de('relevoCorte')).toContain('Chapa fina');
     expect(de('frente')).not.toContain('relevo');
+  });
+
+  it('acrílico adesivado tem folha e corte só dele; os gravados da mesma peça, um arquivo só', () => {
+    expect(lugarDoRelevo(relevo(40, 20), 'adesivado').junto).toBe(false);
+    const de = (acabamento: Acabamento) =>
+      new Map(
+        arquivosDoItem({
+          id: 'intencao-pura-cura',
+          versao: 'par',
+          comFrase: false,
+          frase: '',
+          letra: 'mao',
+          caixa: false,
+          efeito3d: true,
+          acabamento,
+        })[0].arquivos.map((a) => [a.id, a.detalhe]),
+      );
+    const adesivado = de('adesivado');
+    expect(adesivado.get('relevoImpresso')).toContain('adesivar no acrílico');
+    expect(adesivado.get('relevoCorte')).toContain('Acrílico transparente');
+    expect(adesivado.has('relevo')).toBe(false);
+    for (const gravado of ['transparente', 'prata', 'dourado'] as const) {
+      expect(de(gravado).get('relevo')).toContain('gravação');
+      expect(de(gravado).has('relevoImpresso')).toBe(false);
+    }
   });
 });

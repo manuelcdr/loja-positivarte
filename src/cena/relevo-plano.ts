@@ -48,7 +48,7 @@ export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, ac
   }
   pincel.drawImage(contato, ...sombra);
   pincel.drawImage(
-    (espelhado && sombraDoEspelho) || sombraComum,
+    ((espelhado || acabamento == 'adesivado') && sombraDoEspelho) || sombraComum,
     sombra[0] + 0.88 * alto * decimetro,
     sombra[1] + 0.707 * alto * decimetro,
     sombra[2],
@@ -88,6 +88,21 @@ export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, ac
     pincel.lineJoin = 'round';
     pincel.stroke(corte);
   };
+  if (acabamento == 'adesivado') {
+    // a borda transparente deixa passar a cor da placa: fica um cinza de vidro com um fio de luz
+    for (let i = 3; i > 0; i--) noLugar(0.6 * i * ponto, 0.6 * i * ponto, () => risca('#7f9c9f80', 0.5));
+    const [adesivo, tinta] = novaFolha(largura, altura);
+    tinta.translate(lugar[0], lugar[1]);
+    tinta.scale(lugar[2] / unidades, lugar[2] / unidades);
+    tinta.translate(-esquerda, -topo);
+    tinta.fill(corte, 'evenodd');
+    tinta.resetTransform();
+    tinta.globalCompositeOperation = 'source-in';
+    tinta.drawImage(arte, 0, 0, largura, altura);
+    pincel.drawImage(adesivo, 0, 0);
+    noLugar(-0.3 * ponto, -0.3 * ponto, () => risca('#ffffffa6', 0.25));
+    return folha;
+  }
   if (espelhado) {
     const [lateral, contorno, luz] = METAIS[acabamento];
     for (let i = 3; i > 0; i--)

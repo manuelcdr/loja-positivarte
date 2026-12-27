@@ -49,7 +49,7 @@ export interface Kit {
 /** par = com os suportes, fica na mesa e na parede. cola = fininha, só com fita. */
 export type Versao = 'par' | 'cola';
 /** de que é feito o detalhe do efeito 3D, nas peças em que ele pode ser de acrílico */
-export type Acabamento = 'mdf' | 'transparente' | 'prata' | 'dourado';
+export type Acabamento = 'mdf' | 'adesivado' | 'transparente' | 'prata' | 'dourado';
 export type Letra = 'mao' | 'del';
 export type Vista = 'kit' | 'mesa' | 'parede' | 'verso' | 'caixa';
 /** Cenários em que a placa pode estar. O verso não é um cenário: ele acontece na mesa ou na parede. */

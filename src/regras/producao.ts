@@ -33,12 +33,14 @@ export function placasDoItem(item: Escolha) {
 
 /**
  * O que a oficina precisa para fazer cada placa. O relevo em MDF é impresso e cortado junto com a frente;
- * o de acrílico e o da chapa fina são outro material, então têm arquivos só deles.
+ * o de acrílico e o da chapa fina são outro material, então têm arquivos só deles. O acrílico adesivado segue o
+ * caminho do impresso (folha e corte com as mesmas linhas guias), e não o do gravado.
  */
 export function arquivosDoItem(item: Escolha) {
   return placasDoItem(item).map(({ id, frase, acabamento }) => {
     const relevo = item.efeito3d ? RELEVOS[id] : undefined;
-    const deAcrilico = !!acabamento && acabamento != 'mdf';
+    const adesivado = acabamento == 'adesivado';
+    const deAcrilico = !!acabamento && acabamento != 'mdf' && !adesivado;
     const fina = relevo?.material == 'fina';
     const arquivos: ArquivoDeProducao[] = [
       {
@@ -58,20 +60,22 @@ export function arquivosDoItem(item: Escolha) {
       },
     ];
     // o detalhe de outro material, ou grande demais para dividir a folha com a placa, ganha a folha e o corte dele
-    if (relevo && !deAcrilico && relevo.contorno && !lugarDoRelevo(relevo).junto) {
+    if (relevo && !deAcrilico && relevo.contorno && !lugarDoRelevo(relevo, acabamento).junto) {
       arquivos.splice(1, 0, {
         id: 'relevoImpresso',
         nome: 'Impressão do relevo',
         detalhe: fina
           ? `${relevo.dobra ? 'Peça aberta, direto' : 'Direto'} na chapa fina, com linhas guias`
-          : 'O detalhe numa folha A4 só dele, com linhas guias',
+          : `O detalhe numa folha A4 só dele, ${adesivado ? 'para adesivar no acrílico, ' : ''}com linhas guias`,
       });
       arquivos.push({
         id: 'relevoCorte',
         nome: 'Corte do relevo',
-        detalhe: (fina ? 'Chapa fina' : 'MDF 3 mm') + ', com as mesmas linhas guias',
+        detalhe:
+          (fina ? 'Chapa fina' : adesivado ? 'Acrílico transparente 3 mm' : 'MDF 3 mm') +
+          ', com as mesmas linhas guias',
       });
-      arquivos[0].detalhe = 'Imagem da frente, com linhas guias';
+      arquivos[0].detalhe = 'Imagem da frente, sem o detalhe em relevo, com linhas guias';
       arquivos[2].detalhe = 'MDF 3 mm, com as mesmas linhas guias';
     }
     if (relevo && deAcrilico)

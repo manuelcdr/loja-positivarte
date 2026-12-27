@@ -200,7 +200,8 @@ async function cadastra({ pecas, mudancas }) {
     if (peca.id && !ID.test(peca.id)) para('Id estranho no pacote: ' + peca.id);
     if (!peca.arquivos.arte) para('Falta a arte de “' + peca.frase + '”.');
     for (const a of peca.acabamentos ?? [])
-      if (!['mdf', 'transparente', 'prata', 'dourado'].includes(a)) para('Acabamento desconhecido: ' + a);
+      if (!['mdf', 'adesivado', 'transparente', 'prata', 'dourado'].includes(a))
+        para('Acabamento desconhecido: ' + a);
   }
   const prontas = [];
   if (pecas.length) {
