@@ -5,7 +5,9 @@ import { loja } from '../estado/loja';
 import { mostraAcompanhar } from './acompanhar';
 import { mostraComprar } from './comprar';
 import { mostraConta, mostraMeusPedidos } from './conta';
+import { mostraNovaPeca } from './nova-peca';
 import { mostraPainel, mostraPedidoNoPainel } from './painel';
+import { mostraEdicao, mostraPecas } from './pecas';
 
 interface Folha {
   titulo: string;
@@ -18,7 +20,7 @@ interface Folha {
 
 /** As telas de página inteira que não são a loja: finalizar a compra, a conta, acompanhar o pedido e o painel. */
 function folhaDoEndereco(): Folha | null {
-  const [tela, numero] = location.hash.slice(1).split('-');
+  const [tela, numero, ...resto] = location.hash.slice(1).split('-');
   const pedido = pedidoDe(Number(numero));
   if (tela == 'comprar') return { titulo: 'Finalizar compra', acima: '', mostra: mostraComprar };
   if (tela == 'conta')
@@ -32,6 +34,13 @@ function folhaDoEndereco(): Folha | null {
     return { titulo: 'Pedido ' + numero, acima: 'painel', mostra, renova: mostra };
   }
   if (tela == 'painel') return { titulo: 'Pedidos', acima: '', mostra: mostraPainel, renova: mostraPainel };
+  if (tela == 'pecas' && numero == 'nova')
+    return { titulo: 'Nova peça', acima: 'pecas', mostra: mostraNovaPeca };
+  if (tela == 'pecas' && numero == 'editar') {
+    const mostra = (corpo: HTMLElement) => mostraEdicao(corpo, resto.join('-'));
+    return { titulo: 'Editar peça', acima: 'pecas', mostra };
+  }
+  if (tela == 'pecas') return { titulo: 'Peças', acima: '', mostra: mostraPecas };
   return null;
 }
 

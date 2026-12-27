@@ -1,5 +1,7 @@
 import { guardaMemoria, leMemoria } from '../apoio/memoria';
-import { existeArte } from '../dados/artes';
+import './catalogo';
+import { arteDe, existeArte } from '../dados/artes';
+import { aVenda } from '../regras/catalogo';
 import { existeKit, kitDe } from '../dados/kits';
 import { leSacolaAntiga } from './sacola-antiga';
 import type { Escolha, Filtro, ItemDaSacola, PecaAberta } from '../tipos';
@@ -7,7 +9,12 @@ import type { Escolha, Filtro, ItemDaSacola, PecaAberta } from '../tipos';
 /** Sem os itens que saíram do catálogo. */
 function leSacola() {
   const guardada = leMemoria<ItemDaSacola[] | null>('sacola', null) ?? leSacolaAntiga();
-  return guardada.filter((i) => existeArte(i.id) && (!i.kit || existeKit(i.kit)));
+  return guardada.filter(
+    (i) =>
+      existeArte(i.id) &&
+      (!i.kit || existeKit(i.kit)) &&
+      (i.kit ? kitDe(i.kit).artes : [i.id]).every((id) => aVenda(arteDe(id))),
+  );
 }
 
 /** O estado da loja. Tudo o que o cliente escolheu está aqui, e as telas são desenhadas a partir disto. */

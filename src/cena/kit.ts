@@ -5,7 +5,7 @@ import { pintaParedeLisa } from './parede-lisa';
 import { desenhaSombraDoRelevo, folhasProntas, htmlDoRelevo, pintaRelevo } from './relevo';
 import { olhaKitDeLado } from './visao';
 import { preparaGiroSeguinte } from './zoom';
-import { arteDe, imagemDa } from '../dados/artes';
+import { arteDe, imagemDa, arquivoDaArte } from '../dados/artes';
 import { RELEVOS } from '../dados/relevos';
 import { cena, cenarioAtual } from '../estado/cena';
 import { atual, kitAberto, loja } from '../estado/loja';
@@ -63,7 +63,7 @@ export function montaKit3D() {
       html += `<div class="cam" style="--z:${(-meiaEspessura + (2 * meiaEspessura * i) / camadas) * 0.97}${camadas > 3 && i % 3 == 0 ? ';background:#2c180d' : ''}"></div>`;
     corpo.innerHTML =
       html +
-      `<div class="frente"><img src="${folhas ? `artes/${arte.id}-b.webp` : imagemDa(arte)}" alt="" draggable="false"><i class="perola"></i></div>` +
+      `<div class="frente"><img src="${folhas ? arquivoDaArte(arte.id, '-b') : imagemDa(arte)}" alt="" draggable="false"><i class="perola"></i></div>` +
       (folhas ? htmlDoRelevo(arte, relevo, milimetro).replace(/<i class="mi[^>]*><\/i>/g, '') : '');
     placa.append(corpo);
     if (folhas) {

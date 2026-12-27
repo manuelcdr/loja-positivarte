@@ -1,10 +1,12 @@
-import type { Arte } from '../tipos';
+import catalogo from './catalogo.json';
+import { montaCatalogo } from '../regras/catalogo';
+import type { Arte, Catalogo } from '../tipos';
 
 /**
  * As placas. A ordem na galeria é sorteada a cada visita (src/regras/mural.ts).
  * id = nome do arquivo em public/artes. real = arte da Positivarte (false = arte de teste). deitada = 21 x 14,8 cm.
  */
-export const ARTES: Arte[] = [
+const DO_CODIGO: Arte[] = [
   { id: 'coragem', frase: 'Coragem é agir com o coração', sentimento: 'coragem', real: true, deitada: false },
   { id: 'lar', frase: 'Lar é onde a gente se abraça', sentimento: 'amor', real: false, deitada: false },
   { id: 'el-beijaflor', frase: 'Reino animal', sentimento: 'coragem', real: true, deitada: false },
@@ -105,6 +107,9 @@ export const ARTES: Arte[] = [
   { id: 'luz', frase: 'Seja sua própria luz', sentimento: 'coragem', real: false, deitada: false },
 ];
 
+/** As de cima, mais as cadastradas depois (catalogo.json), com as edições. */
+export const ARTES: Arte[] = montaCatalogo(DO_CODIGO, catalogo as Catalogo);
+
 export const OUTRAS_PALAVRAS: Record<string, string> = {
   'el-sol': 'sol espiritual luz',
   'el-beijaflor': 'beija-flor beija flor pássaro',
@@ -117,4 +122,12 @@ export const existeArte = (id: string) => ARTES.some((a) => a.id == id);
 /** A arte com esse id. Para um id que veio de fora (endereço, memória), confira antes com existeArte. */
 export const arteDe = (id: string) => ARTES.find((a) => a.id == id)!;
 
-export const imagemDa = (a: Arte) => `artes/${a.id}.webp`;
+/** Endereços das imagens que não são arquivos do site: as peças cadastradas só neste aparelho. */
+export const ENDERECOS: Record<string, string> = {};
+
+/** A imagem da peça ou uma das folhas do relevo (-b, -m, -s, -a). */
+export const arquivoDaArte = (id: string, folha = '') =>
+  // a de impressão é grande e vai em JPG; o resto, em WebP
+  ENDERECOS[id + folha] ?? `artes/${id}${folha}.${folha.startsWith('-alta') ? 'jpg' : 'webp'}`;
+
+export const imagemDa = (a: Arte) => arquivoDaArte(a.id);

@@ -8,6 +8,7 @@ import { ARTES, arteDe, existeArte } from '../dados/artes';
 import { existeKit, kitDe } from '../dados/kits';
 import { cena, cenarioAtual } from '../estado/cena';
 import { atual, enderecoDa, kitAberto, loja } from '../estado/loja';
+import { aVenda } from '../regras/catalogo';
 import { cartaoDaPlaca } from './cartoes';
 import { vaiParaEtapa } from './etapas';
 import { atualizaPainel } from './personalizar';
@@ -125,6 +126,7 @@ export function abrePeca(
 function mostraMaisPlacas(id: string) {
   $('mais-placas').innerHTML = ARTES.filter(
     (a) =>
+      aVenda(a) &&
       a.id != id &&
       a.sentimento == (kitAberto() ?? arteDe(id)).sentimento &&
       !kitAberto()?.artes.includes(a.id) &&
@@ -283,11 +285,15 @@ export function voltaParaGaleria() {
 export function segueEndereco() {
   const endereco = location.hash.slice(1);
   if (loja.peca && enderecoDa(atual()) == endereco) return true;
-  if (endereco.startsWith('kit-') && existeKit(endereco.slice(4))) {
+  if (
+    endereco.startsWith('kit-') &&
+    existeKit(endereco.slice(4)) &&
+    kitDe(endereco.slice(4)).artes.every((i) => aVenda(arteDe(i)))
+  ) {
     abreKit(endereco.slice(4));
     return true;
   }
-  if (endereco.startsWith('placa-') && existeArte(endereco.slice(6))) {
+  if (endereco.startsWith('placa-') && existeArte(endereco.slice(6)) && aVenda(arteDe(endereco.slice(6)))) {
     abrePeca(endereco.slice(6));
     return true;
   }

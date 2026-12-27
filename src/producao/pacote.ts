@@ -1,6 +1,6 @@
 import { carregaRelevo } from '../cena/relevo';
 import { pintaRelevoPlano } from '../cena/relevo-plano';
-import { arteDe, imagemDa } from '../dados/artes';
+import { arquivoDaArte, arteDe, imagemDa } from '../dados/artes';
 import { envioDe } from '../dados/envio';
 import { A4, PLACA, SANGRIA, SUPORTE_DE_PAREDE } from '../dados/moldes';
 import { RELEVOS } from '../dados/relevos';
@@ -17,6 +17,13 @@ import {
   moldeComEncaixes,
   moldesDosSuportes,
 } from './moldes';
+import {
+  corteDoRelevo,
+  LUGAR_COM_RELEVO,
+  lugarDoRelevo,
+  SOBRA_DO_RELEVO,
+  type LugarDoRelevo,
+} from './relevo-mdf';
 import { quebraLinhas } from './linhas';
 import { criaPdf } from './pdf';
 import { fechado, move, pontosDoCaminho, type ImagemNaPrancha, type Prancha } from './tracos';
@@ -33,7 +40,9 @@ export interface ArquivoPronto {
 
 const NOMES: Record<IdDoArquivo, string> = {
   impressao: '1-impressao-a4.pdf',
+  relevoImpresso: '1b-impressao-relevo.pdf',
   frente: '2-corte-frente.dxf',
+  relevoCorte: '2b-corte-relevo.dxf',
   relevo: '3-relevo-acrilico.dxf',
   miolo: '4-corte-miolo.dxf',
   verso: '5-verso.dxf',
@@ -54,7 +63,7 @@ async function emJpeg(folha: HTMLCanvasElement, lugar: ImagemNaPrancha['lugar'])
 }
 
 /** A arte com a borda espelhada em volta: a sangria. */
-async function imagemComSangria(arte: HTMLImageElement) {
+async function imagemComSangria(arte: HTMLImageElement, { x, y } = LUGAR_NA_A4) {
   const { naturalWidth: w, naturalHeight: h } = arte;
   const sobra = Math.round((SANGRIA * w) / PLACA.largura);
   const folha = document.createElement('canvas');
@@ -73,8 +82,50 @@ async function imagemComSangria(arte: HTMLImageElement) {
       );
       pincel.drawImage(arte, 0, 0);
     }
-  const { x, y } = LUGAR_NA_A4;
   return emJpeg(folha, [x - SANGRIA, y - SANGRIA, PLACA.largura + 2 * SANGRIA, PLACA.altura + 2 * SANGRIA]);
+}
+
+/** O detalhe recortado da arte, com um pouco de sobra em volta do corte, já no lugar dele na folha. */
+async function imagemDoRelevo(
+  id: string,
+  arte: HTMLImageElement,
+  onde: LugarDoRelevo,
+): Promise<ImagemNaPrancha> {
+  const relevo = RELEVOS[id];
+  const porMm = arte.naturalWidth / PLACA.largura;
+  const s = SOBRA_DO_RELEVO;
+  const folha = document.createElement('canvas');
+  folha.width = Math.round((onde.largura + 2 * s) * porMm);
+  folha.height = Math.round((onde.altura + 2 * s) * porMm);
+  const pincel = folha.getContext('2d')!;
+  const [qx, qy, unidades] = relevo.contorno!.quadro.split(' ').map(Number);
+  const escala = (onde.largura / unidades) * porMm;
+  pincel.setTransform(escala, 0, 0, escala, s * porMm - qx * escala, s * porMm - qy * escala);
+  const corte = new Path2D(relevo.contorno!.pecas.join(''));
+  pincel.lineWidth = (2 * s * porMm) / escala;
+  pincel.lineJoin = 'round';
+  pincel.fill(corte, 'evenodd');
+  pincel.stroke(corte);
+  pincel.resetTransform();
+  pincel.globalCompositeOperation = 'source-in';
+  pincel.drawImage(
+    arte,
+    (s - (relevo.lugar[0] / 100) * PLACA.largura) * porMm,
+    (s - (relevo.lugar[1] / 100) * PLACA.altura) * porMm,
+    PLACA.largura * porMm,
+    PLACA.altura * porMm,
+  );
+  pincel.globalCompositeOperation = 'destination-over';
+  pincel.fillStyle = '#fff';
+  pincel.fillRect(0, 0, folha.width, folha.height);
+  if (!onde.girado) return emJpeg(folha, [onde.x - s, onde.y - s, onde.largura + 2 * s, onde.altura + 2 * s]);
+  const virada = document.createElement('canvas');
+  virada.width = folha.height;
+  virada.height = folha.width;
+  const giro = virada.getContext('2d')!;
+  giro.setTransform(0, -1, 1, 0, 0, folha.width);
+  giro.drawImage(folha, 0, 0);
+  return emJpeg(virada, [onde.x - s, onde.y - s, onde.altura + 2 * s, onde.largura + 2 * s]);
 }
 
 /** O acrílico numa folha só dele, visto de frente. */
@@ -90,7 +141,7 @@ async function pranchaDoRelevo(id: string): Promise<Prancha> {
     fechado('corte', move(c, margem - x * escala, margem - y * escala)),
   );
   if (relevo.gravado) {
-    const gravacao = await carregaImagem(`artes/${id}-m.webp`);
+    const gravacao = await carregaImagem(arquivoDaArte(id, '-m'));
     const riscos = gravaPintura(largura, altura, (p) => p.drawImage(gravacao, 0, 0, largura, altura), 24);
     tracos.unshift(...riscos.map((r) => ({ ...r, pontos: move(r.pontos, margem, margem) })));
   }
@@ -226,22 +277,47 @@ export function montaArquivos(pedido: Pedido, item: ItemDaSacola, id: string) {
 }
 
 async function monta(pedido: Pedido, item: ItemDaSacola, id: string): Promise<ArquivoPronto[]> {
-  const { frase } = placasDoItem(item).find((x) => x.id == id)!;
-  const { x, y } = LUGAR_NA_A4;
+  const { frase, acabamento } = placasDoItem(item).find((x) => x.id == id)!;
+  const arte = arteDe(id);
   const comRelevo = item.efeito3d && id in RELEVOS;
+  // o relevo em MDF com contorno é impresso e cortado aqui; o de acrílico é outra chapa
+  const onde =
+    comRelevo && (!acabamento || acabamento == 'mdf') && RELEVOS[id].contorno
+      ? lugarDoRelevo(RELEVOS[id])
+      : undefined;
+  const lugar = onde?.junto ? LUGAR_COM_RELEVO : LUGAR_NA_A4;
+  const corteDoDetalhe = () => corteDoRelevo(RELEVOS[id], onde!).map((volta) => fechado('corte', volta));
+  // a imagem grande, quando a peça tem, é a que vai para o papel
+  const daArte = (folha: string) => carregaImagem(arquivoDaArte(id, arte.alta ? '-alta' + folha : folha));
+  const rodape = (texto: string) => [
+    { x: lugar.x, y: 3.5, tamanho: 2.6, texto },
+    { x: lugar.x, y: 294, tamanho: 3, texto: AVISO + ' Imprima em 100%.' },
+  ];
   const pranchas: Record<IdDoArquivo, () => Promise<Prancha>> = {
     impressao: async () => ({
       ...A4,
-      tracos: guiasNaA4(),
+      tracos: guiasNaA4(lugar),
       imagens: [
-        await imagemComSangria(await carregaImagem(comRelevo ? `artes/${id}-b.webp` : imagemDa(arteDe(id)))),
+        await imagemComSangria(await daArte(comRelevo ? '-b' : ''), lugar),
+        ...(onde?.junto ? [await imagemDoRelevo(id, await daArte(''), onde)] : []),
       ],
-      textos: [
-        { x, y: 20, tamanho: 3.4, texto: `Pedido ${pedido.numero}, ${arteDe(id).frase}` },
-        { x, y: 285, tamanho: 3, texto: AVISO + ' Imprima em 100%.' },
+      textos: rodape(`Pedido ${pedido.numero}, ${arte.frase}`),
+    }),
+    relevoImpresso: async () => ({
+      ...A4,
+      tracos: guiasNaA4(),
+      imagens: [await imagemDoRelevo(id, await daArte(''), onde!)],
+      textos: rodape(`Pedido ${pedido.numero}, relevo de ${arte.frase}`),
+    }),
+    frente: async () => ({
+      ...A4,
+      tracos: [
+        ...guiasNaA4(lugar),
+        ...(onde?.junto ? corteDoDetalhe() : []),
+        fechado('corte', move(contornoDaFrente, lugar.x, lugar.y)),
       ],
     }),
-    frente: async () => ({ ...A4, tracos: [...guiasNaA4(), fechado('corte', move(contornoDaFrente, x, y))] }),
+    relevoCorte: async () => ({ ...A4, tracos: [...guiasNaA4(), ...corteDoDetalhe()] }),
     relevo: () => pranchaDoRelevo(id),
     miolo: async () => ({ largura: PLACA.largura, altura: PLACA.altura, tracos: moldeComEncaixes() }),
     verso: () => pranchaDoVerso(frase, letraDe(item)),

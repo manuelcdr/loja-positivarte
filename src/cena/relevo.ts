@@ -5,6 +5,7 @@ import { carregaSala, refleteNoEspelho } from './espelho';
 import { alvo, aplicaPose, pose } from './movimento';
 import { pintaRelevoPlano } from './relevo-plano';
 import { acabamentoNaPeca, aceitaMdf } from '../dados/acabamentos';
+import { arquivoDaArte } from '../dados/artes';
 import { RELEVOS } from '../dados/relevos';
 import { cena } from '../estado/cena';
 import { atual, loja } from '../estado/loja';
@@ -51,7 +52,7 @@ export const carregaRelevo = (id: string) =>
           const img = new Image();
           img.alt = '';
           img.draggable = false;
-          img.src = `artes/${id}${folha}.webp`;
+          img.src = arquivoDaArte(id, folha);
           return img.decode().then(() => img);
         }),
       ),
@@ -60,6 +61,12 @@ export const carregaRelevo = (id: string) =>
     .catch(() => {
       delete cargas[id];
     }));
+
+/** A peça foi excluída: o mesmo id pode voltar com outras imagens. */
+export function esqueceRelevo(id: string) {
+  delete cargas[id];
+  delete folhasProntas[id];
+}
 
 /** Troca a arte pela base sem o detalhe e solta o recorte. */
 export function levantaRelevo(semAnimacao = false) {

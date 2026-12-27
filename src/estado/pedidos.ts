@@ -1,3 +1,4 @@
+import './catalogo';
 import { guardaMemoria, leMemoria } from '../apoio/memoria';
 import { existeArte } from '../dados/artes';
 import { existeKit } from '../dados/kits';

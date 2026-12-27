@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ARTES, existeArte, imagemDa } from '../../src/dados/artes';
+import { ARTES, arquivoDaArte, existeArte, imagemDa } from '../../src/dados/artes';
 import { KITS } from '../../src/dados/kits';
 import { RELEVOS } from '../../src/dados/relevos';
 
@@ -16,6 +16,11 @@ describe('catálogo', () => {
     const doEspelho = RELEVOS[id].acabamentos?.includes('transparente') ? ['-e'] : [];
     for (const folha of ['-b', '-m', '-s', '-a', ...doEspelho])
       expect(existsSync(`public/artes/${id}${folha}.webp`)).toBe(true);
+  });
+  it('peça com arte grande tem os arquivos de impressão', () => {
+    for (const { id } of ARTES.filter((a) => a.alta))
+      for (const folha of RELEVOS[id] ? ['-alta', '-alta-b'] : ['-alta'])
+        expect(existsSync('public/' + arquivoDaArte(id, folha)), id + folha).toBe(true);
   });
   it('acrílico tem o contorno do corte e ao menos um acabamento', () => {
     for (const relevo of Object.values(RELEVOS))

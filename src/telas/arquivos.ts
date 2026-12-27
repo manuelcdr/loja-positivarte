@@ -1,8 +1,8 @@
 import { escapa, tocado, todos, um } from '../apoio/dom';
 import { baixa, preparaDownload } from '../apoio/baixa';
-import { PLACAS_COM_ARQUIVOS, PROVISORIO } from '../dados/moldes';
+import { PROVISORIO } from '../dados/moldes';
 import { arteDe } from '../dados/artes';
-import { arquivosDoItem } from '../regras/producao';
+import { arquivosDoItem, temArquivos } from '../regras/producao';
 import { mostraAviso } from './aviso';
 import type { ArquivoPronto } from '../producao/pacote';
 import { montaArquivos, pacoteDe } from '../producao/pacote';
@@ -20,7 +20,7 @@ const linha = (id: string, nome: string, detalhe: string, baixavel: boolean) =>
 export const listasDeArquivos = (item: ItemDaSacola, posicao: number) =>
   arquivosDoItem(item)
     .map(({ id, arquivos }) => {
-      const pronta = PLACAS_COM_ARQUIVOS.includes(id);
+      const pronta = temArquivos(id);
       return (
         `<div${pronta ? ` data-placa="${id}" data-item="${posicao}"` : ''}>` +
         (item.kit ? `<h4>${escapa(arteDe(id).frase)}</h4>` : '') +

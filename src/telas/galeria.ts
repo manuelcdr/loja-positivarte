@@ -1,14 +1,15 @@
 import { $, marca, menosMovimento, tocado, todos, um } from '../apoio/dom';
 import { corDaParede } from '../cena/tinta';
 import { vistaDeFrente } from '../cena/vistas';
-import { ARTES } from '../dados/artes';
+import { ARTES, arteDe, existeArte } from '../dados/artes';
 import { KITS } from '../dados/kits';
 import { FAIXAS } from '../dados/precos';
 import { RELEVOS } from '../dados/relevos';
 import { SENTIMENTOS } from '../dados/sentimentos';
 import { aoMudar, loja, trocaFavoritas } from '../estado/loja';
 import { artesVisiveis, kitsVisiveis } from '../regras/busca';
-import { embaralha, sorteiaMural } from '../regras/mural';
+import { embaralha, sorteiaMural, type Mural } from '../regras/mural';
+import { aVenda } from '../regras/catalogo';
 import { resumoDaSacola } from '../regras/preco';
 import { abreKit, abrePeca } from './abrir';
 import { soltaEstrelas } from './brilho';
@@ -21,14 +22,17 @@ import { focaPlaca } from './personalizar';
 import type { Categoria, PecaAberta } from '../tipos';
 
 /** Sorteado uma vez por visita: filtrar, buscar ou voltar de uma placa não pode trocar tudo de lugar. */
-const mural = sorteiaMural(ARTES, RELEVOS);
-const lugar = (id: string) => mural.ordem.indexOf(id);
+let mural: Mural | undefined;
+const oMural = () => (mural ??= sorteiaMural(ARTES, RELEVOS));
+const lugar = (id: string) => oMural().ordem.indexOf(id);
+/** O catálogo mudou: a próxima vez que a galeria for desenhada, sorteia de novo. */
+export const sorteiaDeNovo = () => (mural = undefined);
 const lugarDoKit = embaralha(KITS);
 
 /** Quem toca numa placa com relevo recebe a que viu: ela abre com o efeito ligado, e o preço já conta com ele. */
 const comoNoMural = (id: string, cartao: HTMLElement) =>
   cartao.querySelector('.alto')
-    ? { escolha: { efeito3d: true, acabamento: mural.com3d.get(id) } }
+    ? { escolha: { efeito3d: true, acabamento: oMural().com3d.get(id) } }
     : undefined;
 
 /** Com o que a placa abre quando a pessoa toca num detalhe da parede. */
@@ -56,7 +60,7 @@ export function mostraGaleria() {
   $('grade').classList.remove('sem');
   $('grade').classList.toggle('um', loja.filtro.umaPorVez);
   encaixaGrade();
-  mostraRelevos(mural);
+  mostraRelevos(oMural());
   marca($('ver-uma'), 'aria-pressed', loja.filtro.umaPorVez);
   marca($('ver-varias'), 'aria-pressed', !loja.filtro.umaPorVez);
   $('contagem').innerHTML =
@@ -92,9 +96,10 @@ function atualizaContadores() {
   $('total-na-sacola').hidden = !placas;
   $('total-na-sacola').textContent = String(placas);
   // só existe para quem tem favoritas; com a lista delas aberta, fica, para dar como sair
-  $('ver-favoritas').hidden = !loja.favoritas.length && !loja.filtro.soFavoritas;
-  $('total-favoritas').hidden = !loja.favoritas.length;
-  $('total-favoritas').textContent = String(loja.favoritas.length);
+  const favoritas = loja.favoritas.filter((id) => existeArte(id) && aVenda(arteDe(id))).length;
+  $('ver-favoritas').hidden = !favoritas && !loja.filtro.soFavoritas;
+  $('total-favoritas').hidden = !favoritas;
+  $('total-favoritas').textContent = String(favoritas);
   $('abrir-sacola').setAttribute('aria-label', `Sacola, ${placas} ${placas == 1 ? 'placa' : 'placas'}`);
 }
 
@@ -169,7 +174,7 @@ export function ligaGaleria() {
   };
   $('sorte').onclick = () => {
     let l = artesVisiveis(loja.filtro, loja.favoritas);
-    if (!l.length) l = ARTES.filter((a) => !loja.filtro.soReais || a.real);
+    if (!l.length) l = ARTES.filter((a) => aVenda(a) && (!loja.filtro.soReais || a.real));
     const a = l[(Math.random() * l.length) | 0];
     soltaEstrelas($('sorte'));
     setTimeout(() => abrePeca(a.id, $('sorte')), menosMovimento ? 0 : 380);

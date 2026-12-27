@@ -1,9 +1,19 @@
 import { acabamentoDe, acabamentoNaPeca } from '../dados/acabamentos';
+import { arteDe } from '../dados/artes';
 import { kitDe } from '../dados/kits';
+import { PLACAS_COM_ARQUIVOS } from '../dados/moldes';
 import { RELEVOS } from '../dados/relevos';
+import { lugarDoRelevo } from '../producao/relevo-mdf';
 import type { Escolha } from '../tipos';
 
-export type IdDoArquivo = 'impressao' | 'frente' | 'relevo' | 'miolo' | 'verso' | 'suportes';
+export type IdDoArquivo =
+  'impressao' | 'relevoImpresso' | 'frente' | 'relevoCorte' | 'relevo' | 'miolo' | 'verso' | 'suportes';
+
+/** As conferidas uma a uma, e as cadastradas pelo painel em pé: as deitadas esperam os moldes. */
+export const temArquivos = (id: string) => {
+  const arte = arteDe(id);
+  return PLACAS_COM_ARQUIVOS.includes(id) || (!!arte.cadastrada && !arte.deitada);
+};
 
 export interface ArquivoDeProducao {
   id: IdDoArquivo;
@@ -46,6 +56,21 @@ export function arquivosDoItem(item: Escolha) {
         detalhe: `MDF 3 mm${relevo && !deAcrilico ? ', com o relevo junto' : ''}, com as mesmas linhas guias`,
       },
     ];
+    // o detalhe grande demais para dividir a folha com a placa ganha a folha e o corte dele
+    if (relevo && !deAcrilico && relevo.contorno && !lugarDoRelevo(relevo).junto) {
+      arquivos.splice(1, 0, {
+        id: 'relevoImpresso',
+        nome: 'Impressão do relevo',
+        detalhe: 'O detalhe numa folha A4 só dele, com linhas guias',
+      });
+      arquivos.push({
+        id: 'relevoCorte',
+        nome: 'Corte do relevo',
+        detalhe: 'MDF 3 mm, com as mesmas linhas guias',
+      });
+      arquivos[0].detalhe = 'Imagem da frente, com linhas guias';
+      arquivos[2].detalhe = 'MDF 3 mm, com as mesmas linhas guias';
+    }
     if (relevo && deAcrilico)
       arquivos.push({
         id: 'relevo',

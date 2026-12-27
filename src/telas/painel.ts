@@ -11,6 +11,7 @@ import { placasDoItem } from '../regras/producao';
 import { escolhasDoItem } from '../regras/sacola';
 import { ligaArquivos, listasDeArquivos } from './arquivos';
 import { mostraAviso } from './aviso';
+import { ligaMenuDoPainel, menuDoPainel } from './menu-do-painel';
 import { contasDoPedido } from './comprar';
 import { fotosDoItem, fotosDoPedido, nomeDoItem, pintaRelevos, quandoFoi } from './itens-do-pedido';
 import type { EtapaDoPedido, ItemDaSacola, Pedido } from '../tipos';
@@ -32,10 +33,12 @@ export function mostraPainel(corpo: HTMLElement) {
   const pedidos = todosOsPedidos();
   if (!pedidos.length) {
     corpo.innerHTML =
+      menuDoPainel('painel') +
       '<div class="fvazia"><h2>Nenhum pedido ainda</h2>' +
       '<p>Faça uma compra na loja e ela aparece aqui. Ou comece com alguns pedidos inventados.</p>' +
       '<button class="cta" id="por-exemplos">Pôr pedidos de exemplo</button></div>';
     $('por-exemplos').onclick = poeExemplos;
+    ligaMenuDoPainel(corpo);
     return;
   }
   // na oficina, quem chegou primeiro é feito primeiro
@@ -45,6 +48,7 @@ export function mostraPainel(corpo: HTMLElement) {
   }));
   const vista = etapaVista ?? grupos.find((g) => g.pedidos.length)!.etapa.id;
   corpo.innerHTML =
+    menuDoPainel('painel') +
     `<div class="pabas" role="group" aria-label="Etapa">${grupos
       .map(
         (g) =>
@@ -70,6 +74,7 @@ export function mostraPainel(corpo: HTMLElement) {
     trocaPedidos([]);
     mostraAviso('Pedidos apagados', 'Desfazer', () => trocaPedidos([...pedidos, ...todosOsPedidos()]));
   };
+  ligaMenuDoPainel(corpo);
   um('.pabas', corpo).onclick = (e) => {
     const aba = tocado(e, '[data-etapa]');
     if (!aba) return;

@@ -9,6 +9,28 @@ export interface Arte {
   /** true = arte da Positivarte; false = arte de teste */
   real: boolean;
   deitada: boolean;
+  /** sem situação = no ar. Pausada e arquivada saem da loja, mas os pedidos antigos continuam achando a peça */
+  situacao?: Situacao;
+  /** cadastrada pelo painel ou pela skill: já nasce com os arquivos de produção */
+  cadastrada?: boolean;
+  /** tem a arte grande guardada para imprimir */
+  alta?: boolean;
+}
+
+export type Situacao = 'no-ar' | 'pausada' | 'arquivada';
+
+/** O que se edita numa peça que já existe. */
+export interface MudancaNaPeca {
+  frase?: string;
+  sentimento?: Sentimento;
+  real?: boolean;
+  situacao?: Situacao;
+  acabamentos?: Acabamento[];
+}
+
+export interface Catalogo {
+  pecas: Arte[];
+  mudancas: Record<string, MudancaNaPeca>;
 }
 
 export interface Kit {

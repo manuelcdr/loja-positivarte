@@ -239,3 +239,213 @@
     min-width: 220px;
   }
 }
+
+/* Pedidos | Peças */
+.pmenu {
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  margin: -4px 0 18px;
+  padding: 4px;
+  border-radius: 26px;
+  background: var(--areia);
+}
+.pmenu button {
+  min-height: 44px;
+  min-width: 96px;
+  padding: 0 18px;
+  border-radius: 22px;
+  font-weight: 600;
+}
+.pmenu [aria-pressed='true'] {
+  background: var(--indigo);
+  color: var(--creme);
+}
+
+/* peças */
+.pecas-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.pecas-topo .campo {
+  flex: 1 1 220px;
+}
+.pecas-topo .cta {
+  min-height: 48px;
+}
+.pabas-pecas {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -18px 8px;
+  padding: 6px 18px;
+  scrollbar-width: none;
+}
+.pabas-pecas button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--linha);
+  border-radius: 22px;
+  background: #fff;
+}
+.pabas-pecas [aria-pressed='true'] {
+  background: var(--indigo);
+  border-color: var(--indigo);
+  color: var(--creme);
+}
+.folha .lista-pecas {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 22px;
+  min-height: 40vh;
+  align-content: start;
+}
+.lista-pecas li:not(.nada) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 10px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1.5px solid var(--linha);
+}
+.lista-pecas .leve {
+  flex: none;
+  min-width: 96px;
+  padding: 0 12px;
+}
+.peca-linha {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.peca-linha .placa,
+.edicao-peca .placa {
+  position: relative;
+  flex: none;
+  transform: none;
+  box-shadow: 1px 2px 5px #4a2f1455;
+}
+.peca-linha .placa {
+  width: 56px;
+}
+.peca-linha .placa.h {
+  width: 68px;
+}
+@media (min-width: 900px) {
+  .folha .lista-pecas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.edicao,
+.nova {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+}
+.edicao-peca {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.edicao-peca .placa {
+  width: 180px;
+}
+.edicao-peca .placa.h {
+  width: 250px;
+}
+.edicao form {
+  display: grid;
+  gap: 12px;
+}
+.folha .edicao fieldset,
+.folha .nova fieldset {
+  margin: 0;
+}
+/* uma coluna só: os campos aqui não seguem as seis colunas do formulário de compra */
+.edicao,
+.nova,
+.edicao form,
+#do-relevo,
+#do-acrilico {
+  grid-template-columns: minmax(0, 1fr);
+}
+.edicao .campo,
+.nova .campo {
+  grid-column: auto;
+}
+.campo select,
+.campo input[type='file'] {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid #9a8f7a;
+  border-radius: 12px;
+  background: #fff;
+}
+.campo input[type='file'] {
+  padding: 9px 10px;
+  font-size: 15px;
+}
+.campo input[type='file']::file-selector-button {
+  margin-right: 10px;
+  padding: 4px 12px;
+  border: 1.5px solid var(--indigo);
+  border-radius: 16px;
+  background: none;
+  color: var(--indigo);
+  font: inherit;
+  font-weight: 600;
+}
+.campo small.nota {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+}
+.leve.perigo {
+  border-color: #a3271b;
+  color: #a3271b;
+}
+#do-relevo:not([hidden]),
+#do-acrilico:not([hidden]) {
+  display: grid;
+  gap: 16px;
+}
+#previa {
+  max-width: 640px;
+  margin: 28px auto 0;
+  scroll-margin-top: 76px;
+}
+.folha .avisos {
+  display: grid;
+  margin-bottom: 14px;
+}
+.figuras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.figuras figure {
+  margin: 0;
+}
+.figuras svg {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 1px 2px 8px #4a2f1455;
+}
+.figuras figcaption {
+  font-size: 14px;
+  color: var(--suave);
+  margin-top: 6px;
+}

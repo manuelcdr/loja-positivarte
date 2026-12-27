@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import { A4, PLACA } from '../../src/dados/moldes';
+import { pontosDoCaminho } from '../../src/producao/tracos';
+import { corteDoRelevo, lugarDoRelevo, SOBRA_DO_RELEVO } from '../../src/producao/relevo-mdf';
+import { aVenda, idDaFrase, montaCatalogo, mudaAcabamentos } from '../../src/regras/catalogo';
+import {
+  calcosDoRecorte,
+  contornoDoRecorte,
+  fatiasDoRecorte,
+  limpaRecorte,
+  preencheFundo,
+  type Mapa,
+} from '../../src/regras/recorte';
+import type { Arte, Relevo } from '../../src/tipos';
+
+const arte: Arte = { id: 'mar', frase: 'Mar', sentimento: 'calma', real: true, deitada: false };
+
+describe('catálogo com mudanças', () => {
+  it('junta as peças novas e aplica as edições por cima, sem mexer na base', () => {
+    const base = [arte];
+    const novo = { ...arte, id: 'sol', frase: 'Sol' };
+    const tudo = montaCatalogo(base, {
+      pecas: [novo, { ...arte, frase: 'Repetida' }],
+      mudancas: { mar: { situacao: 'pausada', frase: 'Alto mar' }, sol: { real: false } },
+    });
+    expect(tudo.map((a) => [a.id, a.frase, a.real, aVenda(a)])).toEqual([
+      ['mar', 'Alto mar', true, false],
+      ['sol', 'Sol', false, true],
+    ]);
+    expect(base[0].frase).toBe('Mar');
+  });
+  it('só muda acabamento de relevo que já tem opção', () => {
+    const relevos = mudaAcabamentos(
+      { a: { acabamentos: ['prata'] } as Relevo, b: {} as Relevo },
+      { pecas: [], mudancas: { a: { acabamentos: ['dourado'] }, b: { acabamentos: ['dourado'] } } },
+    );
+    expect(relevos.a.acabamentos).toEqual(['dourado']);
+    expect(relevos.b.acabamentos).toBeUndefined();
+  });
+  it('faz um id curto, sem acento e sem repetir', () => {
+    expect(idDaFrase('É tempo de florescer!', [])).toBe('tempo-florescer');
+    expect(idDaFrase('Fé', [])).toBe('peca');
+    expect(idDaFrase('Coragem', ['coragem', 'coragem-2'])).toBe('coragem-3');
+  });
+});
+
+/** Um mapa com retângulos cheios: [x, y, largura, altura]. */
+function mapa(largura: number, altura: number, ...cheios: number[][]): Mapa {
+  const v = new Float32Array(largura * altura);
+  for (const [x, y, l, a] of cheios)
+    for (let j = y; j < y + a; j++) v.fill(1, j * largura + x, j * largura + x + l);
+  return { largura, altura, v };
+}
+
+describe('recorte', () => {
+  it('tira o respingo e fica com o desenho', () => {
+    const limpo = limpaRecorte(mapa(100, 100, [10, 10, 40, 40], [90, 90, 3, 3]));
+    expect(limpo.v[20 * 100 + 20]).toBe(1);
+    expect(limpo.v[91 * 100 + 91]).toBe(0);
+  });
+  it('contorna a peça junto com o furo dela, e separa as peças soltas', () => {
+    const m = mapa(100, 100, [10, 10, 40, 40], [60, 60, 20, 20]);
+    for (let y = 20; y < 40; y++) m.v.fill(0, y * 100 + 20, y * 100 + 40);
+    const pecas = contornoDoRecorte(m);
+    expect(pecas).toHaveLength(2);
+    expect(pecas.map((p) => pontosDoCaminho(p).length).sort()).toEqual([1, 2]);
+    for (const p of pecas) expect(p).toMatch(/^M.+Z$/);
+  });
+  it('as fatias cobrem a altura toda e os calços ficam dentro do desenho', () => {
+    // 640 x 908 pontos = uma placa em pé, com um quadrado de 200 no meio
+    const m = mapa(640, 908, [220, 350, 200, 200]);
+    const fatias = fatiasDoRecorte(m, 1, PLACA.largura);
+    expect(fatias.length).toBeGreaterThan(5);
+    expect(fatias.length).toBeLessThanOrEqual(30);
+    for (const [x, topo, alto] of fatias) {
+      expect(x).toBeGreaterThanOrEqual(34);
+      expect(x).toBeLessThanOrEqual(66);
+      expect([topo, alto]).toEqual([38.5, 22]);
+    }
+    const calcos = calcosDoRecorte(m, 1, PLACA.largura);
+    expect(calcos).toHaveLength(1);
+    expect(calcos[0][0]).toBeCloseTo(50, -1);
+    expect(calcos[0][1]).toBeCloseTo(50, -1);
+  });
+  it('preenche o buraco com a cor de volta', () => {
+    const rgba = new Uint8ClampedArray(16 * 16 * 4);
+    const buraco = new Uint8Array(16 * 16);
+    for (let p = 0; p < 256; p++) rgba.set([40, 90, 130, 255], p * 4);
+    for (let y = 4; y < 12; y++)
+      for (let x = 4; x < 12; x++) {
+        buraco[y * 16 + x] = 1;
+        rgba.set([255, 0, 0, 255], (y * 16 + x) * 4);
+      }
+    preencheFundo(rgba, buraco, 16, 16);
+    expect([...rgba.slice((8 * 16 + 8) * 4, (8 * 16 + 8) * 4 + 3)]).toEqual([40, 90, 130]);
+  });
+});
+
+describe('relevo em MDF na folha', () => {
+  const relevo = (l: number, a: number) =>
+    ({
+      lugar: [30, 40, l, a],
+      contorno: {
+        quadro: `0 0 ${l * 148} ${a * 210}`,
+        pecas: [`M0 0L${l * 148} 0L${l * 148} ${a * 210}L0 ${a * 210}Z`],
+      },
+    }) as unknown as Relevo;
+  const caixa = (voltas: number[][][]) => {
+    const xs = voltas.flat().map((p) => p[0]);
+    const ys = voltas.flat().map((p) => p[1]);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  };
+
+  it.each([
+    ['cabe embaixo da placa', 40, 20, true, false],
+    ['cabe girado', 20, 40, true, true],
+    ['grande demais vai em outra folha', 60, 50, false, false],
+  ])('%s', (_, l, a, junto, girado) => {
+    const onde = lugarDoRelevo(relevo(l, a));
+    expect([onde.junto, onde.girado]).toEqual([junto, girado]);
+    const [x0, y0, x1, y1] = caixa(corteDoRelevo(relevo(l, a), onde));
+    const [largura, altura] = [(l / 100) * PLACA.largura, (a / 100) * PLACA.altura];
+    expect(x1 - x0).toBeCloseTo(girado ? altura : largura);
+    expect(y1 - y0).toBeCloseTo(girado ? largura : altura);
+    expect(x0).toBeCloseTo(onde.x);
+    expect(y0).toBeCloseTo(onde.y);
+    expect(y1 + SOBRA_DO_RELEVO).toBeLessThan(A4.altura);
+    // junto, o detalhe não pode encostar na placa, que sobe para o alto da folha
+    if (junto) expect(y0 - SOBRA_DO_RELEVO).toBeGreaterThan(19 + PLACA.altura + 3);
+  });
+});

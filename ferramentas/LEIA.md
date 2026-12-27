@@ -32,3 +32,8 @@ arrumação do site: estão como foram usados, com caminhos fixos (`../site/...`
 | `acrilico_opcao.py` | Acrílico espelhado nas luas amarelas (dourado) e no infinito (opção), a partir do recorte em MDF. Já roda da raiz do projeto |
 | `curvas.py` | Usado pelos quatro acima: transforma um recorte em poucas curvas longas |
 | `vh.py`, `logo.py` | Verso das horizontais e o traço da marca |
+
+## Peças novas
+
+`pecas/cadastra.mjs` cadastra uma peça (ou o pacote baixado do painel) rodando `src/pecas/processa.ts` num navegador
+sem tela. Como usar: `.claude/skills/cadastrar-peca/SKILL.md`. É o único daqui que mexe no catálogo do site.

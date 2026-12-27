@@ -47,9 +47,8 @@ export const moldeComEncaixes = (): Traco[] => [
 ];
 
 /** Uma cruz perto de cada canto da placa, na folha A4. */
-export function guiasNaA4(): Traco[] {
+export function guiasNaA4({ x, y } = LUGAR_NA_A4): Traco[] {
   const { longe, braco } = GUIAS;
-  const { x, y } = LUGAR_NA_A4;
   const cruz = (cx: number, cy: number): Traco[] => [
     { camada: 'guia', fechado: false, pontos: [[cx - braco, cy], [cx + braco, cy]] }, // prettier-ignore
     { camada: 'guia', fechado: false, pontos: [[cx, cy - braco], [cx, cy + braco]] }, // prettier-ignore

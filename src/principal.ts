@@ -1,3 +1,5 @@
+import { aoMudarCatalogo, carregaImagensDoAparelho } from './estado/catalogo';
+import { aVenda } from './regras/catalogo';
 import { $, campoDaBusca, campoDaFrase, tela } from './apoio/dom';
 import { leMemoria } from './apoio/memoria';
 import { adiantaCenarios } from './cena/adianta';
@@ -7,16 +9,16 @@ import { posicionaKit } from './cena/kit';
 import { ligaTelaCheia, telaCheia } from './cena/tela-cheia';
 import { ajustaLetra } from './cena/verso';
 import { ligaZoom } from './cena/zoom';
-import { existeArte } from './dados/artes';
-import { existeKit } from './dados/kits';
+import { arteDe, existeArte } from './dados/artes';
+import { existeKit, kitDe } from './dados/kits';
 import { cena } from './estado/cena';
-import { atual, loja } from './estado/loja';
+import { atual, loja, trocaSacola } from './estado/loja';
 import { trocaVerbos } from './telas/abertura';
 import { abrePeca, ligaEnderecos, segueEndereco, voltaParaGaleria } from './telas/abrir';
 import { fechaBusca, ligaBusca, temas } from './telas/busca';
 import { ligaEtapas } from './telas/etapas';
 import { ligaFolha, mostraFolha } from './telas/folha';
-import { ligaGaleria, mostraGaleria } from './telas/galeria';
+import { ligaGaleria, mostraGaleria, sorteiaDeNovo } from './telas/galeria';
 import { encaixaGrade } from './telas/grade';
 import { ligaPersonalizacao } from './telas/personalizar';
 import { ligaPincaDaGaleria } from './telas/pinca-galeria';
@@ -105,5 +107,17 @@ function comeca(antes?: Retomada) {
 }
 
 aoVivo?.snapshot?.(() => ({ filtro: loja.filtro, peca: loja.peca, editando: loja.editando }));
-if (aoVivo?.ready) aoVivo.ready(comeca);
-else comeca(aoVivo?.data);
+/** As imagens das peças deste aparelho chegam antes do primeiro desenho; sem peça nova, é na hora. */
+const comecaComAsImagens = (antes?: Retomada) => void carregaImagensDoAparelho().then(() => comeca(antes));
+
+// o painel mudou o catálogo: a loja atrás dele se redesenha e a sacola solta o que saiu de venda
+aoMudarCatalogo(() => {
+  const vendavel = (id: string) => existeArte(id) && aVenda(arteDe(id));
+  const sacola = loja.sacola.filter((i) => (i.kit ? kitDe(i.kit).artes : [i.id]).every(vendavel));
+  if (sacola.length != loja.sacola.length) trocaSacola(sacola);
+  sorteiaDeNovo();
+  mostraGaleria();
+});
+
+if (aoVivo?.ready) aoVivo.ready(comecaComAsImagens);
+else comecaComAsImagens(aoVivo?.data);

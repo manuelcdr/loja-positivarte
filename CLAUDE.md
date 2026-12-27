@@ -17,7 +17,11 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 ## Onde fica cada coisa
 
 - `src/dados/` artes, kits, preços, sentimentos. **Para mudar preço ou texto, é só aqui**
-- `src/regras/` preço, desconto, sacola, busca e o sorteio do mural (ordem e quem aparece em 3D). Funções puras, sem tela, sempre com teste
+- `src/regras/` preço, desconto, sacola, busca, o sorteio do mural (ordem e quem aparece em 3D), o catálogo e as contas
+  do relevo (`recorte.ts`). Funções puras, sem tela, sempre com teste
+- `src/pecas/` monta uma peça nova: `processa.ts` faz todas as imagens a partir da arte e do relevo. O painel e a
+  skill usam o mesmo arquivo, para o resultado ser igual
+- `src/estado/catalogo.ts` o que foi cadastrado e mudado no painel, só no aparelho (imagens no IndexedDB)
 - `src/dados/diferenciais.ts` os textos de "Feita para durar", na tela da placa. Os cartões do mural ficam em
   `src/telas/enfeites.ts` e nunca saem dois diferenciais seguidos
 - `src/estado/loja.ts` o que o cliente escolheu. A sacola e as favoritas só mudam por `trocaSacola` e
@@ -26,7 +30,8 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 - `src/cena/` a placa 3D e o cenário. `movimento.ts` é o coração: leva a `pose` até o `alvo` como uma mola
 - `src/telas/` galeria, abrir e fechar, etapas, painel, teclado, sacola
 - `src/telas/folha.ts` as telas de página inteira, pelo endereço: `#comprar`, `#conta`, `#pedido-1001`,
-  `#painel` e `#painel-1001`. Os pedidos só mudam por `trocaPedidos` e `trocaPedido`, em `src/estado/pedidos.ts`
+  `#painel` e `#painel-1001`. Os pedidos só mudam por `trocaPedidos` e `trocaPedido`, em `src/estado/pedidos.ts`.
+  As peças ficam em `#pecas`, `#pecas-nova` e `#pecas-editar-<id>`
 - `src/producao/` os arquivos da oficina. Cada um é uma `Prancha` em milímetros, e dela saem o DXF, o PDF e o
   desenho no painel. Letras e gravações viram contornos em `gravura.ts`
 - `src/estilo/` a ordem em `tudo.css` importa: um arquivo ajusta o que veio antes
@@ -54,10 +59,11 @@ Pisca em celular de verdade nem sempre aparece em teste. Mudou a cena? Peça par
 
 ## Cadastrar uma placa
 
-1. Arte em `public/artes/<id>.webp`: em pé 640 x 908, deitada 908 x 640
-2. Uma linha em `src/dados/artes.ts`
-3. Com relevo: os arquivos `-b`, `-m`, `-s`, `-a` e a entrada em `src/dados/relevos.json`
-4. `npm test` avisa se faltar arquivo ou se o id se repetir
+Use a skill `cadastrar-peca` (ou o painel, em `#pecas`): ela gera as imagens, o relevo e a entrada no catálogo.
+Peças cadastradas assim ficam em `src/dados/catalogo.json`, junto com pausas, arquivamentos e edições
+(`mudancas`). As antigas continuam em `src/dados/artes.ts`. `npm test` avisa se faltar arquivo ou se o id se
+repetir. Peça pausada ou arquivada sai da loja, mas os pedidos antigos continuam achando: nunca apague uma peça
+que já foi vendida.
 
 ## Classes do CSS
 
@@ -87,8 +93,10 @@ Ainda têm nomes curtos. As que mais aparecem:
 
 ## Ainda falta
 
-- Moldes definitivos, linhas guias iguais às da oficina e os arquivos das outras placas. Relevo em MDF ainda não
-  tem o corte em contorno. Moldes finais e artes em alta não entram neste repositório, que é público
+- Moldes definitivos, linhas guias iguais às da oficina e os arquivos das outras placas. O relevo em MDF só tem o
+  corte em contorno nas peças cadastradas pela skill ou pelo painel. Placas deitadas não têm molde
+- Enquanto for protótipo, a arte em alta das peças novas vai junto no repositório, que é público. Moldes finais não
+- Publicar pelo painel sem intermediário depende do servidor: hoje ele gera um pacote para a skill
 - Artes finais (as com `real: false` são de teste) e descontos definitivos
 - Medidas reais dos suportes e o modelo atual do verso, também o das horizontais
 - Preço da caixa no kit: hoje é uma caixa só para o kit todo
