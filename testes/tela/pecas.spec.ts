@@ -102,6 +102,16 @@ test('uma peça do site pode ser pausada, mas não excluída, e a sacola solta o
   await expect(page.locator('.edicao-acoes')).toContainText('No ar');
 });
 
+test('da conta se chega à área de peças, sem precisar de pedido', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#abrir-conta').click();
+  await page.getByRole('button', { name: 'Abrir o painel' }).click();
+  await page.getByRole('button', { name: 'Peças', exact: true }).click();
+  await expect(page.locator('#folha-titulo')).toHaveText('Peças');
+  await page.locator('#folha-voltar').click();
+  await expect(page.locator('#folha-titulo')).toHaveText('Minha conta');
+});
+
 test('o pacote para publicar leva os originais', async ({ page }) => {
   await cadastra(page, 'Dia novo');
   await page.goto('/#pecas');

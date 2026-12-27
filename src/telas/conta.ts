@@ -19,7 +19,9 @@ export function mostraConta(corpo: HTMLElement) {
   corpo.innerHTML =
     '<h2 class="agora" id="ola"></h2><div class="duas"><section><h2>Meus pedidos</h2><div id="meus-pedidos"></div>' +
     '<h2 class="outra">Minhas favoritas</h2><div class="fila-conta"><p id="quantas-favoritas"></p>' +
-    '<button class="leve" id="ver-minhas-favoritas">Ver favoritas</button></div></section>' +
+    '<button class="leve" id="ver-minhas-favoritas">Ver favoritas</button></div>' +
+    '<div class="recado outra"><p><b>Só no protótipo:</b> os pedidos e as peças do lado da oficina.</p>' +
+    '<button class="leve" id="abrir-painel">Abrir o painel</button></div></section>' +
     '<form id="form-conta" novalidate><h2>Meus dados</h2>' +
     '<p class="nota">Eles já aparecem preenchidos na próxima compra.</p>' +
     camposDaEntrega(minhaConta()) +
@@ -30,6 +32,7 @@ export function mostraConta(corpo: HTMLElement) {
     '</div></form></div>';
   mostraOla();
   mostraMeusPedidos();
+  $('abrir-painel').onclick = () => vaiPara('painel');
 
   const quantas = loja.favoritas.length;
   escreveEm(
