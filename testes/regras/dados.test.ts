@@ -1,6 +1,7 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ARTES, arquivoDaArte, existeArte, imagemDa } from '../../src/dados/artes';
+import { ACABAMENTOS } from '../../src/dados/acabamentos';
 import { KITS } from '../../src/dados/kits';
 import { RELEVOS } from '../../src/dados/relevos';
 
@@ -30,6 +31,39 @@ describe('catálogo', () => {
         for (const peca of relevo.contorno!.pecas) expect(peca).toMatch(/^M.+Z$/);
         expect(relevo.acabamentos?.length).toBeGreaterThan(0);
       }
+  });
+  it('cada relevo segue o padrão do material dele', () => {
+    for (const [id, relevo] of Object.entries(RELEVOS)) {
+      const { material, acabamentos, gravado, dobra, contorno } = relevo;
+      const deAcrilico = material == 'acrilico';
+      // acabamento é escolha do acrílico; MDF e acetato não têm
+      expect(!!acabamentos, id).toBe(deAcrilico);
+      for (const a of acabamentos ?? [])
+        expect(
+          ACABAMENTOS.map((x) => x.id),
+          id,
+        ).toContain(a);
+      if (deAcrilico)
+        expect(
+          acabamentos!.some((a) => a != 'mdf'),
+          id,
+        ).toBe(true);
+      if (gravado) expect(deAcrilico, id).toBe(true);
+      if (dobra) expect(material, id).toBe('fina');
+      if (material) expect(contorno, id).toBeTruthy();
+    }
+  });
+  it('o guia dos materiais fala de todos e aponta peças que existem', () => {
+    const guia = readFileSync('docs/materiais.md', 'utf8');
+    const tabela = guia.slice(guia.indexOf('## Escolha'), guia.indexOf('## O que vale'));
+    for (const { id } of ACABAMENTOS) expect(tabela.toLowerCase()).toContain(id);
+    const modelos = tabela
+      .split('\n')
+      .filter((linha) => linha.startsWith('|'))
+      .slice(2)
+      .flatMap((linha) => [...linha.split('|')[4].matchAll(/`(.+?)`/g)].map((m) => m[1]));
+    expect(modelos.length).toBeGreaterThan(6);
+    for (const id of modelos) expect(RELEVOS[id], id).toBeTruthy();
   });
   it.each(KITS.map((k) => [k.nome, k] as const))('kit %s só tem artes que existem', (_, kit) => {
     expect(kit.artes.every(existeArte)).toBe(true);

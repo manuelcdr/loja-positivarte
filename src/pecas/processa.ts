@@ -7,7 +7,9 @@ import {
   contornoDoRecorte,
   distancias,
   fatiasDoRecorte,
+  gravacaoPertoDoCorte,
   limpaRecorte,
+  luzNoTransparente,
   preencheFundo,
   recorta,
   reduz,
@@ -28,9 +30,9 @@ export interface Entrada {
   nomeDoDetalhe?: string;
   /** sem nada = relevo em MDF */
   acabamentos?: Acabamento[];
-  /** impresso na chapa de menos de 1 mm, em vez de MDF */
+  /** adesivado no acetato, de menos de 1 mm e flexível, em vez de MDF */
   chapaFina?: boolean;
-  /** a mesma peça do relevo, aberta e de frente: é impressa assim e dobrada depois. Só na chapa fina */
+  /** a mesma peça do relevo, aberta e de frente: é impressa assim e dobrada depois. Só no acetato */
   aberta?: Blob;
 }
 
@@ -47,6 +49,8 @@ export interface PecaPronta {
 const LOJA = [640, 908];
 /** 148 mm a 300 pontos por polegada: acima disso a impressora não aproveita. */
 const MAIOR_ALTA = 1748;
+/** Em mm, entre a gravação e o corte. */
+const FOLGA_DA_GRAVACAO = 0.8;
 /** Pontos do recorte para cada ponto da imagem da loja. */
 const K = 2;
 
@@ -148,6 +152,10 @@ async function fazRelevo(
     acrilico && entrada.gravacao
       ? (await mapaDaCamada(entrada.gravacao, 'A gravação', arte, tamanho)).mapa
       : undefined;
+  if (riscos && gravacaoPertoDoCorte(forma, riscos, (FOLGA_DA_GRAVACAO * W * K) / larguraMm))
+    pronta.avisos.push(
+      `A gravação chega a menos de ${FOLGA_DA_GRAVACAO.toLocaleString('pt-BR')} mm do corte.`,
+    );
   const [x0, y0, x1, y1] = caixaDoRecorte(forma, 3 * K)!;
   const cortado = recorta(forma, x0, y0, x1 - x0, y1 - y0);
 
@@ -196,25 +204,16 @@ async function fazRelevo(
     return grava(folha, 'image/webp', menor < 1 ? 0.7 : 0.85);
   };
   if (acrilico) {
-    // a mesma receita da "Deus é uma frequência" (ferramentas/artes/acrilico.py). O acrílico deixa a luz passar:
-    // a sombra é da borda e dos traços gravados, e o miolo fica limpo. Traço fino pede a imagem inteira
-    const bordaDaChapa = (1.1 * W) / larguraMm;
-    const ateABorda = distancias(
-      Uint8Array.from(area.v, (n) => (n > 0.5 ? 1 : 0)),
-      area.largura,
-      area.altura,
-    );
+    // a receita está em docs/materiais.md. Traço fino pede a imagem inteira
     const gravados =
       riscos && recorta(reduz(riscos, K), X0 - folga, Y0 - folga, X1 - X0 + 2 * folga, Y1 - Y0 + 2 * folga);
-    const sol = area.v.map((n, p) => {
-      const miolo = Math.min(1, Math.max(0, ateABorda[p] - bordaDaChapa));
-      return n * 0.015 + Math.max(0, n - miolo) * 0.24 + (gravados ? gravados.v[p] * 0.5 : 0);
-    });
     const soEspelhado = !entrada.acabamentos!.includes('transparente');
     // espelhado ou adesivado, não passa luz nenhuma
     const cheia = await sombra(area, 3, 0.5, 1);
     pronta.imagens['-a'] = await sombra(area, 12, 0.05);
-    pronta.imagens['-s'] = soEspelhado ? cheia : await sombra({ ...area, v: sol }, 1.5, 1, 1);
+    pronta.imagens['-s'] = soEspelhado
+      ? cheia
+      : await sombra(luzNoTransparente(area, W / larguraMm, gravados), 1.5, 1, 1);
     if (!soEspelhado) pronta.imagens['-e'] = cheia;
   } else {
     pronta.imagens['-a'] = await sombra(area, 17, 0.34);
@@ -244,7 +243,7 @@ async function fazRelevo(
   pronta.relevo = relevo;
 }
 
-/** Em mm: menos que isso a chapa fina quebra no corte ou no dedo. */
+/** Em mm: menos que isso o acetato quebra no corte ou no dedo. */
 const MAIS_FINO = 1;
 /** Lado maior das imagens da peça aberta. Dá mais de 300 pontos por polegada até 7 cm. */
 const LADO_DA_ABERTA = 860;

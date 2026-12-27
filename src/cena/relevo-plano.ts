@@ -65,7 +65,7 @@ export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, ac
     const fina = relevo.material == 'fina';
     pincelRecorte.fillStyle = fina ? '#a59d8f' : '#3d2416';
     pincelRecorte.fillRect(0, 0, largura, altura);
-    // a chapa fina quase não tem lateral: fica só um fio embaixo
+    // o acetato quase não tem lateral: fica só um fio embaixo
     pincel.drawImage(recorte, (fina ? -0.3 : 0.8) * ponto, (fina ? -0.4 : 1) * ponto);
     pincelRecorte.globalCompositeOperation = 'source-atop';
     pincelRecorte.drawImage(arte, 0, 0, largura, altura);

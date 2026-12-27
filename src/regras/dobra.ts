@@ -1,4 +1,4 @@
-// O relevo dobrado: impresso aberto na chapa fina, com as duas asas levantadas a partir do corpo.
+// O relevo dobrado: impresso aberto, em acetato, com as duas asas levantadas a partir do corpo.
 // Aqui ficam as contas: separar o corpo das asas e achar a dobra que deixa a peça aberta igual à da arte.
 import { caixaDoRecorte, distancias, pedacos, type Mapa } from './recorte';
 import type { Dobra } from '../tipos';

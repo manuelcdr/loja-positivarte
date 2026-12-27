@@ -37,3 +37,4 @@ arrumação do site: estão como foram usados, com caminhos fixos (`../site/...`
 
 `pecas/cadastra.mjs` cadastra uma peça (ou o pacote baixado do painel) rodando `src/pecas/processa.ts` num navegador
 sem tela. Como usar: `.claude/skills/cadastrar-peca/SKILL.md`. É o único daqui que mexe no catálogo do site.
+`pecas/alisa.py` tira o serrilhado do contorno antes do cadastro. O padrão de cada material: `docs/materiais.md`.

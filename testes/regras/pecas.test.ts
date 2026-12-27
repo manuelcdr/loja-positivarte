@@ -8,7 +8,9 @@ import {
   calcosDoRecorte,
   contornoDoRecorte,
   fatiasDoRecorte,
+  gravacaoPertoDoCorte,
   limpaRecorte,
+  luzNoTransparente,
   preencheFundo,
   type Mapa,
 } from '../../src/regras/recorte';
@@ -56,6 +58,22 @@ function mapa(largura: number, altura: number, ...cheios: number[][]): Mapa {
     for (let j = y; j < y + a; j++) v.fill(1, j * largura + x, j * largura + x + l);
   return { largura, altura, v };
 }
+
+describe('acrílico gravado', () => {
+  const chapa = mapa(100, 100, [10, 10, 80, 80]);
+  it('a sombra do transparente é da borda e da gravação, com o miolo limpo', () => {
+    const { v } = luzNoTransparente(chapa, 4, mapa(100, 100, [40, 40, 20, 4]));
+    const em = (x: number, y: number) => v[y * 100 + x];
+    expect(em(5, 50)).toBe(0);
+    expect(em(11, 50)).toBeGreaterThan(0.2);
+    expect(em(50, 42)).toBeGreaterThan(0.45);
+    expect(em(50, 70)).toBeLessThan(0.03);
+  });
+  it('avisa quando a gravação chega perto do corte, ou passa dele', () => {
+    const perto = (x: number) => gravacaoPertoDoCorte(chapa, mapa(100, 100, [x, 50, 10, 2]), 8);
+    expect([30, 12, 4].map(perto)).toEqual([false, true, true]);
+  });
+});
 
 describe('recorte', () => {
   it('tira o respingo e fica com o desenho', () => {
@@ -133,7 +151,7 @@ describe('relevo em MDF na folha', () => {
     // junto, o detalhe não pode encostar na placa, que sobe para o alto da folha
     if (junto) expect(y0 - SOBRA_DO_RELEVO).toBeGreaterThan(19 + PLACA.altura + 3);
   });
-  it('na chapa fina, vai sempre numa folha só dele, mesmo quando caberia', () => {
+  it('no acetato, vai sempre numa folha só dele, mesmo quando caberia', () => {
     const fina = { ...relevo(40, 20), material: 'fina' } as Relevo;
     expect(lugarDoRelevo(fina)).toMatchObject({ junto: false, girado: false });
     const escolha: Escolha = {
@@ -147,8 +165,8 @@ describe('relevo em MDF na folha', () => {
     };
     const arquivos = arquivosDoItem(escolha)[0].arquivos;
     const de = (id: string) => arquivos.find((a) => a.id == id)?.detalhe;
-    expect(de('relevoImpresso')).toContain('chapa fina');
-    expect(de('relevoCorte')).toContain('Chapa fina');
+    expect(de('relevoImpresso')).toContain('adesivar no acetato');
+    expect(de('relevoCorte')).toContain('Acetato');
     expect(de('frente')).not.toContain('relevo');
   });
 

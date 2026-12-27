@@ -114,13 +114,13 @@ test('da conta se chega à área de peças, sem precisar de pedido', async ({ pa
   await expect(page.locator('#folha-titulo')).toHaveText('Minha conta');
 });
 
-test('a peça em dois temas e de chapa fina guarda as duas escolhas', async ({ page }) => {
+test('a peça em dois temas e de acetato guarda as duas escolhas', async ({ page }) => {
   await page.goto('/#pecas-nova');
   const { arte, relevo } = await desenhos(page);
   await page.locator('[name="arte"]').setInputFiles(arte);
   await page.locator('[name="frase"]').fill('Dia novo');
   await page.locator('[name="relevo"]').setInputFiles(relevo);
-  await page.getByText('Chapa fina').click();
+  await page.getByText('Acetato adesivado').click();
   await page.locator('[name="tambem"][value="fe"]').check();
   await page.getByRole('button', { name: 'Montar prévia' }).click();
   await page.getByRole('button', { name: 'Salvar no ar' }).click();
@@ -178,7 +178,7 @@ test('a borboleta aberta vira uma peça dobrada, com as asas levantadas', async 
   await page.locator('[name="frase"]').fill('Voa');
   await page.locator('[name="relevo"]').setInputFiles(arquivo('relevo.png', relevo));
   await expect(page.locator('[name="aberta"]')).toBeHidden();
-  await page.getByText('Chapa fina').click();
+  await page.getByText('Acetato adesivado').click();
   await page.locator('[name="aberta"]').setInputFiles(arquivo('aberta.png', aberta));
   await page.getByRole('button', { name: 'Montar prévia' }).click();
   await expect(page.locator('.figuras figure')).toHaveCount(3);

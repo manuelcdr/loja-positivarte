@@ -54,8 +54,8 @@ export function mostraNovaPeca(corpo: HTMLElement) {
     '<div id="do-relevo" hidden>' +
     '<label class="campo"><span>Nome do detalhe</span><input name="nomeDoDetalhe" maxlength="20" placeholder="Sol, Lua, Coração"></label>' +
     '<fieldset><legend>Material do relevo</legend>' +
-    '<label class="opcao"><input type="radio" name="material" value="mdf" checked><span>MDF<small>Cortado junto com a frente</small></span></label>' +
-    '<label class="opcao"><input type="radio" name="material" value="fina"><span>Chapa fina<small>Menos de 1 mm, para detalhe pequeno ou delicado</small></span></label>' +
+    '<label class="opcao"><input type="radio" name="material" value="mdf" checked><span>MDF adesivado<small>Cortado junto com a frente</small></span></label>' +
+    '<label class="opcao"><input type="radio" name="material" value="fina"><span>Acetato adesivado<small>Fino e flexível, para detalhe pequeno, delicado ou dobrado</small></span></label>' +
     '<label class="opcao"><input type="radio" name="material" value="acrilico"><span>Acrílico<small>Chapa separada, com o corte em contorno</small></span></label></fieldset>' +
     '<div id="da-fina" hidden>' +
     campoDeArquivo(

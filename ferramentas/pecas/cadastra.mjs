@@ -26,7 +26,7 @@ const { values: opcoes } = parseArgs({
     sentimento: { type: 'string' },
     detalhe: { type: 'string' },
     acrilico: { type: 'string' },
-    'chapa-fina': { type: 'boolean' },
+    acetato: { type: 'boolean' },
     teste: { type: 'boolean' },
     pausada: { type: 'boolean' },
     pacote: { type: 'string' },
@@ -89,8 +89,8 @@ function pedido() {
   const [sentimento, ...tambem] = (opcoes.sentimento ?? '').split(',').map((s) => s.trim());
   if (!opcoes.arte || !opcoes.frase || !opcoes.sentimento)
     para('Para uma peça nova: --arte, --frase e --sentimento (' + SENTIMENTOS.join(', ') + ').');
-  if (opcoes.acrilico && (opcoes['chapa-fina'] || opcoes.aberta))
-    para('O relevo é de acrílico ou de chapa fina, não dos dois.');
+  if (opcoes.acrilico && (opcoes.acetato || opcoes.aberta))
+    para('O relevo é de acrílico ou de acetato, não dos dois.');
   const arquivos = {};
   for (const nome of ORIGINAIS)
     if (opcoes[nome]) {
@@ -104,7 +104,7 @@ function pedido() {
         frase: opcoes.frase.trim(),
         sentimento,
         tambem,
-        chapaFina: opcoes['chapa-fina'],
+        chapaFina: opcoes.acetato,
         real: !opcoes.teste,
         situacao: opcoes.pausada ? 'pausada' : undefined,
         nomeDoDetalhe: opcoes.detalhe,

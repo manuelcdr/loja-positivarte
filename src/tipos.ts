@@ -143,7 +143,7 @@ export interface Dobra {
 /** Detalhe recortado que flutua à frente da placa. Medidas em % da placa. */
 export interface Relevo {
   nome: string;
-  /** sem material = recorte em MDF de 3 mm. fina = impresso numa chapa de menos de 1 mm, com os mesmos calços */
+  /** sem material = recorte em MDF de 3 mm. fina = adesivado em acetato, de menos de 1 mm, com os mesmos calços. A receita de cada um: docs/materiais.md */
   material?: 'acrilico' | 'fina';
   /** como o detalhe pode vir nesta peça, com o acrílico e às vezes o MDF. O primeiro é o de fábrica; com um só, não há o que escolher */
   acabamentos?: Acabamento[];
@@ -151,7 +151,7 @@ export interface Relevo {
   gravado?: boolean;
   /** cor da gravação. Sem ela, é branca e fosca; escura = o laser tirou o espelho do fundo, e aparece a sombra de trás */
   tintaDaGravacao?: string;
-  /** só na chapa fina. O contorno passa a ser o da peça aberta; -m são as asas e -c o corpo */
+  /** só no acetato. O contorno passa a ser o da peça aberta; -m são as asas e -c o corpo */
   dobra?: Dobra;
   /** o corte: viewBox e um path por peça solta, com os furos dela */
   contorno?: { quadro: string; pecas: string[] };

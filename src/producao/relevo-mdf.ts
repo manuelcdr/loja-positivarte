@@ -1,4 +1,5 @@
-// O relevo impresso, em MDF, no acrílico adesivado ou na chapa fina, é cortado a partir do mesmo desenho: aqui se decide onde ele vai na folha.
+// O relevo impresso, em MDF, no acetato ou no acrílico adesivado, é cortado a partir do mesmo desenho: aqui se
+// decide onde ele vai na folha.
 import { A4, PLACA } from '../dados/moldes';
 import { pontosDoCaminho } from './tracos';
 import { LUGAR_NA_A4 } from './moldes';

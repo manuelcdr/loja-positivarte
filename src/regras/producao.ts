@@ -33,7 +33,7 @@ export function placasDoItem(item: Escolha) {
 
 /**
  * O que a oficina precisa para fazer cada placa. O relevo em MDF é impresso e cortado junto com a frente;
- * o de acrílico e o da chapa fina são outro material, então têm arquivos só deles. O acrílico adesivado segue o
+ * o de acrílico e o de acetato são outro material, então têm arquivos só deles. O acrílico adesivado segue o
  * caminho do impresso (folha e corte com as mesmas linhas guias), e não o do gravado.
  */
 export function arquivosDoItem(item: Escolha) {
@@ -64,15 +64,16 @@ export function arquivosDoItem(item: Escolha) {
       arquivos.splice(1, 0, {
         id: 'relevoImpresso',
         nome: 'Impressão do relevo',
-        detalhe: fina
-          ? `${relevo.dobra ? 'Peça aberta, direto' : 'Direto'} na chapa fina, com linhas guias`
-          : `O detalhe numa folha A4 só dele, ${adesivado ? 'para adesivar no acrílico, ' : ''}com linhas guias`,
+        detalhe:
+          (relevo.dobra ? 'A peça aberta numa folha A4 só dela, ' : 'O detalhe numa folha A4 só dele, ') +
+          (fina ? 'para adesivar no acetato, ' : adesivado ? 'para adesivar no acrílico, ' : '') +
+          'com linhas guias',
       });
       arquivos.push({
         id: 'relevoCorte',
         nome: 'Corte do relevo',
         detalhe:
-          (fina ? 'Chapa fina' : adesivado ? 'Acrílico transparente 3 mm' : 'MDF 3 mm') +
+          (fina ? 'Acetato, menos de 1 mm' : adesivado ? 'Acrílico transparente 3 mm' : 'MDF 3 mm') +
           ', com as mesmas linhas guias',
       });
       arquivos[0].detalhe = 'Imagem da frente, sem o detalhe em relevo, com linhas guias';

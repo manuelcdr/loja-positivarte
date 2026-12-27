@@ -5,6 +5,10 @@ description: Cadastra uma placa nova na Loja Positivarte a partir da arte (e do 
 
 # Cadastrar peça
 
+**Peça com relevo? Leia `docs/materiais.md` antes de começar.** Lá está a receita de cada material (tela, sombra, borda,
+oficina), a peça modelo para comparar e a lista do que conferir. Siga o padrão; se a peça pedir algo que não está lá,
+combine com a pessoa e registre no mesmo arquivo.
+
 O trabalho pesado é do programa `ferramentas/pecas/cadastra.mjs`, que usa o mesmo processamento do painel.
 Aqui o seu papel é pedir o que falta, conferir o resultado com o olho e só publicar com o "pode" da pessoa.
 
@@ -33,20 +37,25 @@ frase e avise se parecer errada, sem corrigir por conta própria.
      --detalhe Sol --conferir pasta-temporaria
    ```
 
-   Mais de um tema: `--sentimento calma,fe`. Relevo pequeno ou delicado, como flor e planta: `--chapa-fina`
-   (impresso numa chapa de menos de 1 mm, com os mesmos calços). Na dúvida entre ela e o MDF, pergunte.
-   Peça que vai ser dobrada: `--aberta caminho/aberta.png` (já é chapa fina). O relevo mostra a peça como ela fica na
-   arte; a aberta é o que se imprime e corta. O programa acha sozinho o tamanho, o giro e o ângulo da dobra.
+   Mais de um tema: `--sentimento calma,fe`. O material do relevo muda o comando:
 
-   Outras opções: `--acrilico prata,dourado` (também `transparente` e `adesivado`, com a arte impressa por cima; junte `mdf` para
-   oferecer também em MDF; a primeira da lista é a que a loja mostra), `--fundo`, `--gravacao`,
-   `--teste` (arte que não é final), `--pausada`.
+   | Relevo | Opções |
+   | --- | --- |
+   | MDF adesivado | nenhuma |
+   | Acetato adesivado, fino e flexível | `--acetato` |
+   | Acetato dobrado, como asas | `--aberta aberta.png`. O relevo mostra a peça como fica na arte; a aberta é o que se imprime |
+   | Acrílico | `--acrilico` com `adesivado`, `transparente`, `prata`, `dourado`, um ou mais, e `mdf` se também vier em MDF. O primeiro é o que a loja mostra |
+   | Acrílico gravado | as do acrílico, mais `--gravacao g.png` |
+
+   Outras opções: `--fundo` (a arte sem o detalhe), `--teste` (arte que não é final), `--pausada`.
 
 2. Abra a imagem gerada e confira: a linha rosa contorna o detalhe inteiro, sem sobras nem pedaços soltos; a base
    ao lado não mostra mancha onde o detalhe estava. Se a base ficar marcada, peça a arte sem o detalhe.
    Mostre a imagem para a pessoa e os avisos que o programa deu.
+   Acrílico: alise antes o contorno serrilhado com `ferramentas/pecas/alisa.py`. Gravação: compare com a arte por cima.
 3. Com o "pode", rode o mesmo comando sem `--conferir`.
-4. `npm test`, `npm run build`, abra a loja e veja a peça no mural, na mesa e na parede, com e sem relevo.
+4. `npm test`, `npm run build` e a lista "Antes de dizer que está pronta", de `docs/materiais.md`: cada acabamento, ao
+   lado da peça modelo, no mural, na mesa, na parede e nos arquivos da oficina.
 5. Publique só quando a pessoa mandar.
 
 ## Pacote do painel (`pecas-para-publicar.zip`)

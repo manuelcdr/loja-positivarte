@@ -353,6 +353,33 @@ export function contornoDoRecorte(m: Mapa): string[] {
   });
 }
 
+/** Em pontos: quanto falta até a borda da peça. 0 = fora dela. */
+const ateABorda = (m: Mapa) =>
+  distancias(
+    Uint8Array.from(m.v, (n) => (n > 0.5 ? 1 : 0)),
+    m.largura,
+    m.altura,
+  );
+
+/**
+ * A sombra do acrílico transparente, antes de borrar. Ele deixa a luz passar: escurece a borda e os traços
+ * gravados, e o miolo fica limpo. É a receita da placa "deus" (ferramentas/artes/acrilico.py).
+ */
+export function luzNoTransparente(forma: Mapa, porMm: number, gravacao?: Mapa): Mapa {
+  const dentro = ateABorda(forma);
+  const v = forma.v.map((n, p) => {
+    const miolo = Math.min(1, Math.max(0, dentro[p] - 1.1 * porMm));
+    return n * 0.015 + Math.max(0, n - miolo) * 0.24 + (gravacao ? gravacao.v[p] * 0.5 : 0);
+  });
+  return { ...forma, v };
+}
+
+/** Se algum traço gravado chega a menos de `folga` pontos do corte. Desconta a borda suave da imagem. */
+export function gravacaoPertoDoCorte(forma: Mapa, gravacao: Mapa, folga: number) {
+  const dentro = ateABorda(forma);
+  return gravacao.v.some((n, p) => n > 0.5 && dentro[p] < folga * 0.8);
+}
+
 /**
  * Preenche o lugar de onde o detalhe saiu com as cores de volta. Vai juntando a imagem em versões menores
  * e devolve de cima para baixo: fica bom em fundo liso, e pode deixar marca em aquarela.

@@ -199,3 +199,25 @@ test('de frente, o espelhado reflete a janela e não fica apagado', async ({ pag
     await expect.poll(claridade, { message: id }).toBeGreaterThan(185);
   }
 });
+
+test('a borda do acrílico tem meio milímetro em qualquer peça e acabamento', async ({ page }) => {
+  for (const [id, acabamentos] of [
+    ['deus', ['transparente', 'prata', 'dourado']],
+    ['intencao-pura-cura', ['adesivado', 'transparente', 'prata', 'dourado']],
+  ] as const) {
+    await page.goto('about:blank');
+    await page.goto('/#placa-' + id);
+    await page.locator('#efeito-3d').click();
+    for (const acabamento of acabamentos) {
+      await page.locator(`[data-acabamento="${acabamento}"]`).click();
+      const bordas = await page.locator('#placa .borda').evaluateAll((folhas) =>
+        folhas.map((x) => {
+          const estilo = getComputedStyle(x);
+          const mm = parseFloat(estilo.strokeWidth.replace('calc(', '')) / +estilo.getPropertyValue('--u');
+          return estilo.visibility == 'visible' ? +mm.toFixed(2) : 0;
+        }),
+      );
+      expect(bordas, `${id} ${acabamento}`).toEqual(Array(9).fill(0.5));
+    }
+  }
+});

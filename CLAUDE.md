@@ -35,6 +35,7 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 - `src/producao/` os arquivos da oficina. Cada um é uma `Prancha` em milímetros, e dela saem o DXF, o PDF e o
   desenho no painel. Letras e gravações viram contornos em `gravura.ts`
 - `src/estilo/` a ordem em `tudo.css` importa: um arquivo ajusta o que veio antes
+- `docs/materiais.md` como cada relevo é construído, na tela e na oficina, com as peças modelo
 - `ferramentas/` scripts que geraram as imagens. Não fazem parte do site
 
 ## Regras contra piscas (custaram caro, não quebre)
@@ -84,13 +85,9 @@ Ainda têm nomes curtos. As que mais aparecem:
 ## Produção (o que a oficina usa)
 
 - A placa são 3 chapas de MDF de 3 mm: frente (com a imagem adesivada), miolo e verso (gravado). Feita por demanda
-- Impressão em A4, com linhas guias iguais às do arquivo de corte: a folha é adesivada no MDF, alinhada na laser
-  por elas e só então cortada. Relevo em MDF vai na mesma folha e no mesmo corte da frente.
-  Detalhe pequeno ou delicado é impresso direto numa chapa de menos de 1 mm (`material: 'fina'`), com os mesmos calços
-- Acrílico adesivado (`adesivado`): a arte impressa colada numa chapa transparente de 3 mm, sem gravação. Tem folha e
-  corte só dele, com as mesmas linhas guias. Convive na mesma peça com os gravados, que têm um DXF próprio
-- Relevo dobrado (`dobra`, a borboleta): impresso e cortado aberto, com as asas dobradas à mão. As contas ficam em
-  `src/regras/dobra.ts` e as folhas em `src/cena/dobra.ts`. O `contorno` é o da peça aberta, `-m` são as asas e `-c` o corpo
+- Impressão em A4, com linhas guias iguais às do arquivo de corte: a folha é adesivada na chapa, alinhada na laser
+  por elas e só então cortada. **A receita de cada relevo (MDF, acetato, acrílico adesivado, transparente e espelhado)
+  está em `docs/materiais.md`: siga antes de criar ou mudar uma peça**
 - Corte em DXF, para o RDWorks. **Preto = cortar, vermelho = gravar, verde = linhas guias**
 - `src/regras/producao.ts` diz quais arquivos cada placa pede. `src/dados/moldes.ts` tem as medidas, **ainda
   provisórias**, e a lista das placas que já têm os arquivos conferidos
