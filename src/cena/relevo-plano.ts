@@ -96,7 +96,7 @@ export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, ac
         pincel.fill(corte, 'evenodd');
       });
     const [espelho] = novaFolha(Math.round(lugar[2]), Math.round(lugar[3]));
-    refleteNoEspelho(espelho, relevo, acabamento, 14 * GRAU, 0, 0);
+    refleteNoEspelho(espelho, relevo, acabamento, 6 * GRAU, 0, 0);
     pincel.drawImage(espelho, ...lugar);
     noLugar(0, 0, () => risca(contorno, 0.6));
     noLugar(-0.4 * ponto, -0.4 * ponto, () => risca(luz, 0.22));

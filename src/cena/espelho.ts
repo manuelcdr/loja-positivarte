@@ -24,6 +24,12 @@ type Espelhado = keyof typeof TINTAS;
 /** Quantos graus da sala cabem na largura da placa. Mais que na vida real, para ter o que ver em peças pequenas. */
 const ABERTURA = 62;
 
+/**
+ * Para onde a placa olha quando está de frente, em graus da sala: o começo da janela clara. Virada para a quina
+ * escura ao lado dela, a peça de frente parecia apagada. Daqui até a pose da mesa, a janela sempre aparece.
+ */
+const DE_FRENTE = 20;
+
 const salas: Partial<Record<Espelhado, HTMLCanvasElement>> = {};
 
 /** A sala já na cor do metal, uma vez só. O começo se repete no fim para dar a volta sem emenda. */
@@ -72,7 +78,7 @@ export function refleteNoEspelho(
   inclinacao: number,
 ) {
   if ((acabamento != 'prata' && acabamento != 'dourado') || !SALA.naturalWidth) return;
-  const lado = (naSala + paraQuemOlha) / GRAU;
+  const lado = DE_FRENTE + (naSala + paraQuemOlha) / GRAU;
   const cima = (inclinacao * 2) / GRAU;
   const conta = [acabamento, lado.toFixed(1), cima.toFixed(1)].join();
   if (folha.conta == conta) return;

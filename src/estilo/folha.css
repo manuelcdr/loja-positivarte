@@ -216,18 +216,18 @@
   min-height: 44px;
   margin-top: 8px;
 }
-.temas {
+.tambem-em {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   column-gap: 12px;
 }
-.temas legend {
+.tambem-em legend {
   font:
     600 15px/1.4 Figtree,
     sans-serif;
   margin-bottom: 0;
 }
-.temas .guardar {
+.tambem-em .guardar {
   margin-top: 0;
 }
 .guardar input {

@@ -168,3 +168,34 @@ test('a busca fica junto dos temas, e as favoritas só aparecem para quem tem al
   await expect(page.locator('#ver-favoritas')).toBeHidden();
   expect(await page.locator('#grade [data-abre]').count()).toBeGreaterThan(20);
 });
+
+test('os temas usam a largura toda do celular', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await abreLoja(page);
+  const fila = (await page.locator('#temas .sent').boundingBox())!;
+  expect(fila.x + fila.width).toBeGreaterThanOrEqual(374);
+});
+
+test('de frente, o espelhado reflete a janela e não fica apagado', async ({ page }) => {
+  /** De 0 a 255: a média do que o espelho mostra. */
+  const claridade = () =>
+    page.locator('#placa .espelho').evaluate((folha: HTMLCanvasElement) => {
+      const { data } = folha.getContext('2d')!.getImageData(0, 0, folha.width, folha.height);
+      let soma = 0;
+      let pontos = 0;
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i + 3] > 200) {
+          soma += (data[i] + data[i + 1] + data[i + 2]) / 3;
+          pontos++;
+        }
+      return pontos ? soma / pontos : 0;
+    });
+  for (const id of ['sonho', 'deus']) {
+    await page.goto('about:blank');
+    await page.goto('/#placa-' + id);
+    await page.locator('#efeito-3d').click();
+    if (id == 'deus') await page.locator('[data-acabamento="prata"]').click();
+    await page.locator('button[data-v="parede"]').click();
+    await expect.poll(claridade, { message: id }).toBeGreaterThan(185);
+  }
+});

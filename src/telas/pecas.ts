@@ -276,7 +276,7 @@ export const camposDeTema = ({ sentimento, tambem = [] }: Pick<Arte, 'sentimento
     ([id, [nome]]) => `<option value="${id}" ${id == sentimento ? 'selected' : ''}>${nome}</option>`,
   ).join('') +
   '</select><small class="nota">Dá a cor da parede.</small></label>' +
-  '<fieldset class="temas"><legend>Também aparece em</legend>' +
+  '<fieldset class="tambem-em"><legend>Também aparece em</legend>' +
   TEMAS.map(
     ([id, [nome]]) =>
       `<label class="guardar"><input type="checkbox" name="tambem" value="${id}" ${tambem.includes(id as Sentimento) ? 'checked' : ''}>${nome}</label>`,
