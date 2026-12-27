@@ -472,41 +472,88 @@
   }
 }
 
-/* "Feita para durar": a placa aberta em camadas, parada. Cada chapa é a mesma forma, só mais acima */
-.durar-junto {
+/* "Por dentro da placa": folhas de lado, todas da mesma altura. Os desenhos são parados */
+.dentro {
+  min-width: 0;
+}
+.folhas {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.folhas::-webkit-scrollbar {
+  display: none;
+}
+.folhas > section {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
   display: grid;
   grid-template-columns: minmax(116px, 0.75fr) 1fr;
   gap: 18px;
   align-items: center;
+  padding: 2px;
+  /* a sombra de uma folha não pode aparecer na beirada da outra */
+  overflow: clip;
 }
-.durar ul {
+.folhas > [hidden] {
+  display: none;
+}
+.folhas ul {
   display: grid;
   gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.durar li b,
-.durar li span {
+.folhas li b,
+.folhas li span {
   display: block;
 }
-.durar li span,
-#tambem-tem {
+/* três linhas sempre: o texto muda com a versão */
+.folhas li span {
+  min-height: 4.05em;
   color: var(--suave);
   font-size: 15px;
   line-height: 1.35;
 }
-/* duas linhas sempre: a frase muda com a versão */
-.durar li span,
-#tambem-tem {
-  min-height: 2.7em;
+.pontos {
+  display: flex;
+  justify-content: center;
+  margin-top: 2px;
 }
-#tambem-tem {
-  margin: 14px 0 0;
+.pontos button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
 }
+.pontos [hidden] {
+  display: none;
+}
+.pontos button::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--indigo);
+  opacity: 0.45;
+  transform: scale(0.75);
+  transition:
+    transform 0.2s,
+    opacity 0.2s;
+}
+.pontos [aria-current='true']::before {
+  opacity: 1;
+  transform: none;
+}
+
+/* a placa aberta: cada chapa é a mesma forma, só mais acima */
 .camadas {
   position: relative;
-  height: 236px;
+  height: 204px;
   --larg: 92px;
   --alt: 130px;
 }
@@ -530,18 +577,21 @@
     -13px 13px 14px #5a34182e;
 }
 .camadas .verso {
-  --sobe: 72px;
-  background: #a87449;
+  --sobe: 46px;
+  background: #b98a5c url(/verso-cola.webp) 50%/100% 100%;
 }
 .camadas .miolo {
-  --sobe: 26px;
-  background: #d9b183;
+  --sobe: 2px;
+  background: #d9b183 url(/verso-cola.webp) 50%/140% 140%;
 }
 .camadas .frente {
-  --sobe: -20px;
+  --sobe: 0px;
+}
+.camadas.tres .frente {
+  --sobe: -42px;
 }
 .camadas .pelicula {
-  --sobe: -72px;
+  --sobe: -48px;
   background: linear-gradient(120deg, #fff9 10%, #ffffff2e 45%, #fffc 55%, #ffffff40 75%);
   border: 1.5px solid #fff;
   box-shadow:
@@ -555,15 +605,72 @@
   object-fit: cover;
   border-radius: inherit;
 }
+.camadas em {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: var(--indigo);
+  color: var(--creme);
+  font:
+    600 13px/1.4 Figtree,
+    sans-serif;
+}
+.gotas::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 12% 88%, #fff 0 1.5px, #fff6 2px 5px, #4a2d1c66 6px, transparent 7px),
+    radial-gradient(circle at 34% 94%, #fff 0 1px, #fff6 1.5px 3px, #4a2d1c66 4px, transparent 5px),
+    radial-gradient(circle at 10% 62%, #fff 0 1px, #fff6 1.5px 3px, #4a2d1c66 4px, transparent 5px),
+    radial-gradient(circle at 70% 92%, #fff 0 1.5px, #fff6 2px 5px, #4a2d1c66 6px, transparent 7px);
+}
 /* só colar: uma chapa. As outras somem sem mudar a altura */
+.camadas.fina .miolo,
 .camadas.fina .verso,
-.camadas.fina .miolo {
+.camadas.fina em {
   opacity: 0;
 }
+.apoios {
+  position: relative;
+  height: 204px;
+}
+.apoios img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.apoios img + img,
+.apoios.fina img {
+  opacity: 0;
+}
+.apoios.fina img + img {
+  opacity: 1;
+}
+.de-perto {
+  justify-self: center;
+}
+.de-perto canvas {
+  display: block;
+  width: 126px;
+  height: 168px;
+  border-radius: 10px;
+  background: #eadcc0;
+  box-shadow:
+    1px 2px 0 #4a2d1c,
+    2px 3px 0 #4a2d1c,
+    9px 11px 14px #5a341840;
+}
 @media (max-width: 374px) {
-  .durar li span,
-  #tambem-tem {
-    min-height: 4.05em;
+  .folhas > section {
+    gap: 14px;
+  }
+  .folhas li span {
+    min-height: 5.4em;
   }
   .camadas {
     --larg: 74px;
@@ -572,5 +679,9 @@
   .camadas.deitada {
     --larg: 105px;
     --alt: 74px;
+  }
+  .de-perto canvas {
+    width: 108px;
+    height: 144px;
   }
 }

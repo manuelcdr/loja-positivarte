@@ -34,19 +34,6 @@
       <button class="logo" id="voltar-ao-inicio" aria-label="Positivarte, voltar ao início">
         <svg><use href="#estrela" /></svg><svg><use href="#logotipo" /></svg>
       </button>
-      <button class="ic" id="abrir-busca" aria-label="Buscar">
-        <svg viewBox="0 0 24 24" class="ln">
-          <circle cx="11" cy="11" r="6.500" />
-          <path d="m16 16 4.500 4.500" />
-        </svg>
-      </button>
-      <button class="ic" id="ver-favoritas" aria-label="Favoritas" aria-pressed="false">
-        <svg viewBox="0 0 24 24" class="ln">
-          <path
-            d="M12 20C2 13.500 3.500 5 8.500 5c2 0 3 1.200 3.500 2.300C12.500 6.200 13.500 5 15.500 5 20.500 5 22 13.500 12 20Z"
-          /></svg
-        ><span class="n" id="total-favoritas" hidden></span>
-      </button>
       <button class="ic" id="abrir-conta" aria-label="Minha conta">
         <svg viewBox="0 0 24 24" class="ln">
           <circle cx="12" cy="8.500" r="4" />
@@ -88,7 +75,22 @@
                 <path pathLength="100" d="M2 8C25 2 50 3 98 6" /></svg></b></span
         ></span>
       </h1>
-      <div class="sent" id="sentimentos" role="group" aria-label="Filtrar por sentimento"></div>
+      <div class="sent">
+        <button class="ic" id="abrir-busca" aria-label="Buscar">
+          <svg viewBox="0 0 24 24" class="ln">
+            <circle cx="11" cy="11" r="6.500" />
+            <path d="m16 16 4.500 4.500" />
+          </svg>
+        </button>
+        <button class="ic" id="ver-favoritas" hidden aria-label="Favoritas" aria-pressed="false">
+          <svg viewBox="0 0 24 24" class="ln">
+            <path
+              d="M12 20C2 13.500 3.500 5 8.500 5c2 0 3 1.200 3.500 2.300C12.500 6.200 13.500 5 15.500 5 20.500 5 22 13.500 12 20Z"
+            /></svg
+          ><span class="n" id="total-favoritas" hidden></span>
+        </button>
+        <div id="sentimentos" role="group" aria-label="Filtrar por sentimento"></div>
+      </div>
     </section>
 
     <main class="mural" id="mural">
@@ -279,21 +281,74 @@
             ><button class="cta" id="continuar"></button>
           </div>
           <div class="alem">
-            <div class="durar" id="feita-para-durar">
-              <h3>Feita para durar</h3>
-              <div class="durar-junto">
-                <div class="camadas" id="camadas" aria-hidden="true">
-                  <i class="verso"></i><i class="miolo"></i
-                  ><i class="frente"><img id="camada-da-arte" alt="" draggable="false" /></i
-                  ><i class="pelicula"></i>
-                </div>
-                <ul>
-                  <li><b id="diferencial-0"></b><span id="diferencial-0-texto"></span></li>
-                  <li><b id="diferencial-1"></b><span id="diferencial-1-texto"></span></li>
-                  <li><b id="diferencial-2"></b><span id="diferencial-2-texto"></span></li>
-                </ul>
+            <div class="dentro" id="por-dentro">
+              <h3>Por dentro da placa</h3>
+              <div
+                class="folhas"
+                id="folhas-de-dentro"
+                tabindex="0"
+                role="region"
+                aria-label="Por dentro da placa, passe para o lado"
+              >
+                <section id="dentro-presenca" aria-label="Presença">
+                  <div class="camadas tres" aria-hidden="true">
+                    <i class="verso"></i><i class="miolo"></i
+                    ><i class="frente"><img alt="" draggable="false" /></i><em>9 mm</em>
+                  </div>
+                  <ul>
+                    <li><b id="dentro-presenca-0"></b><span id="dentro-presenca-0-texto"></span></li>
+                    <li><b id="dentro-presenca-1"></b><span id="dentro-presenca-1-texto"></span></li>
+                  </ul>
+                </section>
+                <section id="dentro-protecao" aria-label="Proteção">
+                  <div class="camadas" aria-hidden="true">
+                    <i class="verso gotas"></i><i class="frente"><img alt="" draggable="false" /></i
+                    ><i class="pelicula"></i>
+                  </div>
+                  <ul>
+                    <li><b id="dentro-protecao-0"></b><span id="dentro-protecao-0-texto"></span></li>
+                    <li><b id="dentro-protecao-1"></b><span id="dentro-protecao-1-texto"></span></li>
+                  </ul>
+                </section>
+                <section id="dentro-apoios" aria-label="Apoios">
+                  <div class="apoios" id="foto-dos-apoios" aria-hidden="true">
+                    <img
+                      src="apoios.webp"
+                      alt=""
+                      loading="lazy"
+                      width="384"
+                      height="544"
+                      draggable="false"
+                    /><img
+                      src="apoio-fita.webp"
+                      alt=""
+                      loading="lazy"
+                      width="384"
+                      height="544"
+                      draggable="false"
+                    />
+                  </div>
+                  <ul>
+                    <li><b id="dentro-apoios-0"></b><span id="dentro-apoios-0-texto"></span></li>
+                    <li><b id="dentro-apoios-1"></b><span id="dentro-apoios-1-texto"></span></li>
+                  </ul>
+                </section>
+                <section id="dentro-efeito3d" aria-label="Efeito 3D">
+                  <div class="de-perto" aria-hidden="true">
+                    <canvas id="detalhe-em-relevo" width="300" height="400"></canvas>
+                  </div>
+                  <ul>
+                    <li><b id="dentro-efeito3d-0"></b><span id="dentro-efeito3d-0-texto"></span></li>
+                    <li><b id="dentro-efeito3d-1"></b><span id="dentro-efeito3d-1-texto"></span></li>
+                  </ul>
+                </section>
               </div>
-              <p id="tambem-tem"></p>
+              <div class="pontos" id="pontos-de-dentro">
+                <button id="ponto-presenca" aria-label="Presença" aria-current="true"></button
+                ><button id="ponto-protecao" aria-label="Proteção" aria-current="false"></button
+                ><button id="ponto-apoios" aria-label="Apoios" aria-current="false"></button
+                ><button id="ponto-efeito3d" aria-label="Efeito 3D" aria-current="false"></button>
+              </div>
             </div>
             <div id="kit-da-placa" hidden>
               <h3>Ela faz parte de um kit</h3>

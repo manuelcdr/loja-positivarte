@@ -126,15 +126,63 @@ test('a lua amarela só vem espelhada dourada, e a do sonho só prata gravada', 
   }
 });
 
-test('um diferencial do mural abre uma placa e leva até a explicação', async ({ page }) => {
+test('um diferencial do mural abre uma placa e leva até a folha que o explica', async ({ page }) => {
   await abreLoja(page);
-  await page.locator('[data-ir="camadas"]').click();
-  const explica = page.locator('#feita-para-durar');
-  await expect(explica).toBeInViewport({ ratio: 1, timeout: 8000 });
-  await expect(explica).toContainText('três chapas de MDF');
-  // trocar de versão muda o texto, nunca a altura
-  const altura = (await explica.boundingBox())!.height;
+  await page.locator('[data-ir="vinil"]').click();
+  await expect(page.locator('#por-dentro')).toBeInViewport({ ratio: 1, timeout: 8000 });
+  await expect(page.locator('#dentro-protecao')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#ponto-protecao')).toHaveAttribute('aria-current', 'true');
+});
+
+test('por dentro da placa: os pontos passam as folhas, e trocar de versão não muda a altura', async ({
+  page,
+}) => {
+  await abreLoja(page);
+  await abrePlaca(page, 'sonho');
+  const dentro = page.locator('#por-dentro');
+  await expect(page.locator('#dentro-presenca')).toContainText('9 mm de espessura');
+  await page.locator('#ponto-apoios').click();
+  await expect(page.locator('#dentro-apoios')).toBeInViewport({ ratio: 0.9 });
+  await expect(page.locator('#ponto-apoios')).toHaveAttribute('aria-current', 'true');
+  const altura = (await dentro.boundingBox())!.height;
   await page.locator('#versao-cola').click();
-  await expect(explica).toContainText('Uma chapa só');
-  expect((await explica.boundingBox())!.height).toBe(altura);
+  await expect(page.locator('#dentro-apoios')).toContainText('fita 3M');
+  expect((await dentro.boundingBox())!.height).toBe(altura);
+  // outra placa começa da primeira folha
+  await page.locator('#mais-placas [data-abre]').first().click();
+  await expect(page.locator('#ponto-presenca')).toHaveAttribute('aria-current', 'true');
+});
+
+test('a folha do efeito 3D só aparece na placa que tem relevo', async ({ page }) => {
+  await abreLoja(page);
+  await abrePlaca(page, 'sonho');
+  await expect(page.locator('#ponto-efeito3d')).toBeVisible();
+  await page.locator('#voltar').click();
+  await expect(page.locator('#tela')).toBeHidden();
+  await abrePlaca(page, 'caminhar');
+  await expect(page.locator('#ponto-efeito3d')).toBeHidden();
+});
+
+test('a busca fica junto dos temas, e as favoritas só aparecem para quem tem alguma', async ({ page }) => {
+  await abreLoja(page);
+  await expect(page.locator('.sent #ver-favoritas')).toBeHidden();
+  await page.locator('.sent #abrir-busca').click();
+  await page.locator('#busca').fill('sonho');
+  await expect(page.locator('#grade [data-abre="sonho"]')).toBeVisible();
+  await page.locator('#fechar-busca').click();
+  await abrePlaca(page, 'coragem');
+  await page.locator('#favoritar').click();
+  await page.locator('#voltar').click();
+  await expect(page.locator('#tela')).toBeHidden();
+  await page.locator('#ver-favoritas').click();
+  await expect(page.locator('#grade [data-abre]')).toHaveCount(1);
+  // tirou a última: o botão espera a pessoa sair da lista
+  await page.locator('#grade [data-abre="coragem"]').click();
+  await page.locator('#favoritar').click();
+  await page.locator('#voltar').click();
+  await expect(page.locator('#tela')).toBeHidden();
+  await expect(page.locator('#total-favoritas')).toBeHidden();
+  await page.locator('#ver-favoritas').click();
+  await expect(page.locator('#ver-favoritas')).toBeHidden();
+  expect(await page.locator('#grade [data-abre]').count()).toBeGreaterThan(20);
 });

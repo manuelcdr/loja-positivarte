@@ -9,6 +9,7 @@ import { existeKit, kitDe } from '../dados/kits';
 import { cena, cenarioAtual } from '../estado/cena';
 import { atual, enderecoDa, kitAberto, loja } from '../estado/loja';
 import { cartaoDaPlaca } from './cartoes';
+import { voltaAPrimeiraFolha } from './diferenciais';
 import { vaiParaEtapa } from './etapas';
 import { atualizaPainel } from './personalizar';
 import type { TelaPintada } from '../cena/tinta';
@@ -109,6 +110,7 @@ export function abrePeca(
   mostraMaisPlacas(id);
   montaPlaca();
   atualizaPainel();
+  voltaAPrimeiraFolha();
   vaiParaEtapa(atual().etapa, 'ja');
   if (location.hash != '#' + enderecoDa(atual())) {
     if (daGaleria) {

@@ -3,6 +3,7 @@ import { corDaParede } from '../cena/tinta';
 import { vistaDeFrente } from '../cena/vistas';
 import { ARTES } from '../dados/artes';
 import { KITS } from '../dados/kits';
+import type { Folha } from '../dados/diferenciais';
 import { FAIXAS } from '../dados/precos';
 import { RELEVOS } from '../dados/relevos';
 import { SENTIMENTOS } from '../dados/sentimentos';
@@ -37,7 +38,13 @@ const ESCOLHA_DO_DETALHE: Record<string, Partial<PecaAberta> | undefined> = {
   caixa: { etapa: 2, caixa: true },
   relevo: { efeito3d: true },
 };
-const EXPLICADOS_NO_PAINEL = ['vinil', 'resina', 'camadas'];
+/** E a folha de "Por dentro da placa" que explica o que ela tocou. */
+const FOLHA_DO_DETALHE: Record<string, Folha | undefined> = {
+  camadas: 'presenca',
+  vinil: 'protecao',
+  resina: 'protecao',
+  mesa: 'apoios',
+};
 
 export function mostraGaleria() {
   const artes = artesVisiveis(loja.filtro, loja.favoritas).sort((a, b) => lugar(a.id) - lugar(b.id));
@@ -91,6 +98,8 @@ function atualizaContadores() {
   const placas = resumoDaSacola(loja.sacola).placas;
   $('total-na-sacola').hidden = !placas;
   $('total-na-sacola').textContent = String(placas);
+  // só existe para quem tem favoritas; com a lista delas aberta, fica, para dar como sair
+  $('ver-favoritas').hidden = !loja.favoritas.length && !loja.filtro.soFavoritas;
   $('total-favoritas').hidden = !loja.favoritas.length;
   $('total-favoritas').textContent = String(loja.favoritas.length);
   $('abrir-sacola').setAttribute('aria-label', `Sacola, ${placas} ${placas == 1 ? 'placa' : 'placas'}`);
@@ -130,7 +139,8 @@ export function ligaGaleria() {
       const l = d.ir == 'relevo' && comRelevo.length ? comRelevo : emPe;
       const x = l[(Math.random() * Math.min(l.length, 12)) | 0];
       abrePeca(x.id, botao, { escolha: ESCOLHA_DO_DETALHE[d.ir] });
-      if (EXPLICADOS_NO_PAINEL.includes(d.ir)) levaAosDiferenciais();
+      const folha = FOLHA_DO_DETALHE[d.ir];
+      if (folha) levaAosDiferenciais(folha);
       return;
     }
 

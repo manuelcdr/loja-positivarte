@@ -38,7 +38,7 @@ export const DETALHES = alternaDetalhes(
     detalheComBotao('cxa', 'caixa', ESTRELA + 'Já vai pronta para presente'),
     diferencial('vinil', 'A arte vai protegida'),
     diferencial('resina', 'Resinada contra a umidade'),
-    diferencial('camadas', 'Três camadas, bem firme'),
+    diferencial('camadas', 'Três camadas e muita presença'),
     diferencial('relevo', 'Tem arte que salta da placa'),
   ],
   [

@@ -98,7 +98,7 @@ header {
   gap: 4px;
   align-items: center;
   visibility: hidden;
-  clip-path: inset(0 0 0 100%);
+  clip-path: inset(0 100% 0 0);
   transition:
     clip-path 0.35s cubic-bezier(0.3, 1, 0.4, 1),
     visibility 0s 0.35s;
@@ -199,13 +199,16 @@ header {
   background: var(--indigo);
   color: var(--creme);
 }
-
-/* com quatro botões, o nome da marca cede um pouco de espaço no celular estreito */
-@media (max-width: 400px) {
-  .logo {
-    gap: 6px;
-  }
-  .logo svg + svg {
-    width: clamp(64px, calc(100vw - 254px), 122px);
-  }
+/* a busca e as favoritas abrem a mesma fila; os temas são redesenhados sozinhos ao lado */
+#sentimentos {
+  display: contents;
+}
+.sent .ic {
+  position: relative;
+  width: 44px;
+  padding: 0;
+  --c: #f6e6c8;
+}
+.sent .ic[hidden] {
+  display: none;
 }
