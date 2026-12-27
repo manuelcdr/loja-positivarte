@@ -27,6 +27,10 @@ um ou mais, o primeiro dá a cor da parede), o nome
 do detalhe (Sol, Lua...) e o material do relevo. Pergunte só o que não der para deduzir. Confira o português da
 frase e avise se parecer errada, sem corrigir por conta própria.
 
+**Arte pequena** (a do ChatGPT vem com uns 1050 de largura): amplie antes a arte e a arte sem o detalhe com
+`python3 ferramentas/pecas/amplia.py arte.png arte-grande.png` e cadastre com as ampliadas. Compare as letras e os
+detalhes finos com o original e mostre à pessoa: a IA pode inventar.
+
 ## Peça nova
 
 1. Monte a prévia, sem gravar nada no site:

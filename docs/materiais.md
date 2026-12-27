@@ -40,7 +40,7 @@ Todos custam o mesmo. Acetato não se mistura com os outros na mesma peça.
   | `-s` | a sombra do sol |
   | `-e` | só em quem pode ser transparente: a sombra cheia, para os acabamentos que tampam a luz |
   | `-a` | o escurinho de contato |
-  | `-alta.jpg`, `-alta-b.jpg` | para imprimir, com e sem o detalhe, e para ver de perto na tela. Arte de 1800 x 2550 fica nítida no zoom; a de 640 embaça |
+  | `-alta.jpg`, `-alta-b.jpg` | para imprimir, com e sem o detalhe, e para ver de perto na tela. Arte menor que 1800 x 2550 passa antes por `ferramentas/pecas/amplia.py` |
 
 - O corte (`contorno`, em `relevos.json`) é um caminho por peça solta, com os furos dela.
 - Toda receita existe em dois desenhos, e os dois precisam combinar: o que gira (`src/cena/relevo.ts` e
