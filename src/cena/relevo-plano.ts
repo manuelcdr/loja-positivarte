@@ -10,6 +10,8 @@ const METAIS = {
   prata: ['#59646b', '#566268', '#ffffffd9'],
   dourado: ['#6b3d0a', '#6e4a12', '#fffbe9d9'],
 };
+/** O mesmo no transparente, que não tem miolo para pintar: só os traços. */
+const VIDRO = ['#5d7a7ecc', '#4f6b6fd9', '#ffffffe6'];
 
 const novaFolha = (largura: number, altura: number) => {
   const folha = document.createElement('canvas');
@@ -88,9 +90,9 @@ export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, ac
     pincel.lineJoin = 'round';
     pincel.stroke(corte);
   };
+  if (!espelhado)
+    for (let i = 3; i > 0; i--) noLugar(0.6 * i * ponto, 0.6 * i * ponto, () => risca(VIDRO[0], 0.5));
   if (acabamento == 'adesivado') {
-    // a borda transparente deixa passar a cor da placa: fica um cinza de vidro com um fio de luz
-    for (let i = 3; i > 0; i--) noLugar(0.6 * i * ponto, 0.6 * i * ponto, () => risca('#7f9c9f80', 0.5));
     const [adesivo, tinta] = novaFolha(largura, altura);
     tinta.translate(lugar[0], lugar[1]);
     tinta.scale(lugar[2] / unidades, lugar[2] / unidades);
@@ -100,7 +102,7 @@ export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, ac
     tinta.globalCompositeOperation = 'source-in';
     tinta.drawImage(arte, 0, 0, largura, altura);
     pincel.drawImage(adesivo, 0, 0);
-    noLugar(-0.3 * ponto, -0.3 * ponto, () => risca('#ffffffa6', 0.25));
+    noLugar(-0.4 * ponto, -0.4 * ponto, () => risca(VIDRO[2], 0.22));
     return folha;
   }
   if (espelhado) {
@@ -119,9 +121,9 @@ export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, ac
     noLugar(0, 0, () => {
       pincel.fillStyle = '#ffffff1f';
       pincel.fill(corte, 'evenodd');
-      risca('#7f9c9fb3', 0.8);
+      risca(VIDRO[1], 0.6);
     });
-    noLugar(-0.4 * ponto, -0.4 * ponto, () => risca('#ffffffe6', 0.4));
+    noLugar(-0.4 * ponto, -0.4 * ponto, () => risca(VIDRO[2], 0.22));
   }
   if (relevo.gravado) {
     pincelRecorte.fillStyle = relevo.tintaDaGravacao ?? '#fff';

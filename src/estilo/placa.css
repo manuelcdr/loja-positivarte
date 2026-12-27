@@ -148,33 +148,32 @@
 .obj > :is(.borda, .reflexo) {
   overflow: visible;
   fill: none;
-  stroke: #ffffffb3;
-  stroke-width: 1.5;
+  stroke: url(#borda-vidro);
+  stroke-linejoin: round;
+  stroke-width: calc(var(--u) * 0.5);
 }
-.obj > .borda:not(.clara) {
-  stroke: #7f9c9fb3;
+.obj > .borda.fundo {
+  stroke: #44595c;
 }
-/* o transparente só precisa de metade das folhas */
-:is([data-acrilico='transparente'], [data-acrilico='adesivado']) .obj > .meia {
-  visibility: hidden;
+.obj > .quina {
+  fill: none;
+  stroke: #4f6b6f99;
+  stroke-linejoin: round;
+  stroke-width: calc(var(--u) * 0.5);
 }
 .obj > .reflexo {
   fill: url(#reflexo-acrilico);
   stroke: #ffffffe6;
+  stroke-width: calc(var(--u) * 0.16);
 }
-/* espelhado: as folhas se encostam e viram uma lateral maciça, escura embaixo e com um fio de luz em cima */
+/* as folhas da borda se encostam e viram uma lateral maciça, escura embaixo e com um fio de luz em cima */
 .quina,
 [data-acrilico='transparente'] .espelho,
 [data-acrilico='adesivado'] .obj > :is(.espelho, .gravada, .gravada + .es) {
   visibility: hidden;
 }
-:is([data-acrilico='prata'], [data-acrilico='dourado']) .obj:not(.plana) > .quina {
+.tela:not([data-acrilico='mdf']) .obj:not(.plana) > .quina {
   visibility: visible;
-}
-:is([data-acrilico='prata'], [data-acrilico='dourado']) .obj > :is(.borda, .quina, .reflexo) {
-  fill: none;
-  stroke-linejoin: round;
-  stroke-width: calc(var(--u) * 0.5);
 }
 [data-acrilico='prata'] .obj > .borda {
   stroke: url(#borda-prata);
@@ -195,8 +194,8 @@
   stroke: #6e4a1299;
 }
 :is([data-acrilico='prata'], [data-acrilico='dourado']) .obj > .reflexo {
+  fill: none;
   stroke: #fffbe9d9;
-  stroke-width: calc(var(--u) * 0.16);
 }
 [data-acrilico='prata'] .obj > .mi.r.ac {
   background: #aab5bacc;

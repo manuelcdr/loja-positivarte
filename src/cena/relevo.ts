@@ -126,11 +126,12 @@ const REFLEXO =
     .join('') +
   '</linearGradient>';
 
-/** A lateral do acrílico espelhado: a luz entra pela borda e sai em faixas claras e escuras. */
+/** A lateral do acrílico: a luz entra pela borda e sai em faixas claras e escuras. O transparente é em tons de vidro. */
 const BORDAS = (
   [
     ['prata', ['#59646b', '#c9d2d6', '#f7fafb', '#8d999f', '#454f55', '#d7dfe2', '#7a868c']],
     ['dourado', ['#6b3d0a', '#d79f33', '#f7e29a', '#b17a20', '#562f07', '#e6bd58', '#94601a']],
+    ['vidro', ['#5d7a7e', '#c3d8da', '#ffffff', '#93afb2', '#4c686c', '#dbe9ea', '#7d999d']],
   ] as const
 )
   .map(
@@ -198,12 +199,7 @@ function chapaDeAcrilico(arte: Arte, relevo: Relevo, milimetro: number, lugar: s
   // o espelho fica no fundo da chapa, com 3 mm transparentes por cima: é isso que dá a profundidade na borda
   let html = `<canvas class="rl bd espelho so-acrilico" width="${largura}" height="${Math.round((largura * alto) / unidades)}" style="${lugar};--z:${6.1 * milimetro}"></canvas>`;
   // juntas o bastante para não abrir fresta até uns 60 graus
-  for (let i = 0; i <= 8; i++)
-    html += chapa(
-      'borda' + ['', ' meia', ' clara', ' meia'][i % 4] + (i ? '' : ' fundo'),
-      6 + i * 0.35,
-      i ? '' : BORDAS,
-    );
+  for (let i = 0; i <= 8; i++) html += chapa(i ? 'borda' : 'borda fundo', 6 + i * 0.35, i ? '' : BORDAS);
   if (relevo.gravado)
     html +=
       `<canvas class="rl rf gravada" style="${lugar};--z:${9 * milimetro}"></canvas>` +
