@@ -1,6 +1,6 @@
 ---
 name: cadastrar-peca
-description: Cadastra uma placa nova na Loja Positivarte a partir da arte (e do relevo), publica o pacote baixado do painel de Peças, ou pausa, arquiva, edita e remove peças do catálogo. Use sempre que a pessoa mandar uma imagem de arte para virar produto, um arquivo pecas-para-publicar.zip, ou pedir para tirar uma peça da loja.
+description: Cadastra uma placa nova na Loja Positivarte a partir da arte (e do relevo), publica o pacote baixado do painel de Peças, amplia uma arte pequena ou sem definição, ou pausa, arquiva, edita e remove peças do catálogo. Use sempre que a pessoa mandar uma imagem de arte para virar produto, um arquivo pecas-para-publicar.zip, pedir para ampliar ou deixar uma arte mais nítida, ou pedir para tirar uma peça da loja.
 ---
 
 # Cadastrar peça
@@ -27,9 +27,7 @@ um ou mais, o primeiro dá a cor da parede), o nome
 do detalhe (Sol, Lua...) e o material do relevo. Pergunte só o que não der para deduzir. Confira o português da
 frase e avise se parecer errada, sem corrigir por conta própria.
 
-**Arte pequena** (a do ChatGPT vem com uns 1050 de largura): amplie antes a arte e a arte sem o detalhe com
-`python3 ferramentas/pecas/amplia.py arte.png arte-grande.png` e cadastre com as ampliadas. Compare as letras e os
-detalhes finos com o original e mostre à pessoa: a IA pode inventar.
+**Arte pequena** (a do ChatGPT vem com uns 1050 de largura): amplie antes, veja "Ampliar".
 
 ## Peça nova
 
@@ -72,6 +70,22 @@ CHROME=/opt/pw-browsers/chromium node ferramentas/pecas/cadastra.mjs --pacote ca
 ```
 
 Mostre a lista de peças e mudanças antes de gravar. Depois, os passos 4 e 5.
+
+## Ampliar
+
+Um comando faz tudo, inclusive instalar o que falta. São até 6 minutos por imagem: rode em segundo plano.
+
+```bash
+npm run amplia -- --peca coragem                                    # peça da loja, com a imagem que já temos
+npm run amplia -- --peca coragem --arte arte.png --fundo fundo.png  # a partir dos originais: fica melhor
+npm run amplia -- arte.png fundo.png                                # antes de cadastrar: gera arte-ampliada.png
+```
+
+- Com `--peca`, as imagens já vão para `public/artes` e a loja passa a usá-las no zoom e na impressão.
+- Abra a imagem de conferir que o comando indica (antes em cima, depois embaixo) e mostre à pessoa. Olhe letras, rostos
+  e traços finos: a IA pode inventar.
+- São várias peças? Faça **uma**, mostre na loja e só siga com o "pode".
+- O relevo não precisa ser ampliado.
 
 ## Pausar, arquivar, editar e remover
 

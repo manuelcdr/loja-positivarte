@@ -12,6 +12,7 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 - `npm run dev` abre a loja enquanto se edita
 - `npm test` testa preço, desconto, sacola, busca e catálogo (rápido)
 - `npm run test:tela` testa no navegador: compra, giro, voltar e o menu parado
+- `npm run amplia -- --peca <id>` amplia a arte de uma peça com IA, para o zoom e a impressão
 - `npm run build` confere os tipos e gera `dist/`, com CSS e JS dentro do `index.html`
 
 ## Onde fica cada coisa

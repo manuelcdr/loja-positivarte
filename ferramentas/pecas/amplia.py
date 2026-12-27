@@ -1,10 +1,8 @@
-"""Amplia uma arte pequena até o tamanho de impressão (1800 x 2550), com IA, sem embaçar. Antes do cadastro.
+"""Amplia uma imagem com IA, sem embaçar. Quem chama é o amplia.mjs, que instala o que falta: npm run amplia
 
-Uso: python3 ferramentas/pecas/amplia.py arte.png arte-grande.png
-(precisa de numpy, opencv-python-headless e ncnn; leva uns minutos, só com o processador)
-
-Rode na arte e no fundo. O relevo não precisa: o cadastro só pede o mesmo formato. A IA inventa um pouco de detalhe:
-compare as letras e os rostos com o original antes de usar.
+Uso: python3 amplia.py entrada saida
+Saída .png: a imagem inteira, com ao menos 1800 x 2550, para cadastrar. Saída .jpg: pronta para public/artes, no A5 a
+300 pontos por polegada. Ao lado do modelo fica uma imagem para conferir, com o antes em cima e o depois embaixo.
 """
 import io
 import json
@@ -28,6 +26,7 @@ VEZES = 4
 # em pontos: vai em pedaços que se sobrepõem, para não aparecer emenda. Pedaço maior estoura a memória
 LADO, BORDA = 128, 12
 IDEAL = (1800, 2550)
+PRONTA = (1748, 2480)  # MAIOR_ALTA, em src/pecas/processa.ts, no formato da imagem da loja
 
 
 def busca_modelo():
@@ -87,19 +86,52 @@ def devolve_cor(grande, original):
     return np.clip(grande + falta + 0.5, 0, 255).astype(np.uint8)
 
 
-if __name__ == '__main__':
-    imagem = cv2.imread(sys.argv[1])
-    if imagem is None:
-        sys.exit('Não consegui abrir ' + sys.argv[1])
+def corta_no_a5(imagem):
+    """O mesmo corte de src/pecas/processa.ts: o centro, no formato da imagem da loja."""
     h, w = imagem.shape[:2]
-    menor, maior = IDEAL
-    falta = max((menor if w < h else maior) / w, (maior if w < h else menor) / h)
-    if falta <= 1:
-        sys.exit('Já está no tamanho ideal.')
-    busca_modelo()
-    grande = amplia(imagem)
-    # reduzir de 4x para o tamanho certo também limpa o que a IA exagerou
-    escala = min(1, falta / VEZES)
-    grande = cv2.resize(grande, None, fx=escala, fy=escala, interpolation=cv2.INTER_AREA)
-    cv2.imwrite(sys.argv[2], devolve_cor(grande, imagem))
-    print(f'{w} x {h} virou {grande.shape[1]} x {grande.shape[0]}')
+    largura, altura = PRONTA if w < h else PRONTA[::-1]
+    escala = max(largura / w, altura / h)
+    tamanho = max(largura, round(w * escala)), max(altura, round(h * escala))
+    imagem = cv2.resize(imagem, tamanho, interpolation=cv2.INTER_AREA if escala < 1 else cv2.INTER_CUBIC)
+    x, y = (tamanho[0] - largura) // 2, (tamanho[1] - altura) // 2
+    return imagem[y : y + altura, x : x + largura]
+
+
+def folha_de_conferir(antes, depois, lado=420):
+    """Os quatro pedaços com mais detalhe, que é onde a IA pode inventar."""
+    antes = cv2.resize(antes, depois.shape[1::-1], interpolation=cv2.INTER_CUBIC)
+    traco = np.abs(cv2.Laplacian(cv2.cvtColor(depois, cv2.COLOR_BGR2GRAY), cv2.CV_32F))
+    h, w = traco.shape
+    cantos = [(x, y) for y in range(0, h - lado + 1, lado) for x in range(0, w - lado + 1, lado)]
+    cantos.sort(key=lambda c: -traco[c[1] : c[1] + lado, c[0] : c[0] + lado].mean())
+    corta = lambda im, x, y: im[y : y + lado, x : x + lado]
+    return np.hstack([np.vstack([corta(im, x, y) for im in (antes, depois)]) for x, y in cantos[:4]])
+
+
+if __name__ == '__main__':
+    entrada, saida = sys.argv[1:3]
+    original = cv2.imread(entrada)
+    if original is None:
+        sys.exit('Não consegui abrir ' + entrada)
+    h, w = original.shape[:2]
+    em_pe = w < h
+    pronta = saida.endswith('.jpg')
+    if w >= PRONTA[not em_pe] and h >= PRONTA[em_pe]:
+        print(f'{entrada} já tem {w} x {h}: não precisa ampliar.')
+        grande = original
+    else:
+        busca_modelo()
+        print(f'Ampliando {Path(entrada).name} ({w} x {h})...', flush=True)
+        grande = amplia(original)
+        # reduzir de 4x para o tamanho certo também limpa o que a IA exagerou
+        falta = max(IDEAL[not em_pe] / w, IDEAL[em_pe] / h)
+        escala = min(1, falta / VEZES)
+        grande = cv2.resize(grande, None, fx=escala, fy=escala, interpolation=cv2.INTER_AREA)
+        grande = devolve_cor(grande, original)
+        confere = ONDE / f'conferir-{Path(saida).stem}.png'
+        cv2.imwrite(str(confere), folha_de_conferir(original, grande))
+        print(f'  virou {grande.shape[1]} x {grande.shape[0]}. Para conferir: {confere}')
+    if pronta:
+        cv2.imwrite(saida, corta_no_a5(grande), [cv2.IMWRITE_JPEG_QUALITY, 86])
+    else:
+        cv2.imwrite(saida, grande)

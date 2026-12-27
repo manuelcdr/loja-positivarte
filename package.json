@@ -9,6 +9,7 @@
     "preview": "vite preview --port 4173",
     "test": "vitest run --dir testes/regras",
     "test:tela": "npm run build && playwright test",
+    "amplia": "node ferramentas/pecas/amplia.mjs",
     "formata": "prettier --write src testes"
   },
   "prettier": {
