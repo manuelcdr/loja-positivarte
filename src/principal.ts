@@ -13,8 +13,7 @@ import { cena } from './estado/cena';
 import { atual, loja } from './estado/loja';
 import { trocaVerbos } from './telas/abertura';
 import { abrePeca, ligaEnderecos, segueEndereco, voltaParaGaleria } from './telas/abrir';
-import { cabecalho, fechaBusca, ligaBusca } from './telas/busca';
-import { ligaDiferenciais } from './telas/diferenciais';
+import { fechaBusca, ligaBusca, temas } from './telas/busca';
 import { ligaEtapas } from './telas/etapas';
 import { ligaFolha, mostraFolha } from './telas/folha';
 import { ligaGaleria, mostraGaleria } from './telas/galeria';
@@ -28,7 +27,7 @@ import type { Filtro, PecaAberta } from './tipos';
 function ligaJanela() {
   addEventListener('keydown', (e) => {
     if (e.key == 'Escape') {
-      if (cabecalho.classList.contains('buscando') && !loja.peca && $('sacola').hidden) return fechaBusca();
+      if (temas.classList.contains('buscando') && !loja.peca && $('sacola').hidden) return fechaBusca();
       if (!$('sacola').hidden) fechaSacola();
       else if (cena.cheia) telaCheia(false);
       else if (loja.peca) voltaParaGaleria();
@@ -66,7 +65,6 @@ ligaVoltaDaAba();
 ligaZoom();
 ligaTelaCheia();
 ligaEtapas();
-ligaDiferenciais();
 ligaEnderecos();
 ligaFolha();
 ligaDedo();
@@ -97,7 +95,7 @@ function comeca(antes?: Retomada) {
   if (leMemoria('virou', 0)) tela.classList.add('virou');
   if (antes?.filtro) loja.filtro = { ...loja.filtro, ...antes.filtro, soReais: false };
   campoDaBusca.value = loja.filtro.busca;
-  cabecalho.classList.toggle('buscando', !!loja.filtro.busca);
+  temas.classList.toggle('buscando', !!loja.filtro.busca);
   mostraGaleria();
   const peca = antes?.peca;
   if (peca && existeArte(peca.id) && (!peca.kit || existeKit(peca.kit)))

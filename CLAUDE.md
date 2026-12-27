@@ -18,7 +18,7 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 
 - `src/dados/` artes, kits, preços, sentimentos. **Para mudar preço ou texto, é só aqui**
 - `src/regras/` preço, desconto, sacola, busca e o sorteio do mural (ordem e quem aparece em 3D). Funções puras, sem tela, sempre com teste
-- `src/dados/diferenciais.ts` os textos de "Por dentro da placa", o carrossel na tela da placa. Os cartões do mural ficam em
+- `src/dados/diferenciais.ts` os textos de "Feita para durar", na tela da placa. Os cartões do mural ficam em
   `src/telas/enfeites.ts` e nunca saem dois diferenciais seguidos
 - `src/estado/loja.ts` o que o cliente escolheu. A sacola e as favoritas só mudam por `trocaSacola` e
   `trocaFavoritas`, que guardam no aparelho e avisam as telas

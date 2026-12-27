@@ -89,10 +89,15 @@ header {
     clip-path: inset(-10px -6px);
   }
 }
+.temas {
+  position: relative;
+  min-width: 0;
+}
 .busca {
   position: absolute;
-  inset: 0;
-  padding: 8px max(12px, 4vw);
+  /* vai de ponta a ponta, para nenhum tema aparecer na beirada */
+  inset: 0 calc(-1 * max(16px, 4vw));
+  padding: 0 max(16px, 4vw);
   background: var(--creme);
   display: flex;
   gap: 4px;
@@ -110,14 +115,15 @@ header {
 }
 .busca label {
   flex: 1;
+  max-width: 520px;
   display: flex;
   align-items: center;
   gap: 8px;
   background: #fff;
   border: 1.5px solid var(--indigo);
   border-radius: 24px;
-  padding: 0 14px;
-  height: 46px;
+  padding: 0 14px 0 8.5px;
+  height: 44px;
 }
 .busca input {
   border: 0;
@@ -131,7 +137,8 @@ header {
   display: none;
 }
 .busca label svg {
-  width: 20px;
+  /* no mesmo lugar e tamanho da lupa que foi tocada */
+  width: 24px;
   flex: none;
 }
 .sorte {
