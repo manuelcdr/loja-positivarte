@@ -1,7 +1,7 @@
 import { ARTES, OUTRAS_PALAVRAS, arteDe } from '../dados/artes';
 import { KITS } from '../dados/kits';
-import { aVenda } from './catalogo';
-import type { Filtro } from '../tipos';
+import { aVenda, temasDa } from './catalogo';
+import type { Filtro, Sentimento } from '../tipos';
 
 const semAcento = (t: string) =>
   t
@@ -15,7 +15,7 @@ export const artesVisiveis = (filtro: Filtro, favoritas: string[]) =>
       aVenda(arte) &&
       (!filtro.soReais || arte.real) &&
       (!filtro.soFavoritas || favoritas.includes(arte.id)) &&
-      (filtro.categoria == 'todas' || arte.sentimento == filtro.categoria) &&
+      (filtro.categoria == 'todas' || temasDa(arte).includes(filtro.categoria as Sentimento)) &&
       semAcento(arte.frase + ' ' + (OUTRAS_PALAVRAS[arte.id] || '')).includes(semAcento(filtro.busca.trim())),
   );
 

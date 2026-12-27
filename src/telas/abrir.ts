@@ -8,7 +8,7 @@ import { ARTES, arteDe, existeArte } from '../dados/artes';
 import { existeKit, kitDe } from '../dados/kits';
 import { cena, cenarioAtual } from '../estado/cena';
 import { atual, enderecoDa, kitAberto, loja } from '../estado/loja';
-import { aVenda } from '../regras/catalogo';
+import { aVenda, temasDa } from '../regras/catalogo';
 import { cartaoDaPlaca } from './cartoes';
 import { vaiParaEtapa } from './etapas';
 import { atualizaPainel } from './personalizar';
@@ -122,13 +122,14 @@ export function abrePeca(
   if (daGaleria) $('voltar').focus({ preventScroll: true });
 }
 
-/** Outras placas do mesmo sentimento, no fim do painel. */
+/** Outras placas dos mesmos temas, no fim do painel. */
 function mostraMaisPlacas(id: string) {
+  const temas = temasDa(kitAberto() ?? arteDe(id));
   $('mais-placas').innerHTML = ARTES.filter(
     (a) =>
       aVenda(a) &&
       a.id != id &&
-      a.sentimento == (kitAberto() ?? arteDe(id)).sentimento &&
+      temasDa(a).some((t) => temas.includes(t)) &&
       !kitAberto()?.artes.includes(a.id) &&
       (!loja.filtro.soReais || a.real),
   )

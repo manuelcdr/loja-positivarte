@@ -5,7 +5,10 @@ export type Categoria = Sentimento | 'todas' | 'kits';
 export interface Arte {
   id: string;
   frase: string;
+  /** o principal: dá a cor da parede */
   sentimento: Sentimento;
+  /** os outros temas em que ela também aparece */
+  tambem?: Sentimento[];
   /** true = arte da Positivarte; false = arte de teste */
   real: boolean;
   deitada: boolean;
@@ -23,6 +26,7 @@ export type Situacao = 'no-ar' | 'pausada' | 'arquivada';
 export interface MudancaNaPeca {
   frase?: string;
   sentimento?: Sentimento;
+  tambem?: Sentimento[];
   real?: boolean;
   situacao?: Situacao;
   acabamentos?: Acabamento[];
@@ -127,8 +131,8 @@ export type Caixa = [number, number, number, number];
 /** Detalhe recortado que flutua à frente da placa. Medidas em % da placa. */
 export interface Relevo {
   nome: string;
-  /** sem material = recorte em MDF */
-  material?: 'acrilico';
+  /** sem material = recorte em MDF de 3 mm. fina = impresso numa chapa de menos de 1 mm, com os mesmos calços */
+  material?: 'acrilico' | 'fina';
   /** como o detalhe pode vir nesta peça, com o acrílico e às vezes o MDF. O primeiro é o de fábrica; com um só, não há o que escolher */
   acabamentos?: Acabamento[];
   /** acrílico gravado: o recorte é a gravação a laser, e não a forma da chapa */

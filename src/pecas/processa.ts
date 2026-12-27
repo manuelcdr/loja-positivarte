@@ -26,6 +26,8 @@ export interface Entrada {
   nomeDoDetalhe?: string;
   /** sem nada = relevo em MDF */
   acabamentos?: Acabamento[];
+  /** impresso na chapa de menos de 1 mm, em vez de MDF */
+  chapaFina?: boolean;
 }
 
 export interface PecaPronta {
@@ -220,7 +222,7 @@ async function fazRelevo(
     relevo.material = 'acrilico';
     relevo.acabamentos = entrada.acabamentos;
     if (riscos) relevo.gravado = true;
-  }
+  } else if (entrada.chapaFina) relevo.material = 'fina';
   pronta.relevo = relevo;
 }
 

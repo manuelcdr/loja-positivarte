@@ -30,6 +30,7 @@ export async function pacoteParaPublicar() {
       ...mudancas[arte.id],
       nomeDoDetalhe: relevo?.nome,
       acabamentos: mudancas[arte.id]?.acabamentos ?? relevo?.acabamentos,
+      chapaFina: relevo?.material == 'fina',
       originais,
     });
     delete mudancas[arte.id];

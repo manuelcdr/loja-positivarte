@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { A4, PLACA } from '../../src/dados/moldes';
 import { pontosDoCaminho } from '../../src/producao/tracos';
 import { corteDoRelevo, lugarDoRelevo, SOBRA_DO_RELEVO } from '../../src/producao/relevo-mdf';
-import { aVenda, idDaFrase, montaCatalogo, mudaAcabamentos } from '../../src/regras/catalogo';
+import { aVenda, idDaFrase, montaCatalogo, mudaAcabamentos, temasDa } from '../../src/regras/catalogo';
+import { arquivosDoItem } from '../../src/regras/producao';
 import {
   calcosDoRecorte,
   contornoDoRecorte,
@@ -11,7 +12,7 @@ import {
   preencheFundo,
   type Mapa,
 } from '../../src/regras/recorte';
-import type { Arte, Relevo } from '../../src/tipos';
+import type { Arte, Escolha, Relevo } from '../../src/tipos';
 
 const arte: Arte = { id: 'mar', frase: 'Mar', sentimento: 'calma', real: true, deitada: false };
 
@@ -36,6 +37,10 @@ describe('catálogo com mudanças', () => {
     );
     expect(relevos.a.acabamentos).toEqual(['dourado']);
     expect(relevos.b.acabamentos).toBeUndefined();
+  });
+  it('o tema principal vem primeiro e não se repete', () => {
+    expect(temasDa(arte)).toEqual(['calma']);
+    expect(temasDa({ sentimento: 'calma', tambem: ['fe', 'calma'] })).toEqual(['calma', 'fe']);
   });
   it('faz um id curto, sem acento e sem repetir', () => {
     expect(idDaFrase('É tempo de florescer!', [])).toBe('tempo-florescer');
@@ -127,5 +132,23 @@ describe('relevo em MDF na folha', () => {
     expect(y1 + SOBRA_DO_RELEVO).toBeLessThan(A4.altura);
     // junto, o detalhe não pode encostar na placa, que sobe para o alto da folha
     if (junto) expect(y0 - SOBRA_DO_RELEVO).toBeGreaterThan(19 + PLACA.altura + 3);
+  });
+  it('na chapa fina, vai sempre numa folha só dele, mesmo quando caberia', () => {
+    const fina = { ...relevo(40, 20), material: 'fina' } as Relevo;
+    expect(lugarDoRelevo(fina)).toMatchObject({ junto: false, girado: false });
+    const escolha: Escolha = {
+      id: 'vida-vem-ondas',
+      versao: 'par',
+      comFrase: false,
+      frase: '',
+      letra: 'mao',
+      caixa: false,
+      efeito3d: true,
+    };
+    const arquivos = arquivosDoItem(escolha)[0].arquivos;
+    const de = (id: string) => arquivos.find((a) => a.id == id)?.detalhe;
+    expect(de('relevoImpresso')).toContain('chapa fina');
+    expect(de('relevoCorte')).toContain('Chapa fina');
+    expect(de('frente')).not.toContain('relevo');
   });
 });

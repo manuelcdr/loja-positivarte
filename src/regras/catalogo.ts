@@ -1,4 +1,4 @@
-import type { Arte, Catalogo, Relevo } from '../tipos';
+import type { Arte, Catalogo, Relevo, Sentimento } from '../tipos';
 
 /** O catálogo de base, mais as peças novas, com as edições por cima. Peça repetida vale a de base. */
 export function montaCatalogo(base: readonly Arte[], { pecas, mudancas }: Catalogo): Arte[] {
@@ -15,6 +15,12 @@ export function mudaAcabamentos(relevos: Record<string, Relevo>, { mudancas }: C
     if (acabamentos?.length && relevos[id]?.acabamentos) relevos[id] = { ...relevos[id], acabamentos };
   return relevos;
 }
+
+/** Todos os temas da peça, com o principal primeiro. */
+export const temasDa = (arte: Pick<Arte, 'sentimento' | 'tambem'>): Sentimento[] => [
+  arte.sentimento,
+  ...(arte.tambem ?? []).filter((t) => t != arte.sentimento),
+];
 
 export const aVenda = (arte: Arte) => !arte.situacao || arte.situacao == 'no-ar';
 

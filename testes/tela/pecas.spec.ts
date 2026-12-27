@@ -78,7 +78,7 @@ test('cadastra uma peça com relevo, vê na loja, pausa, arquiva e exclui', asyn
   await expect(excluir).toHaveText('Toque de novo para excluir');
   await excluir.click();
   await expect(page.locator('#folha-titulo')).toHaveText('Peças');
-  await expect(page.locator('[data-situacao="todas"]')).toHaveText('Todas 62');
+  await expect(page.locator('[data-situacao="todas"]')).toHaveText('Todas 63');
   await page.goto('/');
   await expect(cartaoDe(page, 'Dia novo')).toHaveCount(0);
   expect(erros).toEqual([]);
@@ -110,6 +110,27 @@ test('da conta se chega à área de peças, sem precisar de pedido', async ({ pa
   await expect(page.locator('#folha-titulo')).toHaveText('Peças');
   await page.locator('#folha-voltar').click();
   await expect(page.locator('#folha-titulo')).toHaveText('Minha conta');
+});
+
+test('a peça em dois temas e de chapa fina guarda as duas escolhas', async ({ page }) => {
+  await page.goto('/#pecas-nova');
+  const { arte, relevo } = await desenhos(page);
+  await page.locator('[name="arte"]').setInputFiles(arte);
+  await page.locator('[name="frase"]').fill('Dia novo');
+  await page.locator('[name="relevo"]').setInputFiles(relevo);
+  await page.getByText('Chapa fina').click();
+  await page.locator('[name="tambem"][value="fe"]').check();
+  await page.getByRole('button', { name: 'Montar prévia' }).click();
+  await page.getByRole('button', { name: 'Salvar no ar' }).click();
+  await expect(page.locator('.edicao-peca')).toContainText('Calma e Fé');
+  await expect(page.locator('[name="tambem"][value="fe"]')).toBeChecked();
+  const guardado = await page.evaluate(() => JSON.parse(localStorage.getItem('pos-catalogo')!));
+  expect(guardado.pecas[0].relevo.material).toBe('fina');
+  await page.goto('/');
+  for (const tema of ['calma', 'fe', 'amor']) {
+    await page.locator(`#sentimentos [data-s="${tema}"]`).click();
+    await expect(cartaoDe(page, 'Dia novo')).toHaveCount(tema == 'amor' ? 0 : 1);
+  }
 });
 
 test('o pacote para publicar leva os originais', async ({ page }) => {

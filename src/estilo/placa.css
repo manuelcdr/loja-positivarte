@@ -244,6 +244,9 @@
   --k: 1;
   background: #452919;
 }
+.obj > .mi.r.chapa-fina {
+  background: #d8d1c3;
+}
 .obj.plana > .mi.r {
   visibility: hidden;
 }

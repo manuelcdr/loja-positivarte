@@ -61,7 +61,7 @@ Pisca em celular de verdade nem sempre aparece em teste. Mudou a cena? Peça par
 
 Use a skill `cadastrar-peca` (ou o painel, em `#pecas`): ela gera as imagens, o relevo e a entrada no catálogo.
 Peças cadastradas assim ficam em `src/dados/catalogo.json`, junto com pausas, arquivamentos e edições
-(`mudancas`). As antigas continuam em `src/dados/artes.ts`. `npm test` avisa se faltar arquivo ou se o id se
+(`mudancas`). Uma peça tem um tema principal (`sentimento`, dá a cor da parede) e pode ter outros (`tambem`). As antigas continuam em `src/dados/artes.ts`. `npm test` avisa se faltar arquivo ou se o id se
 repetir. Peça pausada ou arquivada sai da loja, mas os pedidos antigos continuam achando: nunca apague uma peça
 que já foi vendida.
 
@@ -85,7 +85,8 @@ Ainda têm nomes curtos. As que mais aparecem:
 
 - A placa são 3 chapas de MDF de 3 mm: frente (com a imagem adesivada), miolo e verso (gravado). Feita por demanda
 - Impressão em A4, com linhas guias iguais às do arquivo de corte: a folha é adesivada no MDF, alinhada na laser
-  por elas e só então cortada. Relevo em MDF vai na mesma folha e no mesmo corte da frente
+  por elas e só então cortada. Relevo em MDF vai na mesma folha e no mesmo corte da frente.
+  Detalhe pequeno ou delicado é impresso direto numa chapa de menos de 1 mm (`material: 'fina'`), com os mesmos calços
 - Corte em DXF, para o RDWorks. **Preto = cortar, vermelho = gravar, verde = linhas guias**
 - `src/regras/producao.ts` diz quais arquivos cada placa pede. `src/dados/moldes.ts` tem as medidas, **ainda
   provisórias**, e a lista das placas que já têm os arquivos conferidos

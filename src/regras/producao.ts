@@ -33,12 +33,13 @@ export function placasDoItem(item: Escolha) {
 
 /**
  * O que a oficina precisa para fazer cada placa. O relevo em MDF é impresso e cortado junto com a frente;
- * o de acrílico é outra chapa, então vira um arquivo só dele.
+ * o de acrílico e o da chapa fina são outro material, então têm arquivos só deles.
  */
 export function arquivosDoItem(item: Escolha) {
   return placasDoItem(item).map(({ id, frase, acabamento }) => {
     const relevo = item.efeito3d ? RELEVOS[id] : undefined;
     const deAcrilico = !!acabamento && acabamento != 'mdf';
+    const fina = relevo?.material == 'fina';
     const arquivos: ArquivoDeProducao[] = [
       {
         id: 'impressao',
@@ -56,17 +57,19 @@ export function arquivosDoItem(item: Escolha) {
         detalhe: `MDF 3 mm${relevo && !deAcrilico ? ', com o relevo junto' : ''}, com as mesmas linhas guias`,
       },
     ];
-    // o detalhe grande demais para dividir a folha com a placa ganha a folha e o corte dele
+    // o detalhe de outro material, ou grande demais para dividir a folha com a placa, ganha a folha e o corte dele
     if (relevo && !deAcrilico && relevo.contorno && !lugarDoRelevo(relevo).junto) {
       arquivos.splice(1, 0, {
         id: 'relevoImpresso',
         nome: 'Impressão do relevo',
-        detalhe: 'O detalhe numa folha A4 só dele, com linhas guias',
+        detalhe: fina
+          ? 'Direto na chapa fina, com linhas guias'
+          : 'O detalhe numa folha A4 só dele, com linhas guias',
       });
       arquivos.push({
         id: 'relevoCorte',
         nome: 'Corte do relevo',
-        detalhe: 'MDF 3 mm, com as mesmas linhas guias',
+        detalhe: (fina ? 'Chapa fina' : 'MDF 3 mm') + ', com as mesmas linhas guias',
       });
       arquivos[0].detalhe = 'Imagem da frente, com linhas guias';
       arquivos[2].detalhe = 'MDF 3 mm, com as mesmas linhas guias';

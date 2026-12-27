@@ -3,6 +3,7 @@ import { desenhaGiro } from './giro';
 import { pose } from './movimento';
 import { pintaParedeLisa } from './parede-lisa';
 import { desenhaSombraDoRelevo, folhasProntas, htmlDoRelevo, pintaRelevo } from './relevo';
+import { alturaDoRelevo } from './relevo-plano';
 import { olhaKitDeLado } from './visao';
 import { preparaGiroSeguinte } from './zoom';
 import { arteDe, imagemDa, arquivoDaArte } from '../dados/artes';
@@ -69,7 +70,8 @@ export function montaKit3D() {
     if (folhas) {
       pintaRelevo(arte.id, folhas, corpo);
       const sombra = um<HTMLCanvasElement>('.cs', corpo);
-      desenhaSombraDoRelevo(sombra, folhas, relevo, 0.0646, 0.052, 1, 1, 1.48);
+      const alto = alturaDoRelevo(relevo);
+      desenhaSombraDoRelevo(sombra, folhas, relevo, 0.861 * alto, 0.693 * alto, 1, 1, 1.48);
     }
   });
   if (!cena.quadro) olhaKitDeLado(cenarioAtual());

@@ -2,7 +2,7 @@ import { GRAU } from '../apoio/vetores';
 import { RELEVOS } from '../dados/relevos';
 import { refleteNoEspelho } from './espelho';
 import type { Folhas } from './relevo';
-import type { Acabamento, Caixa } from '../tipos';
+import type { Acabamento, Caixa, Relevo } from '../tipos';
 
 /** Tons da chapa de frente: a lateral que aparece embaixo, o contorno e o fio de luz. */
 const METAIS = {
@@ -17,6 +17,9 @@ const novaFolha = (largura: number, altura: number) => {
   return [folha, folha.getContext('2d')!] as const;
 };
 
+/** Do fundo da placa ao meio do detalhe, em decímetros: é o que afasta a sombra. Os calços têm 6 mm. */
+export const alturaDoRelevo = (relevo?: Relevo) => (relevo?.material == 'fina' ? 0.0625 : 0.075);
+
 /** A placa vista de frente com o relevo já levantado, numa pintura só. Para onde ela não gira: o mural e o kit. */
 export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, acabamento?: Acabamento) {
   const relevo = RELEVOS[id];
@@ -28,12 +31,13 @@ export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, ac
   const espelhado = acabamento == 'prata' || acabamento == 'dourado';
   const sombra = emPixels(relevo.sombra);
   const lugar = emPixels(relevo.lugar);
+  const alto = alturaDoRelevo(relevo);
   pincel.drawImage(base, 0, 0, largura, altura);
   pincel.drawImage(contato, ...sombra);
   pincel.drawImage(
     (espelhado && sombraDoEspelho) || sombraComum,
-    sombra[0] + 0.066 * decimetro,
-    sombra[1] + 0.053 * decimetro,
+    sombra[0] + 0.88 * alto * decimetro,
+    sombra[1] + 0.707 * alto * decimetro,
     sombra[2],
     sombra[3],
   );
@@ -43,9 +47,11 @@ export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, ac
   pincelRecorte.globalCompositeOperation = 'source-in';
   const ponto = largura / 400;
   if (relevo.material != 'acrilico' || acabamento == 'mdf') {
-    pincelRecorte.fillStyle = '#3d2416';
+    const fina = relevo.material == 'fina';
+    pincelRecorte.fillStyle = fina ? '#a59d8f' : '#3d2416';
     pincelRecorte.fillRect(0, 0, largura, altura);
-    pincel.drawImage(recorte, 0.8 * ponto, ponto);
+    // a chapa fina quase não tem lateral: fica só um fio embaixo
+    pincel.drawImage(recorte, (fina ? -0.3 : 0.8) * ponto, (fina ? -0.4 : 1) * ponto);
     pincelRecorte.globalCompositeOperation = 'source-atop';
     pincelRecorte.drawImage(arte, 0, 0, largura, altura);
     pincel.drawImage(recorte, -0.6 * ponto, -0.8 * ponto);

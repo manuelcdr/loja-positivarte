@@ -11,7 +11,7 @@ import { esqueceRelevo } from '../cena/relevo';
 import { descartaTudo, doSite, excluiPeca, mudaPeca, temMudancas } from '../estado/catalogo';
 import { todosOsPedidos } from '../estado/pedidos';
 import { pacoteParaPublicar } from '../pecas/publica';
-import { aVenda } from '../regras/catalogo';
+import { aVenda, temasDa } from '../regras/catalogo';
 import { mostraAviso } from './aviso';
 import { ligaMenuDoPainel, menuDoPainel } from './menu-do-painel';
 import type { Acabamento, Arte, Sentimento, Situacao } from '../tipos';
@@ -39,7 +39,9 @@ const miniatura = (a: Arte) =>
 function sobre(a: Arte) {
   const relevo = RELEVOS[a.id];
   return [
-    SENTIMENTOS[a.sentimento][0],
+    temasDa(a)
+      .map((t) => SENTIMENTOS[t][0])
+      .join(' e '),
     relevo ? 'relevo' : '',
     a.deitada ? 'deitada' : '',
     a.real ? '' : 'arte de teste',
@@ -189,7 +191,7 @@ export function mostraEdicao(corpo: HTMLElement, id: string) {
     (aVenda(arte) ? '<button class="leve" id="ver-na-loja">Ver na loja</button>' : '') +
     '</div><form id="form-peca" novalidate>' +
     `<label class="campo"><span>Frase da arte</span><input name="frase" value="${escapa(arte.frase)}" maxlength="80"><small class="erro" hidden>Escreva a frase da peça.</small></label>` +
-    `<label class="campo"><span>Sentimento</span><select name="sentimento">${opcoesDeSentimento(arte.sentimento)}</select></label>` +
+    camposDeTema(arte) +
     `<label class="guardar"><input type="checkbox" name="real" ${arte.real ? 'checked' : ''}>É arte final da Positivarte</label>` +
     (jeitos
       ? `<fieldset><legend>Como o relevo pode vir</legend>${opcoes
@@ -247,7 +249,7 @@ export function mostraEdicao(corpo: HTMLElement, id: string) {
     try {
       mudaPeca(id, {
         frase,
-        sentimento: dados.get('sentimento') as Sentimento,
+        ...temasEscolhidos(dados),
         real: dados.has('real'),
         ...(jeitos ? { acabamentos: ordena(acabamentos, jeitos) } : {}),
       });
@@ -265,8 +267,23 @@ const ordena = (novos: Acabamento[], antes: Acabamento[]) =>
     (a) => acabamentoDe(a).id,
   );
 
-export const opcoesDeSentimento = (escolhido?: string) =>
-  Object.entries(SENTIMENTOS)
-    .filter(([id]) => id != 'todas' && id != 'kits')
-    .map(([id, [nome]]) => `<option value="${id}" ${id == escolhido ? 'selected' : ''}>${nome}</option>`)
-    .join('');
+const TEMAS = Object.entries(SENTIMENTOS).filter(([id]) => id != 'todas' && id != 'kits');
+
+/** O tema principal, que dá a cor da parede, e os outros em que a peça também aparece. */
+export const camposDeTema = ({ sentimento, tambem = [] }: Pick<Arte, 'sentimento' | 'tambem'>) =>
+  '<label class="campo"><span>Tema principal</span><select name="sentimento">' +
+  TEMAS.map(
+    ([id, [nome]]) => `<option value="${id}" ${id == sentimento ? 'selected' : ''}>${nome}</option>`,
+  ).join('') +
+  '</select><small class="nota">Dá a cor da parede.</small></label>' +
+  '<fieldset class="temas"><legend>Também aparece em</legend>' +
+  TEMAS.map(
+    ([id, [nome]]) =>
+      `<label class="guardar"><input type="checkbox" name="tambem" value="${id}" ${tambem.includes(id as Sentimento) ? 'checked' : ''}>${nome}</label>`,
+  ).join('') +
+  '</fieldset>';
+
+export function temasEscolhidos(dados: FormData) {
+  const sentimento = dados.get('sentimento') as Sentimento;
+  return { sentimento, tambem: (dados.getAll('tambem') as Sentimento[]).filter((t) => t != sentimento) };
+}

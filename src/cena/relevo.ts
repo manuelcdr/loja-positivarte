@@ -3,7 +3,7 @@ import { GRAU, unitario } from '../apoio/vetores';
 import { SOL } from './camera';
 import { carregaSala, refleteNoEspelho } from './espelho';
 import { alvo, aplicaPose, pose } from './movimento';
-import { pintaRelevoPlano } from './relevo-plano';
+import { alturaDoRelevo, pintaRelevoPlano } from './relevo-plano';
 import { acabamentoNaPeca, aceitaMdf } from '../dados/acabamentos';
 import { arquivoDaArte } from '../dados/artes';
 import { RELEVOS } from '../dados/relevos';
@@ -143,6 +143,9 @@ const BORDAS = (
 /** Em pixels. Sobra para o zoom no celular sem pesar no giro. */
 const LARGURA_DO_ESPELHO = 820;
 
+/** Em mm. Provisória: a oficina ainda vai dizer a medida certa, sempre abaixo de 1. */
+const CHAPA_FINA = 0.5;
+
 /** As camadas do detalhe: calços de acrílico, miolo, borda e frente. Alturas (--z) em mm a partir da base. */
 export function htmlDoRelevo(arte: Arte, relevo: Relevo, milimetro: number) {
   const posicao = (b: Caixa) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%`;
@@ -156,23 +159,26 @@ export function htmlDoRelevo(arte: Arte, relevo: Relevo, milimetro: number) {
   // quem pode ser dos dois leva as duas pilhas: trocar de acabamento só mostra uma e esconde a outra
   const acrilico = relevo.material == 'acrilico';
   const mdf = aceitaMdf(relevo);
+  const fina = relevo.material == 'fina';
+  const grossura = fina ? CHAPA_FINA : 3;
   const fatias = (classe: string) =>
     relevo.fatias
       .map(
         ([fx, fy, fh]) =>
-          `<i class="mi r ${classe}" style="--g:${2.95 * milimetro};--z:${7.45 * milimetro};left:${fx}%;top:${fy}%;height:${fh}%"></i>`,
+          `<i class="mi r ${classe}" style="--g:${(grossura - 0.05) * milimetro};--z:${(5.95 + grossura / 2) * milimetro};left:${fx}%;top:${fy}%;height:${fh}%"></i>`,
       )
       .join('');
   if (acrilico)
     html += fatias('ac so-acrilico') + chapaDeAcrilico(arte, relevo, milimetro, posicao(relevo.lugar));
   if (!mdf) return html;
-  html += fatias('so-mdf');
-  for (let i = 0; i <= 6; i++)
-    html += `<canvas class="rl bd fo so-mdf" style="${posicao(relevo.lugar)};--z:${(6 + i * 0.48) * milimetro}"></canvas>`;
+  html += fatias(fina ? 'chapa-fina' : 'so-mdf');
+  const folhas = fina ? 1 : 6;
+  for (let i = 0; i <= folhas; i++)
+    html += `<canvas class="rl bd fo so-mdf" style="${posicao(relevo.lugar)};--z:${(6 + (i * 0.96 * grossura) / 6) * milimetro}"></canvas>`;
   return (
     html +
-    `<canvas class="rl rf so-mdf" style="${posicao(relevo.lugar)};--z:${9 * milimetro}"></canvas>` +
-    `<canvas class="rl rf es so-mdf" style="${posicao(relevo.lugar)};--z:${9.03 * milimetro};opacity:0"></canvas>`
+    `<canvas class="rl rf so-mdf" style="${posicao(relevo.lugar)};--z:${(6 + grossura) * milimetro}"></canvas>` +
+    `<canvas class="rl rf es so-mdf" style="${posicao(relevo.lugar)};--z:${(6.03 + grossura) * milimetro};opacity:0"></canvas>`
   );
 }
 
@@ -226,9 +232,10 @@ export function pintaRelevo(id: string, folhas: Folhas, corpo = $('placa')) {
     largura,
     Math.round((largura * 460) / Math.max(largura, recorte.naturalHeight)),
   );
+  const bordas = relevo.material == 'fina' ? ['#e4ddd0', '#c9c1b2'] : ['#4a2c1b', '#24140b'];
   corpo
     .querySelectorAll<HTMLCanvasElement>('.fo')
-    .forEach((x, i) => pintaDe(x, larguraPequena, i % 3 == 1 ? '#24140b' : '#4a2c1b'));
+    .forEach((x, i) => pintaDe(x, larguraPequena, bordas[+(i % 3 == 1)]));
   const [frente, escura] = corpo.querySelectorAll<HTMLCanvasElement>('.rf');
   if (!frente) return;
   const pincel = pintaDe(frente, largura, relevo.tintaDaGravacao ?? '#fff');
@@ -287,7 +294,7 @@ export function sombreiaRelevo(
   const y = y1 * cl - luz[2] * sl;
   const z = y1 * sl + luz[2] * cl;
   const q = Math.max(0.16, y);
-  const t = (0.075 * subiu) / q;
+  const t = (alturaDoRelevo(RELEVOS[atual().id]) * subiu) / q;
   const estilo = placa.style;
   let dx = a * t;
   let dy = -z * t;

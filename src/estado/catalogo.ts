@@ -54,7 +54,7 @@ function soltaPublicadas() {
       const la =
         campo == 'acabamentos'
           ? RELEVOS_DO_SITE[id]?.acabamentos
-          : (noSite[campo as keyof Arte] ?? (campo == 'situacao' ? 'no-ar' : undefined));
+          : (noSite[campo as keyof Arte] ?? { situacao: 'no-ar', tambem: [] }[campo]);
       return JSON.stringify(valor) == JSON.stringify(la);
     });
     if (igual) {

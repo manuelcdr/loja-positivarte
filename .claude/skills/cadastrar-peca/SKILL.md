@@ -17,7 +17,8 @@ Aqui o seu papel é pedir o que falta, conferir o resultado com o olho e só pub
 | Arte sem o detalhe | Opcional. Sem ela o programa preenche o buraco, o que pode marcar em aquarela |
 | Gravação | Só no acrílico gravado: PNG transparente, mesmo tamanho, só os traços |
 
-E também: a frase (com acentos), o sentimento (`calma`, `fe`, `coragem`, `alegria`, `natureza`, `amor`), o nome
+E também: a frase (com acentos), os temas (`calma`, `fe`, `coragem`, `alegria`, `natureza`, `amor`:
+um ou mais, o primeiro dá a cor da parede), o nome
 do detalhe (Sol, Lua...) e o material do relevo. Pergunte só o que não der para deduzir. Confira o português da
 frase e avise se parecer errada, sem corrigir por conta própria.
 
@@ -30,6 +31,9 @@ frase e avise se parecer errada, sem corrigir por conta própria.
      --arte caminho/arte.png --relevo caminho/relevo.png --frase "Frase" --sentimento calma \
      --detalhe Sol --conferir pasta-temporaria
    ```
+
+   Mais de um tema: `--sentimento calma,fe`. Relevo pequeno ou delicado, como flor e planta: `--chapa-fina`
+   (impresso numa chapa de menos de 1 mm, com os mesmos calços). Na dúvida entre ela e o MDF, pergunte.
 
    Outras opções: `--acrilico prata,dourado` (junte `mdf` para oferecer também em MDF), `--fundo`, `--gravacao`,
    `--teste` (arte que não é final), `--pausada`.
@@ -55,7 +59,7 @@ Mostre a lista de peças e mudanças antes de gravar. Depois, os passos 4 e 5.
 ## Pausar, arquivar, editar e remover
 
 - Pausar, arquivar ou editar: em `src/dados/catalogo.json`, dentro de `mudancas`, por id. Exemplo:
-  `"mudancas": { "sonho": { "situacao": "pausada" } }`. Campos: `frase`, `sentimento`, `real`, `situacao`
+  `"mudancas": { "sonho": { "situacao": "pausada" } }`. Campos: `frase`, `sentimento`, `tambem`, `real`, `situacao`
   (`no-ar`, `pausada`, `arquivada`), `acabamentos`.
 - Remover de vez: `node ferramentas/pecas/cadastra.mjs --remover <id>`. Só para as cadastradas por aqui ou pelo
   painel. É uma ação sem volta: confirme antes. Para as antigas, prefira arquivar.

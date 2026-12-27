@@ -25,6 +25,7 @@ const { values: opcoes } = parseArgs({
     sentimento: { type: 'string' },
     detalhe: { type: 'string' },
     acrilico: { type: 'string' },
+    'chapa-fina': { type: 'boolean' },
     teste: { type: 'boolean' },
     pausada: { type: 'boolean' },
     pacote: { type: 'string' },
@@ -84,8 +85,10 @@ function pedido() {
       })),
     };
   }
+  const [sentimento, ...tambem] = (opcoes.sentimento ?? '').split(',').map((s) => s.trim());
   if (!opcoes.arte || !opcoes.frase || !opcoes.sentimento)
     para('Para uma peça nova: --arte, --frase e --sentimento (' + SENTIMENTOS.join(', ') + ').');
+  if (opcoes.acrilico && opcoes['chapa-fina']) para('O relevo é de acrílico ou de chapa fina, não dos dois.');
   const arquivos = {};
   for (const nome of ORIGINAIS)
     if (opcoes[nome]) {
@@ -97,7 +100,9 @@ function pedido() {
     pecas: [
       {
         frase: opcoes.frase.trim(),
-        sentimento: opcoes.sentimento,
+        sentimento,
+        tambem,
+        chapaFina: opcoes['chapa-fina'],
         real: !opcoes.teste,
         situacao: opcoes.pausada ? 'pausada' : undefined,
         nomeDoDetalhe: opcoes.detalhe,
@@ -135,6 +140,7 @@ async function noNavegador({ peca, usados }) {
     ...blobs,
     nomeDoDetalhe: peca.nomeDoDetalhe,
     acabamentos: peca.acabamentos,
+    chapaFina: peca.chapaFina,
   });
   const emTexto = (blob) =>
     new Promise((certo) => {
@@ -179,7 +185,8 @@ async function noNavegador({ peca, usados }) {
 
 async function cadastra({ pecas, mudancas }) {
   for (const peca of pecas) {
-    if (!SENTIMENTOS.includes(peca.sentimento)) para('Sentimento desconhecido: ' + peca.sentimento);
+    for (const s of [peca.sentimento, ...(peca.tambem ?? [])])
+      if (!SENTIMENTOS.includes(s)) para('Sentimento desconhecido: ' + s);
     if (peca.id && !ID.test(peca.id)) para('Id estranho no pacote: ' + peca.id);
     if (!peca.arquivos.arte) para('Falta a arte de “' + peca.frase + '”.');
     for (const a of peca.acabamentos ?? [])
@@ -237,6 +244,7 @@ async function cadastra({ pecas, mudancas }) {
       id: pronta.id,
       frase: peca.frase,
       sentimento: peca.sentimento,
+      ...(peca.tambem?.length ? { tambem: peca.tambem } : {}),
       real: !!peca.real,
       deitada: pronta.deitada,
       cadastrada: true,

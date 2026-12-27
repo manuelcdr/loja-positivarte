@@ -8,8 +8,8 @@ import { processaPeca, type Entrada, type PecaPronta } from '../pecas/processa';
 import { folhaDoOriginal, ORIGINAIS } from '../pecas/publica';
 import { idDaFrase } from '../regras/catalogo';
 import { mostraAviso } from './aviso';
-import { opcoesDeSentimento } from './pecas';
-import type { Acabamento, Arte, Relevo, Sentimento } from '../tipos';
+import { camposDeTema, temasEscolhidos } from './pecas';
+import type { Acabamento, Arte, Relevo } from '../tipos';
 
 const campoDeArquivo = (nome: string, titulo: string, dica: string) =>
   `<label class="campo arquivo"><span>${titulo}</span><input type="file" name="${nome}" accept="image/png,image/jpeg,image/webp"><small class="nota">${dica}</small></label>`;
@@ -35,7 +35,7 @@ export function mostraNovaPeca(corpo: HTMLElement) {
     '<form id="form-nova" class="nova" novalidate>' +
     campoDeArquivo('arte', 'Arte da placa', 'A arte inteira, no formato A5. O ideal é 1800 x 2550.') +
     '<label class="campo"><span>Frase da arte</span><input name="frase" maxlength="80" autocomplete="off"></label>' +
-    `<label class="campo"><span>Sentimento</span><select name="sentimento">${opcoesDeSentimento('calma')}</select></label>` +
+    camposDeTema({ sentimento: 'calma' }) +
     '<label class="guardar"><input type="checkbox" name="real" checked>É arte final da Positivarte</label>' +
     campoDeArquivo(
       'relevo',
@@ -46,6 +46,7 @@ export function mostraNovaPeca(corpo: HTMLElement) {
     '<label class="campo"><span>Nome do detalhe</span><input name="nomeDoDetalhe" maxlength="20" placeholder="Sol, Lua, Coração"></label>' +
     '<fieldset><legend>Material do relevo</legend>' +
     '<label class="opcao"><input type="radio" name="material" value="mdf" checked><span>MDF<small>Cortado junto com a frente</small></span></label>' +
+    '<label class="opcao"><input type="radio" name="material" value="fina"><span>Chapa fina<small>Menos de 1 mm, para detalhe pequeno ou delicado</small></span></label>' +
     '<label class="opcao"><input type="radio" name="material" value="acrilico"><span>Acrílico<small>Chapa separada, com o corte em contorno</small></span></label></fieldset>' +
     '<div id="do-acrilico" hidden><fieldset><legend>Acabamentos</legend>' +
     ACABAMENTOS.map(
@@ -114,6 +115,7 @@ export function mostraNovaPeca(corpo: HTMLElement) {
       gravacao: acabamentos && arquivo('gravacao'),
       nomeDoDetalhe: String(dados.get('nomeDoDetalhe') ?? ''),
       acabamentos,
+      chapaFina: dados.get('material') == 'fina',
     };
     const botao = $<HTMLButtonElement>('montar');
     avisa('');
@@ -165,7 +167,7 @@ export function mostraNovaPeca(corpo: HTMLElement) {
           ARTES.map((a) => a.id),
         ),
         frase,
-        sentimento: dados.get('sentimento') as Sentimento,
+        ...temasEscolhidos(dados),
         real: dados.has('real'),
         deitada: pronta.deitada,
         cadastrada: true,

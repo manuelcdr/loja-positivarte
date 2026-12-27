@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { artesVisiveis, kitsVisiveis } from '../../src/regras/busca';
+import { temasDa } from '../../src/regras/catalogo';
 import type { Filtro } from '../../src/tipos';
 
 const filtro = (mudancas: Partial<Filtro> = {}): Filtro => ({
@@ -27,9 +28,15 @@ describe('busca', () => {
 
 describe('filtros', () => {
   it('mostra só a categoria escolhida', () => {
-    expect(artesVisiveis(filtro({ categoria: 'calma' }), []).every((a) => a.sentimento == 'calma')).toBe(
-      true,
-    );
+    const daCalma = artesVisiveis(filtro({ categoria: 'calma' }), []);
+    expect(daCalma.length).toBeGreaterThan(0);
+    expect(daCalma.every((a) => temasDa(a).includes('calma'))).toBe(true);
+  });
+  it('a peça de mais de um tema aparece em cada um deles, e só neles', () => {
+    expect(ids(filtro({ categoria: 'calma' }))).toContain('vida-vem-ondas');
+    expect(ids(filtro({ categoria: 'fe' }))).toContain('vida-vem-ondas');
+    expect(ids(filtro({ categoria: 'amor' }))).not.toContain('vida-vem-ondas');
+    expect(ids(filtro()).filter((id) => id == 'vida-vem-ondas')).toHaveLength(1);
   });
   it('em Kits não aparece placa solta', () => {
     expect(ids(filtro({ categoria: 'kits' }))).toEqual([]);

@@ -1,4 +1,4 @@
-// O relevo em MDF é impresso e cortado a partir do mesmo desenho: aqui se decide onde ele vai na folha.
+// O relevo impresso, em MDF ou na chapa fina, é cortado a partir do mesmo desenho: aqui se decide onde ele vai na folha.
 import { A4, PLACA } from '../dados/moldes';
 import { pontosDoCaminho } from './tracos';
 import { LUGAR_NA_A4 } from './moldes';
@@ -20,7 +20,7 @@ export interface LugarDoRelevo {
   x: number;
   y: number;
   girado: boolean;
-  /** false = não coube embaixo da placa: vai numa folha só dele */
+  /** false = não coube embaixo da placa ou é de outro material: vai numa folha só dele */
   junto: boolean;
 }
 
@@ -29,8 +29,9 @@ export function lugarDoRelevo(relevo: Relevo): LugarDoRelevo {
   const altura = (relevo.lugar[3] / 100) * PLACA.altura;
   const s = 2 * SOBRA_DO_RELEVO;
   const cabe = (l: number, a: number) => l + s <= PLACA.largura && a + s <= FAIXA.pe - FAIXA.topo;
-  const girado = !cabe(largura, altura) && cabe(altura, largura);
-  const junto = girado || cabe(largura, altura);
+  const mesmaChapa = relevo.material != 'fina';
+  const girado = mesmaChapa && !cabe(largura, altura) && cabe(altura, largura);
+  const junto = girado || (mesmaChapa && cabe(largura, altura));
   const [l, a] = girado ? [altura, largura] : [largura, altura];
   return {
     largura,
