@@ -177,9 +177,14 @@ export function mostraNovaPeca(corpo: HTMLElement) {
       );
       try {
         await guardaPeca(arte, pronta.relevo, { ...pronta.imagens, ...originais });
-      } catch (x) {
+      } catch {
+        // o erro do navegador vem em inglês: diz o que dá para fazer
         botoes.forEach((b) => (b.disabled = false));
-        return avisa((x as Error).message || 'Não deu para guardar neste aparelho.');
+        return mostraAviso(
+          'Este aparelho não deixou guardar. Libere espaço ou saia da aba anônima.',
+          'Ok',
+          () => {},
+        );
       }
       desfazPrevia();
       vaiPara('pecas-editar-' + arte.id, true);
