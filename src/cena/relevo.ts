@@ -216,13 +216,20 @@ const PEROLADO = new Image();
 
 PEROLADO.src = 'cena/perola.webp';
 
-/** Pinta as folhas do relevo uma vez só: borda, frente (a arte com o perolado) e escurinho. */
-export function pintaRelevo(id: string, folhas: Folhas, corpo = $('placa')) {
+/** Para ver de perto: a arte com mais pontos, se houver, e a largura da placa em pontos. */
+interface MaisPontos {
+  arte: HTMLImageElement | null;
+  largura: number;
+}
+
+/** Pinta as folhas do relevo: borda, frente (a arte com o perolado) e escurinho. De novo, só no zoom de perto. */
+export function pintaRelevo(id: string, folhas: Folhas, corpo = $('placa'), dePerto?: MaisPontos) {
   const sombra = corpo.querySelector<TelaDeSombra>('.cs');
   if (sombra) sombra.conta = ''; // base nova: a sombra precisa ser redesenhada
   const relevo = RELEVOS[id];
-  if (relevo.dobra) return pintaDobra(folhas, corpo, relevo.dobra);
-  const [, recorte, , , arte] = folhas;
+  if (relevo.dobra) return pintaDobra(folhas, corpo, relevo.dobra, dePerto?.largura);
+  const [, recorte] = folhas;
+  const arte = dePerto?.arte ?? folhas[4];
   const pintaDe = (folha: HTMLCanvasElement, largura: number, tinta: string) => {
     folha.width = largura;
     folha.height = Math.round((largura * recorte.naturalHeight) / recorte.naturalWidth);

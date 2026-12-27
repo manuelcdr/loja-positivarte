@@ -163,3 +163,32 @@ test('na tela larga as placas do kit têm o tamanho das outras do mural; no celu
   await expect.poll(() => largura(kit + ' .placa')).toBeLessThan(await largura(placa));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test('de perto a placa ganha pontos, e de longe volta à pintura comum', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const grandes: string[] = [];
+  page.on('request', (r) => r.url().includes('-alta') && grandes.push(r.url().split('/').pop()!));
+  await abreLoja(page);
+  expect(grandes, 'a galeria não baixa a arte grande').toHaveLength(0);
+  await abrePlaca(page, 'sentindo-que-encontra');
+  // baixa ao abrir, antes de qualquer zoom
+  await expect.poll(() => grandes.length).toBeGreaterThan(0);
+  await page.locator('#efeito-3d > i').click();
+  await expect(page.locator('#efeito-3d')).toHaveAttribute('aria-checked', 'true');
+  const folha = page.locator('#placa .nitida');
+  await expect(folha).not.toHaveClass(/da-base/);
+  const meio = (await page.locator('#palco').boundingBox())!;
+  await page.mouse.move(meio.x + meio.width / 2, meio.y + meio.height / 2);
+  await page.mouse.wheel(0, -900);
+  await expect(folha).toHaveClass(/da-base/);
+  await expect(folha).toHaveCSS('opacity', '1');
+  expect(await folha.evaluate((f: HTMLCanvasElement) => f.width)).toBeGreaterThan(900);
+  // a asa acompanha
+  const asa = page.locator('#placa .asa.cor-da-asa').first();
+  const dePerto = await asa.evaluate((f: HTMLCanvasElement) => f.width);
+  await page.mouse.wheel(0, 900);
+  await expect(folha).not.toHaveClass(/da-base/);
+  expect(await asa.evaluate((f: HTMLCanvasElement) => f.width)).toBeLessThan(dePerto);
+  expect(new Set(grandes).size, 'cada arquivo uma vez só').toBe(grandes.length);
+  await page.close();
+});

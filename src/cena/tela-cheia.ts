@@ -1,6 +1,7 @@
 import { $, menosMovimento, palco, tela, tocado, um, vibra } from '../apoio/dom';
 import { CENTRO } from './camera';
 import { posicionaKit } from './kit';
+import { cuidaDaNitidez } from './nitidez';
 import { mudaZoom } from './zoom';
 import { arteDe } from '../dados/artes';
 import { cena, cenarioAtual } from '../estado/cena';
@@ -10,6 +11,7 @@ import type { TelaPintada } from './tinta';
 let vezDaTelaCheia = 0;
 
 export function aplicaZoom() {
+  cuidaDaNitidez();
   const estilo = $('zoom').style;
   if (!cena.cheia) {
     estilo.transform = `scale(${cena.zoom.toFixed(4)})`;

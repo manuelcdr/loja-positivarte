@@ -28,6 +28,8 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
   `trocaFavoritas`, que guardam no aparelho e avisam as telas
 - `src/estado/cena.ts` o estado do movimento: ângulo, zoom, tela cheia
 - `src/cena/` a placa 3D e o cenário. `movimento.ts` é o coração: leva a `pose` até o `alvo` como uma mola
+- `src/cena/nitidez.ts` a definição de perto: com tudo parado, pinta na folha `.nitida` a arte de impressão
+  (`-alta`), baixada quando a placa abre. De longe volta a pintura comum, senão serrilha
 - `src/telas/` galeria, abrir e fechar, etapas, painel, teclado, sacola
 - `src/telas/folha.ts` as telas de página inteira, pelo endereço: `#comprar`, `#conta`, `#pedido-1001`,
   `#painel` e `#painel-1001`. Os pedidos só mudam por `trocaPedidos` e `trocaPedido`, em `src/estado/pedidos.ts`.

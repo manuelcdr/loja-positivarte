@@ -43,10 +43,11 @@ const pedaco = (lado: number, largura: number) => {
   return lado ? [lado < 0 ? 0 : largura / 2 + faixa, daAsa] : [0, largura];
 };
 
-export function pintaDobra(folhas: Folhas, corpo: HTMLElement, dobra: Dobra) {
+/** larguraDaPlaca = em pontos. Sem ela, a da arte da loja. */
+export function pintaDobra(folhas: Folhas, corpo: HTMLElement, dobra: Dobra, larguraDaPlaca?: number) {
   const [, asas, , , arte, doCorpo] = folhas;
-  // no mesmo tamanho da arte da loja: imagem grande demais serrilha quando a cena encolhe
-  const porMm = arte.naturalWidth / placaEmMm(arte.naturalWidth > arte.naturalHeight)[0];
+  // no tamanho em que a placa está pintada: imagem grande demais serrilha quando a cena encolhe
+  const porMm = (larguraDaPlaca ?? arte.naturalWidth) / placaEmMm(arte.naturalWidth > arte.naturalHeight)[0];
   corpo.querySelectorAll<HTMLCanvasElement>('.asa').forEach((folha) => {
     const lado = +folha.dataset.lado!;
     const imagem = lado ? asas : doCorpo!;

@@ -1,6 +1,7 @@
 import { $, escapa } from '../apoio/dom';
 import { montaCenario } from './cenario';
 import { alvo, pose, velocidade } from './movimento';
+import { adiantaArteGrande } from './nitidez';
 import { carregaRelevo, htmlDoRelevo, levantaRelevo } from './relevo';
 import { desenhaVerso } from './verso';
 import { arteDe, imagemDa } from '../dados/artes';
@@ -49,7 +50,7 @@ export function montaPlaca() {
   };
   $('placa').innerHTML =
     html +
-    `<div class="frente"><img src="${imagemDa(arte)}" alt="${escapa(arte.frase)}" draggable="false"><i class="perola"></i></div>` +
+    `<div class="frente"><img src="${imagemDa(arte)}" alt="${escapa(arte.frase)}" draggable="false"><canvas class="nitida" width="1" height="1"></canvas><i class="perola"></i></div>` +
     ['mesa', 'parede', 'caixa'].map(folhaDeLuz).join('') +
     '<i class="pl esc-f"></i><div class="tras" id="tras"></div><i class="pl esc-t"></i>' +
     (relevo ? htmlDoRelevo(arte, relevo, milimetro) : '');
@@ -59,6 +60,7 @@ export function montaPlaca() {
     carregaRelevo(arte.id).then(() => {
       if (loja.peca?.id == arte.id && atual().efeito3d) levantaRelevo(true);
     });
+  adiantaArteGrande();
   montaCenario(arte.deitada);
   desenhaVerso();
 }

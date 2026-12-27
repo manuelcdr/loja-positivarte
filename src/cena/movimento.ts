@@ -1,6 +1,7 @@
 import { $, menosMovimento, palco, todos, um } from '../apoio/dom';
 import { GRAU } from '../apoio/vetores';
 import { ANGULO_DA_CENA, CENTRO } from './camera';
+import { cuidaDaNitidez } from './nitidez';
 import { sombreiaRelevo } from './relevo';
 import { cenaNaSombra, desenhaSombra, iluminaSuporte, telaDaSombra } from './sombra';
 import { olhaDeLado } from './visao';
@@ -140,6 +141,7 @@ function andaQuadro(agora: number) {
   }
   aplicaPose();
   cena.quadro = mexendo && loja.peca ? requestAnimationFrame(andaQuadro) : 0;
+  if (!mexendo) cuidaDaNitidez();
 }
 
 /** Leva a placa até uma nova pose, com mola. semMola = vai direto. */
@@ -151,6 +153,7 @@ export function vaiParaPose(giro: number, inclinacao: number, camera: number, se
     Object.assign(pose, alvo);
     for (const eixo of EIXOS) velocidade[eixo] = 0;
     aplicaPose();
+    cuidaDaNitidez();
   } else if (!cena.quadro) {
     tempoAnterior = performance.now();
     cena.quadro = requestAnimationFrame(andaQuadro);

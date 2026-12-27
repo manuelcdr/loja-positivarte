@@ -292,6 +292,22 @@
   height: 100%;
   display: block;
 }
+/* a arte com mais pontos, para ver de perto (cena/nitidez.ts). Enquanto o relevo sobe ou desce, some sem pintar nada */
+.nitida {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: translateZ(0);
+  will-change: transform, opacity;
+}
+.nitida.da-arte {
+  opacity: calc(1 - var(--re, 0) * 1000);
+}
+.nitida.da-base {
+  opacity: calc(var(--re, 0) * 1000 - 990);
+}
 .tras {
   transform: rotateY(180deg) translateZ(calc(var(--w) * var(--e)));
 }
