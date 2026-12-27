@@ -92,7 +92,9 @@ async function imagemDoRelevo(
   onde: LugarDoRelevo,
 ): Promise<ImagemNaPrancha> {
   const relevo = RELEVOS[id];
-  const porMm = arte.naturalWidth / PLACA.largura;
+  // a peça aberta tem mais pontos por milímetro que a arte: a folha acompanha, para não perder nitidez
+  const aberta = relevo.dobra && (await carregaImagem(arquivoDaArte(id, '-m')));
+  const porMm = aberta ? aberta.naturalWidth / onde.largura : arte.naturalWidth / PLACA.largura;
   const s = SOBRA_DO_RELEVO;
   const folha = document.createElement('canvas');
   folha.width = Math.round((onde.largura + 2 * s) * porMm);
@@ -118,6 +120,7 @@ async function imagemDoRelevo(
   pincel.globalCompositeOperation = 'destination-over';
   pincel.fillStyle = '#fff';
   pincel.fillRect(0, 0, folha.width, folha.height);
+  if (relevo.dobra) await pintaAberta(id, folha, s * porMm);
   if (!onde.girado) return emJpeg(folha, [onde.x - s, onde.y - s, onde.largura + 2 * s, onde.altura + 2 * s]);
   const virada = document.createElement('canvas');
   virada.width = folha.height;
@@ -126,6 +129,24 @@ async function imagemDoRelevo(
   giro.setTransform(0, -1, 1, 0, 0, folha.width);
   giro.drawImage(folha, 0, 0);
   return emJpeg(virada, [onde.x - s, onde.y - s, onde.altura + 2 * s, onde.largura + 2 * s]);
+}
+
+/** A peça que vai ser dobrada, aberta. A cor da borda se espalha pela sobra, para o corte não deixar fio branco. */
+async function pintaAberta(id: string, folha: HTMLCanvasElement, sobra: number) {
+  const pincel = folha.getContext('2d')!;
+  pincel.clearRect(0, 0, folha.width, folha.height);
+  const imagens = await Promise.all(['-m', '-c'].map((parte) => carregaImagem(arquivoDaArte(id, parte))));
+  const [largura, altura] = [folha.width - 2 * sobra, folha.height - 2 * sobra];
+  const pinta = (dx: number, dy: number) =>
+    imagens.forEach((imagem) => pincel.drawImage(imagem, sobra + dx, sobra + dy, largura, altura));
+  for (let raio = sobra; raio > 1; raio -= sobra / 6)
+    for (let i = 0; i < 24; i++)
+      pinta(raio * Math.cos((i * Math.PI) / 12), raio * Math.sin((i * Math.PI) / 12));
+  pinta(0, 0);
+  pincel.globalCompositeOperation = 'destination-over';
+  pincel.fillStyle = '#fff';
+  pincel.fillRect(0, 0, folha.width, folha.height);
+  pincel.globalCompositeOperation = 'source-over';
 }
 
 /** O acrílico numa folha só dele, visto de frente. */
@@ -239,6 +260,9 @@ async function pranchaDaFicha(pedido: Pedido, item: ItemDaSacola, id: string): P
     ...arquivosDoItem(item)
       .find((x) => x.id == id)!
       .arquivos.map((a) => `${a.nome}: ${a.detalhe}`),
+    ...(item.efeito3d && RELEVOS[id]?.dobra
+      ? [`Dobrar as asas para a frente, uns ${Math.round(RELEVOS[id].dobra.angulo)} graus, com o corpo reto`]
+      : []),
     'Colar as chapas',
     ...(item.caixa ? ['Caixa de presente'] : []),
   ];

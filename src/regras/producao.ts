@@ -63,7 +63,7 @@ export function arquivosDoItem(item: Escolha) {
         id: 'relevoImpresso',
         nome: 'Impressão do relevo',
         detalhe: fina
-          ? 'Direto na chapa fina, com linhas guias'
+          ? `${relevo.dobra ? 'Peça aberta, direto' : 'Direto'} na chapa fina, com linhas guias`
           : 'O detalhe numa folha A4 só dele, com linhas guias',
       });
       arquivos.push({

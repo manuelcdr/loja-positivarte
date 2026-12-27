@@ -12,7 +12,7 @@ const ARTES = resolve(RAIZ, 'public/artes');
 const CATALOGO = resolve(RAIZ, 'src/dados/catalogo.json');
 const RELEVOS = resolve(RAIZ, 'src/dados/relevos.json');
 const SENTIMENTOS = ['calma', 'fe', 'coragem', 'alegria', 'natureza', 'amor'];
-const ORIGINAIS = ['arte', 'relevo', 'fundo', 'gravacao'];
+const ORIGINAIS = ['arte', 'relevo', 'fundo', 'gravacao', 'aberta'];
 const ID = /^[a-z0-9-]+$/;
 
 const { values: opcoes } = parseArgs({
@@ -21,6 +21,7 @@ const { values: opcoes } = parseArgs({
     relevo: { type: 'string' },
     fundo: { type: 'string' },
     gravacao: { type: 'string' },
+    aberta: { type: 'string' },
     frase: { type: 'string' },
     sentimento: { type: 'string' },
     detalhe: { type: 'string' },
@@ -88,7 +89,8 @@ function pedido() {
   const [sentimento, ...tambem] = (opcoes.sentimento ?? '').split(',').map((s) => s.trim());
   if (!opcoes.arte || !opcoes.frase || !opcoes.sentimento)
     para('Para uma peça nova: --arte, --frase e --sentimento (' + SENTIMENTOS.join(', ') + ').');
-  if (opcoes.acrilico && opcoes['chapa-fina']) para('O relevo é de acrílico ou de chapa fina, não dos dois.');
+  if (opcoes.acrilico && (opcoes['chapa-fina'] || opcoes.aberta))
+    para('O relevo é de acrílico ou de chapa fina, não dos dois.');
   const arquivos = {};
   for (const nome of ORIGINAIS)
     if (opcoes[nome]) {
@@ -123,7 +125,7 @@ function remove(id) {
   const relevos = leJson(RELEVOS);
   delete relevos[id];
   writeFileSync(RELEVOS, JSON.stringify(relevos) + '\n');
-  for (const folha of ['', '-alta', '-alta-b', '-b', '-m', '-s', '-a', '-e'])
+  for (const folha of ['', '-alta', '-alta-b', '-b', '-m', '-s', '-a', '-e', '-c'])
     rmSync(resolve(ARTES, nomeDaFolha(id, folha)), { force: true });
   console.log('Removida: ' + id);
 }
@@ -154,13 +156,21 @@ async function noNavegador({ peca, usados }) {
   // uma folha para conferir: a arte com o corte em rosa e, ao lado, a base sem o detalhe
   const loja = await createImageBitmap(pronta.imagens['']);
   const folha = document.createElement('canvas');
-  folha.width = loja.width * (pronta.relevo ? 2 : 1) + (pronta.relevo ? 24 : 0);
+  const dobra = pronta.relevo?.dobra;
+  folha.width = loja.width * (dobra ? 3 : pronta.relevo ? 2 : 1) + (dobra ? 48 : pronta.relevo ? 24 : 0);
   folha.height = loja.height;
   const pincel = folha.getContext('2d');
+  pincel.fillStyle = '#fff';
+  pincel.fillRect(0, 0, folha.width, folha.height);
   pincel.drawImage(loja, 0, 0);
   if (pronta.relevo) {
-    const [x, y, l, a] = pronta.relevo.lugar.map((n, i) => (n / 100) * (i % 2 ? loja.height : loja.width));
     const [, , w, h] = pronta.relevo.contorno.quadro.split(' ').map(Number);
+    const naArte = pronta.relevo.lugar.map((n, i) => (n / 100) * (i % 2 ? loja.height : loja.width));
+    // a peça que se dobra é cortada aberta: vai grande, num terceiro quadro
+    const [x, y, l, a] = dobra ? [2 * loja.width + 48, 40, loja.width, (loja.width * h) / w] : naArte;
+    if (dobra)
+      for (const parte of ['-m', '-c'])
+        pincel.drawImage(await createImageBitmap(pronta.imagens[parte]), x, y, l, a);
     pincel.save();
     pincel.translate(x, y);
     pincel.scale(l / w, a / h);

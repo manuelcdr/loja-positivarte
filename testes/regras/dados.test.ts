@@ -14,7 +14,8 @@ describe('catálogo', () => {
   });
   it.each(Object.keys(RELEVOS))('relevo de %s tem todas as folhas', (id) => {
     const doEspelho = RELEVOS[id].acabamentos?.includes('transparente') ? ['-e'] : [];
-    for (const folha of ['-b', '-m', '-s', '-a', ...doEspelho])
+    const daDobra = RELEVOS[id].dobra ? ['-c'] : [];
+    for (const folha of ['-b', '-m', '-s', '-a', ...doEspelho, ...daDobra])
       expect(existsSync(`public/artes/${id}${folha}.webp`)).toBe(true);
   });
   it('peça com arte grande tem os arquivos de impressão', () => {

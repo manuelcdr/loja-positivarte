@@ -15,6 +15,7 @@ Aqui o seu papel é pedir o que falta, conferir o resultado com o olho e só pub
 | Arte | A5 em pé ou deitada, sem o corte. Ideal 1800 x 2550 (ou 2550 x 1800). Mínimo 640 x 908 |
 | Relevo, se tiver | PNG transparente, **do mesmo tamanho da arte**, só o detalhe no lugar dele |
 | Arte sem o detalhe | Opcional. Sem ela o programa preenche o buraco, o que pode marcar em aquarela |
+| Relevo aberto | Só para peça dobrada à mão, como borboleta: PNG transparente, qualquer tamanho, asas abertas, de frente e simétrica |
 | Gravação | Só no acrílico gravado: PNG transparente, mesmo tamanho, só os traços |
 
 E também: a frase (com acentos), os temas (`calma`, `fe`, `coragem`, `alegria`, `natureza`, `amor`:
@@ -34,6 +35,8 @@ frase e avise se parecer errada, sem corrigir por conta própria.
 
    Mais de um tema: `--sentimento calma,fe`. Relevo pequeno ou delicado, como flor e planta: `--chapa-fina`
    (impresso numa chapa de menos de 1 mm, com os mesmos calços). Na dúvida entre ela e o MDF, pergunte.
+   Peça que vai ser dobrada: `--aberta caminho/aberta.png` (já é chapa fina). O relevo mostra a peça como ela fica na
+   arte; a aberta é o que se imprime e corta. O programa acha sozinho o tamanho, o giro e o ângulo da dobra.
 
    Outras opções: `--acrilico prata,dourado` (junte `mdf` para oferecer também em MDF), `--fundo`, `--gravacao`,
    `--teste` (arte que não é final), `--pausada`.

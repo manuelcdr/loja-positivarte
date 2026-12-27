@@ -13,6 +13,8 @@ import {
   reduz,
   type Mapa,
 } from '../regras/recorte';
+import { ajustaDobra, engrossa, FOLGA_DA_SOMBRA, separaCorpo } from '../regras/dobra';
+import { calcosEmPorCento } from '../cena/dobra';
 import type { Acabamento, Relevo } from '../tipos';
 
 export interface Entrada {
@@ -28,6 +30,8 @@ export interface Entrada {
   acabamentos?: Acabamento[];
   /** impresso na chapa de menos de 1 mm, em vez de MDF */
   chapaFina?: boolean;
+  /** a mesma peça do relevo, aberta e de frente: é impressa assim e dobrada depois. Só na chapa fina */
+  aberta?: Blob;
 }
 
 export interface PecaPronta {
@@ -222,8 +226,81 @@ async function fazRelevo(
     relevo.material = 'acrilico';
     relevo.acabamentos = entrada.acabamentos;
     if (riscos) relevo.gravado = true;
-  } else if (entrada.chapaFina) relevo.material = 'fina';
+  } else if (entrada.chapaFina || entrada.aberta) relevo.material = 'fina';
+  if (entrada.aberta && !acrilico) await fazDobra(entrada.aberta, forma, relevo, pronta);
   pronta.relevo = relevo;
+}
+
+/** Em mm: menos que isso a chapa fina quebra no corte ou no dedo. */
+const MAIS_FINO = 1;
+/** Lado maior das imagens da peça aberta. Dá mais de 300 pontos por polegada até 7 cm. */
+const LADO_DA_ABERTA = 860;
+
+/** A peça que se dobra: as folhas dela aberta, o corte e a dobra que a deixa igual à da arte. */
+async function fazDobra(arquivo: Blob, naArte: Mapa, relevo: Relevo, pronta: PecaPronta) {
+  const imagem = await abre(arquivo, 'O relevo aberto');
+  const reduzida = Math.min(1, 1600 / Math.max(imagem.width, imagem.height));
+  const inteira = cobre(imagem, Math.round(imagem.width * reduzida), Math.round(imagem.height * reduzida));
+  const caixa = caixaDoRecorte(limpaRecorte(opacidade(inteira)), 0, 0.5);
+  if (!caixa || (caixa[2] - caixa[0]) * (caixa[3] - caixa[1]) > 0.995 * inteira.width * inteira.height)
+    throw new Error('O relevo aberto precisa ter o fundo transparente. Salve em PNG, só com a peça.');
+  // a folga é igual dos dois lados: a linha da dobra é o meio da imagem
+  const folga = 14;
+  const [largura, altura] = [caixa[2] - caixa[0] + 2 * folga, caixa[3] - caixa[1] + 2 * folga];
+  const [cortada, pincel] = novaFolha(largura, altura);
+  pincel.drawImage(inteira, folga - caixa[0], folga - caixa[1]);
+  const mapa = opacidade(cortada);
+  const { centro, escala, giro, angulo, erro } = ajustaDobra(mapa, naArte);
+  if (erro > 0.3)
+    pronta.avisos.push(
+      'O relevo aberto, dobrado, ficou diferente do que está na arte. Confira se é a mesma peça.',
+    );
+  const porMm = naArte.largura / (pronta.deitada ? 210 : 148) / escala;
+  const forma = engrossa(mapa, MAIS_FINO * porMm);
+  if (forma.v.some((n, p) => n - mapa.v[p] > 0.9))
+    pronta.avisos.push(`Engrossei para ${MAIS_FINO} mm as partes finas demais para cortar.`);
+
+  // a cor da borda se espalha por baixo, para o que engrossou não ficar branco
+  const [cheia, p] = novaFolha(largura, altura);
+  for (let raio = Math.ceil(MAIS_FINO * porMm * 0.5); raio > 0; raio -= 2)
+    for (let i = 0; i < 16; i++)
+      p.drawImage(cortada, raio * Math.cos((i * Math.PI) / 8), raio * Math.sin((i * Math.PI) / 8));
+  p.drawImage(cortada, 0, 0);
+  const { asas, corpo } = separaCorpo(forma);
+  const menor = Math.min(1, LADO_DA_ABERTA / Math.max(largura, altura));
+  for (const [folha, parte] of [
+    ['-m', asas],
+    ['-c', corpo],
+  ] as const) {
+    const [recortada, r] = novaFolha(largura, altura);
+    r.drawImage(cheia, 0, 0);
+    r.globalCompositeOperation = 'destination-in';
+    r.drawImage(pinta({ ...forma, v: forma.v.map((n, q) => (parte[q] ? n : 0)) }), 0, 0);
+    const [pequena, q] = novaFolha(Math.round(largura * menor), Math.round(altura * menor));
+    q.imageSmoothingQuality = 'high';
+    q.drawImage(recortada, 0, 0, pequena.width, pequena.height);
+    pronta.imagens[folha] = await grava(pequena, 'image/webp', 0.88);
+  }
+  const f = Math.round(FOLGA_DA_SOMBRA * largura);
+  const area = recorta(forma, -f, -f, largura + 2 * f, altura + 2 * f);
+  // a asa fica mais longe da placa que um relevo comum: a sombra é mais solta
+  const grande = pinta(borra(area, 1.1 * porMm), [44, 24, 8], 0.42);
+  const [sombra, s] = novaFolha(400, Math.round((400 * grande.height) / grande.width));
+  s.imageSmoothingQuality = 'high';
+  s.drawImage(grande, 0, 0, sombra.width, sombra.height);
+  pronta.imagens['-s'] = await grava(sombra, 'image/webp', 0.7);
+
+  const duas = (n: number) => +n.toFixed(2);
+  relevo.dobra = {
+    centro: [duas((centro[0] / naArte.largura) * 100), duas((centro[1] / naArte.altura) * 100)],
+    largura: duas(largura / porMm),
+    altura: duas(altura / porMm),
+    giro: duas(giro),
+    angulo: Math.round(angulo),
+  };
+  relevo.calcos = calcosEmPorCento(relevo.dobra, pronta.deitada);
+  relevo.fatias = [];
+  relevo.contorno = { quadro: `0 0 ${largura} ${altura}`, pecas: contornoDoRecorte(forma) };
 }
 
 export async function processaPeca(entrada: Entrada): Promise<PecaPronta> {

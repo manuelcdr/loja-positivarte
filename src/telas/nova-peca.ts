@@ -21,6 +21,15 @@ function previa(pronta: PecaPronta, enderecos: Record<string, string>, relevo?: 
     `<figure><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${legenda}">${dentro}</svg><figcaption>${legenda}</figcaption></figure>`;
   const foto = (folha: string) => `<image href="${enderecos[folha]}" width="${w}" height="${h}"/>`;
   if (!relevo) return figura(foto(''), 'Na loja');
+  if (relevo.dobra) {
+    const [, , l, a] = relevo.contorno!.quadro.split(' ').map(Number);
+    const aberta =
+      `<figure class="aberta"><svg viewBox="0 0 ${l} ${a}" role="img" aria-label="A peça aberta, com o corte">` +
+      ['-m', '-c'].map((f) => `<image href="${enderecos[f]}" width="${l}" height="${a}"/>`).join('') +
+      `<path d="${relevo.contorno!.pecas.join('')}" fill="none" stroke="#e0007a" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>` +
+      `<figcaption>Aberta, ${Math.round(relevo.dobra.largura)} x ${Math.round(relevo.dobra.altura)} mm, com o corte</figcaption></figure>`;
+    return figura(foto(''), 'Na loja, sem o efeito') + figura(foto('-b'), 'A base, sem o detalhe') + aberta;
+  }
   const [x, y, l, a] = relevo.lugar.map((n, i) => (n / 100) * (i % 2 ? h : w));
   const corte =
     `<svg x="${x}" y="${y}" width="${l}" height="${a}" viewBox="${relevo.contorno!.quadro}" preserveAspectRatio="none">` +
@@ -48,6 +57,13 @@ export function mostraNovaPeca(corpo: HTMLElement) {
     '<label class="opcao"><input type="radio" name="material" value="mdf" checked><span>MDF<small>Cortado junto com a frente</small></span></label>' +
     '<label class="opcao"><input type="radio" name="material" value="fina"><span>Chapa fina<small>Menos de 1 mm, para detalhe pequeno ou delicado</small></span></label>' +
     '<label class="opcao"><input type="radio" name="material" value="acrilico"><span>Acrílico<small>Chapa separada, com o corte em contorno</small></span></label></fieldset>' +
+    '<div id="da-fina" hidden>' +
+    campoDeArquivo(
+      'aberta',
+      'Relevo aberto, para dobrar (se tiver)',
+      'PNG transparente com a peça aberta e de frente, como uma borboleta de asas abertas. Ela é impressa assim e dobrada no meio.',
+    ) +
+    '</div>' +
     '<div id="do-acrilico" hidden><fieldset><legend>Acabamentos</legend>' +
     ACABAMENTOS.map(
       (a) =>
@@ -86,7 +102,9 @@ export function mostraNovaPeca(corpo: HTMLElement) {
     $('montar').textContent = 'Montar prévia';
   };
   form.oninput = () => {
-    const acrilico = new FormData(form).get('material') == 'acrilico';
+    const material = new FormData(form).get('material');
+    const acrilico = material == 'acrilico';
+    $('da-fina').hidden = material != 'fina';
     $('do-relevo').hidden = !arquivo('relevo');
     $('do-acrilico').hidden = !acrilico;
     avisa('');
@@ -116,6 +134,7 @@ export function mostraNovaPeca(corpo: HTMLElement) {
       nomeDoDetalhe: String(dados.get('nomeDoDetalhe') ?? ''),
       acabamentos,
       chapaFina: dados.get('material') == 'fina',
+      aberta: relevo && dados.get('material') == 'fina' ? arquivo('aberta') : undefined,
     };
     const botao = $<HTMLButtonElement>('montar');
     avisa('');
@@ -138,7 +157,7 @@ export function mostraNovaPeca(corpo: HTMLElement) {
 
   function mostraPrevia(entrada: Entrada, pronta: PecaPronta, frase: string, dados: FormData) {
     const caixa = $('previa');
-    for (const folha of ['', '-b'])
+    for (const folha of ['', '-b', ...(pronta.relevo?.dobra ? ['-m', '-c'] : [])])
       if (pronta.imagens[folha]) enderecos[folha] = URL.createObjectURL(pronta.imagens[folha]);
     const repetida = ARTES.find((a) => a.frase.trim().toLowerCase() == frase.toLowerCase());
     const avisos = [

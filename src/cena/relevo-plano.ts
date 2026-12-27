@@ -1,5 +1,6 @@
 import { GRAU } from '../apoio/vetores';
 import { RELEVOS } from '../dados/relevos';
+import { desenhaSombraDaDobra, pintaDobraPlana } from './dobra';
 import { refleteNoEspelho } from './espelho';
 import type { Folhas } from './relevo';
 import type { Acabamento, Caixa, Relevo } from '../tipos';
@@ -20,6 +21,9 @@ const novaFolha = (largura: number, altura: number) => {
 /** Do fundo da placa ao meio do detalhe, em decímetros: é o que afasta a sombra. Os calços têm 6 mm. */
 export const alturaDoRelevo = (relevo?: Relevo) => (relevo?.material == 'fina' ? 0.0625 : 0.075);
 
+/** As asas dobradas ficam longe da placa: o escurinho em volta delas é mais fraco. */
+export const CONTATO_DA_DOBRA = 0.45;
+
 /** A placa vista de frente com o relevo já levantado, numa pintura só. Para onde ela não gira: o mural e o kit. */
 export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, acabamento?: Acabamento) {
   const relevo = RELEVOS[id];
@@ -33,6 +37,15 @@ export function pintaRelevoPlano(id: string, folhas: Folhas, largura: number, ac
   const lugar = emPixels(relevo.lugar);
   const alto = alturaDoRelevo(relevo);
   pincel.drawImage(base, 0, 0, largura, altura);
+  if (relevo.dobra) {
+    pincel.globalAlpha = CONTATO_DA_DOBRA;
+    pincel.drawImage(contato, ...sombra);
+    pincel.globalAlpha = 1;
+    const deitada = arte.naturalWidth > arte.naturalHeight;
+    desenhaSombraDaDobra(pincel, sombraComum, relevo.dobra, deitada, [0.88, 0.707]);
+    pintaDobraPlana(pincel, folhas, relevo.dobra, deitada, [0.58, 0.66, -0.47]);
+    return folha;
+  }
   pincel.drawImage(contato, ...sombra);
   pincel.drawImage(
     (espelhado && sombraDoEspelho) || sombraComum,

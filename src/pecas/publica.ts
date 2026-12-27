@@ -4,7 +4,7 @@ import { mudancasDoAparelho, pecasDoAparelho } from '../estado/catalogo';
 import { criaZip } from '../producao/zip';
 import { leImagem } from './deposito';
 
-export const ORIGINAIS = ['arte', 'relevo', 'fundo', 'gravacao'] as const;
+export const ORIGINAIS = ['arte', 'relevo', 'fundo', 'gravacao', 'aberta'] as const;
 export type Original = (typeof ORIGINAIS)[number];
 
 export const folhaDoOriginal = (nome: Original) => (nome == 'arte' ? '-original' : '-original-' + nome);

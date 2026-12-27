@@ -128,6 +128,18 @@ export interface Filtro {
 /** x, y, largura e altura, em % da placa */
 export type Caixa = [number, number, number, number];
 
+/** Peça impressa aberta e dobrada à mão: as asas sobem a partir do corpo, que fica reto. */
+export interface Dobra {
+  /** o meio da peça aberta, em % da placa */
+  centro: [number, number];
+  /** a peça aberta, em mm: é o tamanho do corte */
+  largura: number;
+  altura: number;
+  /** em graus: quanto ela está girada na placa e quanto cada asa levanta */
+  giro: number;
+  angulo: number;
+}
+
 /** Detalhe recortado que flutua à frente da placa. Medidas em % da placa. */
 export interface Relevo {
   nome: string;
@@ -139,7 +151,9 @@ export interface Relevo {
   gravado?: boolean;
   /** cor da gravação. Sem ela, é branca e fosca; escura = o laser tirou o espelho do fundo, e aparece a sombra de trás */
   tintaDaGravacao?: string;
-  /** o corte do acrílico: viewBox e um path por peça solta, com os furos dela */
+  /** só na chapa fina. O contorno passa a ser o da peça aberta; -m são as asas e -c o corpo */
+  dobra?: Dobra;
+  /** o corte: viewBox e um path por peça solta, com os furos dela */
   contorno?: { quadro: string; pecas: string[] };
   lugar: Caixa;
   sombra: Caixa;

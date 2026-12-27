@@ -109,6 +109,11 @@
   border-radius: 0;
   transform: translateZ(calc(var(--w) * (var(--e) + 0.0022 + var(--z) * var(--re, 0))));
 }
+/* a asa dobrada: gira em volta da linha dela. Deitada na placa, já tem a largura de quem está dobrada */
+.obj > .asa {
+  transform: translateZ(calc(var(--w) * (var(--e) + 0.0022 + var(--z) * var(--re, 0)))) rotateZ(var(--gi))
+    scale3d(1, 1, calc(0.01 + 0.99 * var(--re, 0))) rotateY(var(--an));
+}
 .obj > .rl.cs {
   inset: 0;
   width: 100%;
@@ -215,7 +220,10 @@
 [data-acrilico='mdf'] .impressa {
   opacity: calc(1 - var(--re, 0) * 12);
 }
-.plana > .bd {
+.obj:has(> .asa) .impressa {
+  opacity: calc(1 - var(--re, 0) * 30);
+}
+.plana > :is(.bd, .asa) {
   visibility: hidden;
 }
 /* miolo: planos que atravessam a espessura. Só aparecem de perfil, quando daria para ver entre as folhas */

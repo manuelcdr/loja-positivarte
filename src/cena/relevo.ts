@@ -3,7 +3,8 @@ import { GRAU, unitario } from '../apoio/vetores';
 import { SOL } from './camera';
 import { carregaSala, refleteNoEspelho } from './espelho';
 import { alvo, aplicaPose, pose } from './movimento';
-import { alturaDoRelevo, pintaRelevoPlano } from './relevo-plano';
+import { desenhaSombraDaDobra, htmlDaDobra, pintaDobra, sombraDeCadaAsa } from './dobra';
+import { alturaDoRelevo, CONTATO_DA_DOBRA, pintaRelevoPlano } from './relevo-plano';
 import { acabamentoNaPeca, aceitaMdf } from '../dados/acabamentos';
 import { arquivoDaArte } from '../dados/artes';
 import { RELEVOS } from '../dados/relevos';
@@ -22,6 +23,7 @@ export type Folhas = [
   sombraDoSol: HTMLImageElement,
   contato: HTMLImageElement,
   arte: HTMLImageElement,
+  /** no relevo dobrado, que nunca é de acrílico, é o corpo (-c) */
   sombraDoEspelho?: HTMLImageElement,
 ];
 
@@ -48,6 +50,7 @@ export const carregaRelevo = (id: string) =>
           '-a',
           '',
           ...(RELEVOS[id]?.acabamentos?.includes('transparente') ? ['-e'] : []),
+          ...(RELEVOS[id]?.dobra ? ['-c'] : []),
         ].map((folha) => {
           const img = new Image();
           img.alt = '';
@@ -77,7 +80,7 @@ export function levantaRelevo(semAnimacao = false) {
     const arteAtual = um<HTMLImageElement>('.frente>img', $('placa'));
     if (arteAtual != base) {
       pintaRelevo(id, folhas);
-      if (RELEVOS[id].material == 'acrilico') {
+      if (RELEVOS[id].material == 'acrilico' || RELEVOS[id].dobra) {
         // a arte inteira fica por cima e some enquanto a chapa sobe: a impressão vira gravação sem corte
         arteAtual.classList.add('impressa');
         arteAtual.before(base);
@@ -156,6 +159,7 @@ export function htmlDoRelevo(arte: Arte, relevo: Relevo, milimetro: number) {
       html += `<i class="rl bd calco" style="left:${kx - d / 2}%;top:${ky - (d * proporcao) / 2}%;width:${d}%;aspect-ratio:1;--z:${(1 + i * 1.5) * milimetro}"></i>`;
     html += `<i class="mi r ac" style="--g:${6 * milimetro};--z:${3 * milimetro};left:${kx}%;top:${ky - (d * proporcao) / 2}%;height:${d * proporcao}%"></i>`;
   }
+  if (relevo.dobra) return html + htmlDaDobra(arte, relevo.dobra, milimetro);
   // quem pode ser dos dois leva as duas pilhas: trocar de acabamento só mostra uma e esconde a outra
   const acrilico = relevo.material == 'acrilico';
   const mdf = aceitaMdf(relevo);
@@ -216,6 +220,7 @@ export function pintaRelevo(id: string, folhas: Folhas, corpo = $('placa')) {
   const sombra = corpo.querySelector<TelaDeSombra>('.cs');
   if (sombra) sombra.conta = ''; // base nova: a sombra precisa ser redesenhada
   const relevo = RELEVOS[id];
+  if (relevo.dobra) return pintaDobra(folhas, corpo, relevo.dobra);
   const [, recorte, , , arte] = folhas;
   const pintaDe = (folha: HTMLCanvasElement, largura: number, tinta: string) => {
     folha.width = largura;
@@ -298,11 +303,20 @@ export function sombreiaRelevo(
   const estilo = placa.style;
   let dx = a * t;
   let dy = -z * t;
-  const limite = Math.min(1, 0.26 / Math.hypot(dx, dy));
+  // a ponta da asa dobrada está quase quatro vezes mais alta: a sombra dela não pode sair da placa
+  const limite = Math.min(1, (RELEVOS[atual().id].dobra ? 0.09 : 0.26) / Math.hypot(dx, dy));
   if (estilo.getPropertyValue('--re') != subiu.toFixed(3)) estilo.setProperty('--re', subiu.toFixed(3));
   placa.classList.toggle('plana', subiu < 0.03);
-  const folhaEscura = placa.querySelector<HTMLElement>('.es');
-  if (folhaEscura) folhaEscura.style.opacity = escuro;
+  const { dobra } = RELEVOS[atual().id];
+  if (dobra) {
+    const daAsa = sombraDeCadaAsa(dobra, [a, y, z]);
+    placa.querySelectorAll<HTMLElement>('.es').forEach((folha, i) => {
+      folha.style.opacity = Math.min(0.85, +escuro + daAsa[i]).toFixed(3);
+    });
+  } else {
+    const folhaEscura = placa.querySelector<HTMLElement>('.es');
+    if (folhaEscura) folhaEscura.style.opacity = escuro;
+  }
   // o acrílico brilha quando a chapa passa de frente para a janela
   const reflexo = placa.querySelector<HTMLElement>('.reflexo');
   if (reflexo) reflexo.style.opacity = (0.3 + 0.7 * Math.exp(-(((angulo / GRAU + 24) / 16) ** 2))).toFixed(3);
@@ -352,6 +366,15 @@ export function desenhaSombraDoRelevo(
   );
   const decimetro = largura / larguraDaPlaca;
   pincel.clearRect(0, 0, largura, altura);
+  if (relevo.dobra) {
+    const alto = alturaDoRelevo(relevo);
+    pincel.globalAlpha = forcaDoContato * CONTATO_DA_DOBRA;
+    pincel.drawImage(contato, x, y, larguraSombra, alturaSombra);
+    pincel.globalAlpha = forcaDoSol;
+    desenhaSombraDaDobra(pincel, sombraComum, relevo.dobra, largura > altura, [dx / alto, dy / alto]);
+    pincel.globalAlpha = 1;
+    return;
+  }
   pincel.globalAlpha = forcaDoContato;
   pincel.drawImage(contato, x, y, larguraSombra, alturaSombra);
   pincel.globalAlpha = forcaDoSol;

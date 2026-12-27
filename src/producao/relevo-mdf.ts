@@ -13,7 +13,7 @@ export const LUGAR_COM_RELEVO = { x: LUGAR_NA_A4.x, y: 19 };
 const FAIXA = { topo: LUGAR_COM_RELEVO.y + PLACA.altura + 5, pe: A4.altura - 7 };
 
 export interface LugarDoRelevo {
-  /** tamanho do detalhe na placa, em mm */
+  /** tamanho do corte, em mm */
   largura: number;
   altura: number;
   /** canto de cima do detalhe na folha, já girado se for o caso */
@@ -25,8 +25,9 @@ export interface LugarDoRelevo {
 }
 
 export function lugarDoRelevo(relevo: Relevo): LugarDoRelevo {
-  const largura = (relevo.lugar[2] / 100) * PLACA.largura;
-  const altura = (relevo.lugar[3] / 100) * PLACA.altura;
+  // a peça dobrada é impressa e cortada aberta, maior do que se vê na placa
+  const largura = relevo.dobra?.largura ?? (relevo.lugar[2] / 100) * PLACA.largura;
+  const altura = relevo.dobra?.altura ?? (relevo.lugar[3] / 100) * PLACA.altura;
   const s = 2 * SOBRA_DO_RELEVO;
   const cabe = (l: number, a: number) => l + s <= PLACA.largura && a + s <= FAIXA.pe - FAIXA.topo;
   const mesmaChapa = relevo.material != 'fina';

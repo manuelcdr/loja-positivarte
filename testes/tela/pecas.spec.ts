@@ -50,6 +50,8 @@ const cartaoDe = (page: Page, frase: string) => page.locator(`#grade [aria-label
 test('cadastra uma peça com relevo, vê na loja, pausa, arquiva e exclui', async ({ page }) => {
   const erros: string[] = [];
   page.on('pageerror', (e) => erros.push(e.message));
+  await page.goto('/#pecas');
+  const total = await page.locator('[data-situacao="todas"]').innerText();
   await cadastra(page, 'Dia novo');
 
   await page.getByRole('button', { name: 'Ver na loja' }).first().click();
@@ -78,7 +80,7 @@ test('cadastra uma peça com relevo, vê na loja, pausa, arquiva e exclui', asyn
   await expect(excluir).toHaveText('Toque de novo para excluir');
   await excluir.click();
   await expect(page.locator('#folha-titulo')).toHaveText('Peças');
-  await expect(page.locator('[data-situacao="todas"]')).toHaveText('Todas 63');
+  await expect(page.locator('[data-situacao="todas"]')).toHaveText(total);
   await page.goto('/');
   await expect(cartaoDe(page, 'Dia novo')).toHaveCount(0);
   expect(erros).toEqual([]);
@@ -131,6 +133,66 @@ test('a peça em dois temas e de chapa fina guarda as duas escolhas', async ({ p
     await page.locator(`#sentimentos [data-s="${tema}"]`).click();
     await expect(cartaoDe(page, 'Dia novo')).toHaveCount(tema == 'amor' ? 0 : 1);
   }
+});
+
+test('a borboleta aberta vira uma peça dobrada, com as asas levantadas', async ({ page }) => {
+  await page.goto('/#pecas-nova');
+  const [arte, relevo, aberta] = await page.evaluate(() =>
+    ['arte', 'relevo', 'aberta'].map((qual) => {
+      const folha = document.createElement('canvas');
+      [folha.width, folha.height] = qual == 'aberta' ? [900, 600] : [1280, 1816];
+      const p = folha.getContext('2d')!;
+      if (qual == 'arte') {
+        p.fillStyle = '#dfe9d8';
+        p.fillRect(0, 0, 1280, 1816);
+      }
+      // na arte ela está girada e com as asas mais estreitas, como quem já dobrou
+      if (qual == 'aberta') p.translate(450, 300);
+      else {
+        p.translate(640, 1100);
+        p.rotate(-0.3);
+        p.scale(0.6, 0.6);
+      }
+      const estreita = qual == 'aberta' ? 1 : Math.cos(0.6);
+      p.fillStyle = '#e07a1f';
+      for (const lado of [-1, 1])
+        for (const [x, y, raio, alto] of [
+          [215, -70, 205, 130],
+          [140, 110, 135, 120],
+        ]) {
+          p.beginPath();
+          p.ellipse(lado * x * estreita, y, raio * estreita, alto, 0, 0, 7);
+          p.fill();
+        }
+      p.fillStyle = '#2b1a10';
+      p.fillRect(-12, -200, 24, 420);
+      return folha.toDataURL('image/png').split(',')[1];
+    }),
+  );
+  const arquivo = (name: string, base64: string) => ({
+    name,
+    mimeType: 'image/png',
+    buffer: Buffer.from(base64, 'base64'),
+  });
+  await page.locator('[name="arte"]').setInputFiles(arquivo('arte.png', arte));
+  await page.locator('[name="frase"]').fill('Voa');
+  await page.locator('[name="relevo"]').setInputFiles(arquivo('relevo.png', relevo));
+  await expect(page.locator('[name="aberta"]')).toBeHidden();
+  await page.getByText('Chapa fina').click();
+  await page.locator('[name="aberta"]').setInputFiles(arquivo('aberta.png', aberta));
+  await page.getByRole('button', { name: 'Montar prévia' }).click();
+  await expect(page.locator('.figuras figure')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Salvar no ar' }).click();
+  await expect(page.locator('#folha-titulo')).toHaveText('Editar peça');
+  const guardado = await page.evaluate(() => JSON.parse(localStorage.getItem('pos-catalogo')!));
+  const { dobra } = guardado.pecas[0].relevo;
+  expect(Math.abs(dobra.giro + 17)).toBeLessThan(3);
+  expect(Math.abs(dobra.angulo - 34)).toBeLessThan(6);
+
+  await page.getByRole('button', { name: 'Ver na loja' }).first().click();
+  await page.locator('#efeito-3d > i').click();
+  await expect(page.locator('#placa .cor-da-asa')).toHaveCount(3);
+  await expect(page.locator('#placa .impressa')).toHaveCSS('opacity', '0');
 });
 
 test('o pacote para publicar leva os originais', async ({ page }) => {
