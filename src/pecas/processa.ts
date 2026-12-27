@@ -182,31 +182,44 @@ async function fazRelevo(
     }
   }
 
-  // sombras em baixa resolução: são borradas mesmo
+  // sombras
   const folga = 60;
   const X0 = Math.floor(x0 / K);
   const Y0 = Math.floor(y0 / K);
   const X1 = Math.ceil(x1 / K);
   const Y1 = Math.ceil(y1 / K);
   const area = recorta(reduz(forma, K), X0 - folga, Y0 - folga, X1 - X0 + 2 * folga, Y1 - Y0 + 2 * folga);
-  const sombra = async (mapa: Mapa, sigma: number, forca: number) => {
+  const sombra = async (mapa: Mapa, sigma: number, forca: number, menor = 0.4) => {
     const grande = pinta(borra(mapa, sigma), [44, 24, 8], forca);
-    const [folha, p] = novaFolha(Math.round(grande.width * 0.4), Math.round(grande.height * 0.4));
+    const [folha, p] = novaFolha(Math.round(grande.width * menor), Math.round(grande.height * menor));
     p.drawImage(grande, 0, 0, folha.width, folha.height);
-    return grava(folha, 'image/webp', 0.7);
+    return grava(folha, 'image/webp', menor < 1 ? 0.7 : 0.85);
   };
-  pronta.imagens['-a'] = await sombra(area, 17, 0.34);
-  if (entrada.acabamentos?.includes('transparente')) {
-    // o acrílico transparente só faz sombra de verdade na borda; espelhado ele tampa a luz
-    const fundoDaPlaca = distancias(
+  if (acrilico) {
+    // a mesma receita da "Deus é uma frequência" (ferramentas/artes/acrilico.py). O acrílico deixa a luz passar:
+    // a sombra é da borda e dos traços gravados, e o miolo fica limpo. Traço fino pede a imagem inteira
+    const bordaDaChapa = (1.1 * W) / larguraMm;
+    const ateABorda = distancias(
       Uint8Array.from(area.v, (n) => (n > 0.5 ? 1 : 0)),
       area.largura,
       area.altura,
     );
-    const borda = { ...area, v: area.v.map((n, p) => n * (fundoDaPlaca[p] > 5 ? 0.22 : 1)) };
-    pronta.imagens['-s'] = await sombra(borda, 4.2, 0.5);
-    pronta.imagens['-e'] = await sombra(area, 4.2, 0.5);
-  } else pronta.imagens['-s'] = await sombra(area, 4.2, 0.5);
+    const gravados =
+      riscos && recorta(reduz(riscos, K), X0 - folga, Y0 - folga, X1 - X0 + 2 * folga, Y1 - Y0 + 2 * folga);
+    const sol = area.v.map((n, p) => {
+      const miolo = Math.min(1, Math.max(0, ateABorda[p] - bordaDaChapa));
+      return n * 0.015 + Math.max(0, n - miolo) * 0.24 + (gravados ? gravados.v[p] * 0.5 : 0);
+    });
+    const soEspelhado = !entrada.acabamentos!.includes('transparente');
+    // espelhado ou adesivado, não passa luz nenhuma
+    const cheia = await sombra(area, 3, 0.5, 1);
+    pronta.imagens['-a'] = await sombra(area, 12, 0.05);
+    pronta.imagens['-s'] = soEspelhado ? cheia : await sombra({ ...area, v: sol }, 1.5, 1, 1);
+    if (!soEspelhado) pronta.imagens['-e'] = cheia;
+  } else {
+    pronta.imagens['-a'] = await sombra(area, 17, 0.34);
+    pronta.imagens['-s'] = await sombra(area, 4.2, 0.5);
+  }
 
   const porCento = (parte: number, todo: number) => +((parte / todo) * 100).toFixed(2);
   const relevo: Relevo = {
