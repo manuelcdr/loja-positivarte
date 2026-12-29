@@ -4,7 +4,7 @@ import { arteDe, imagemDa } from '../dados/artes';
 import { kitDe } from '../dados/kits';
 import { FAIXAS } from '../dados/precos';
 import { aoMudar, atual, loja, trocaSacola } from '../estado/loja';
-import { meusPedidos } from '../estado/pedidos';
+import { aoMudarPedidos, enderecoDoPedido, meusPedidos } from '../estado/pedidos';
 import { avisoDeDesconto, precoCheio, reais, resumoDaSacola } from '../regras/preco';
 import { escolhasDoItem, itemDaPeca, juntaItem, mudaQuantidade } from '../regras/sacola';
 import { abrePeca, voltaParaGaleria } from './abrir';
@@ -17,6 +17,9 @@ export function ligaSacola() {
   aoMudar(() => {
     if (!$('sacola').hidden) mostraSacola();
   });
+  aoMudarPedidos(() => {
+    if (!$('sacola').hidden) mostraSacola();
+  });
   $('continuar').onclick = () =>
     atual().etapa < 2 ? vaiParaEtapa(atual().etapa + 1) : poeNaSacola($('continuar'));
   $('adicionar-ja').onclick = () => poeNaSacola($('adicionar-ja'));
@@ -27,7 +30,7 @@ export function ligaSacola() {
     if ('x' in dados) return fechaSacola();
     if (dados.acompanha) {
       fechaSacola();
-      return vaiPara('pedido-' + dados.acompanha);
+      return vaiPara(dados.acompanha);
     }
     const i = Number(dados.m ?? dados.d ?? dados.r ?? dados.e);
     const item = loja.sacola[i];
@@ -125,7 +128,7 @@ function linhaDoPedido() {
   if (!pedido) return '';
   return (
     '<li style="display:block;border:0;text-align:center">' +
-    `<button class="leve" data-acompanha="${pedido.numero}">Acompanhar o pedido ${pedido.numero}</button></li>`
+    `<button class="leve" data-acompanha="${enderecoDoPedido(pedido)}">Acompanhar o pedido ${pedido.numero}</button></li>`
   );
 }
 

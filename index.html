@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Loja Positivarte</title>
+    <link rel="icon" href="icone.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icone.png" />
+    <meta name="theme-color" content="#fff5e6" />
     <meta
       name="claude:search"
       content="Loja virtual de placas decorativas com frases, da marca Positivarte. A pessoa navega por uma parede de placas filtrando pelo que quer sentir, abre uma, gira em 3D, escreve uma frase que aparece gravada no verso em MDF, escolhe caixa de presente e monta a sacola. Tem kits e desconto por quantidade. Visual creme, areia, dourado e índigo."
@@ -111,6 +114,10 @@
       <ul class="grade" id="grade"></ul>
       <div class="vazio" id="vazio" hidden></div>
     </main>
+    <footer class="pe" id="pe">
+      <nav id="pe-paginas" aria-label="Informações"></nav>
+      <p id="pe-empresa"></p>
+    </footer>
 
     <div class="bafo" id="desfoque"></div>
     <div class="tela" id="tela" role="dialog" aria-modal="true" aria-label="Sua placa" hidden>
@@ -123,6 +130,10 @@
               <path
                 d="M12 20C2 13.500 3.500 5 8.500 5c2 0 3 1.200 3.500 2.300C12.500 6.200 13.500 5 15.500 5 20.500 5 22 13.500 12 20Z"
               />
+            </svg></button
+          ><button class="ic manda" id="mandar" aria-label="Mandar esta placa para alguém">
+            <svg viewBox="0 0 24 24" class="ln">
+              <path d="M12 14.500V4M7.800 8 12 3.800 16.200 8M5 12.500V20h14v-7.500" />
             </svg>
           </button>
           <div class="tit">

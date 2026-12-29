@@ -1,5 +1,7 @@
 import { aoMudarCatalogo, carregaImagensDoAparelho } from './estado/catalogo';
+import { buscaMeusPedidos, temPedidos } from './estado/pedidos';
 import { aVenda } from './regras/catalogo';
+import { COM_SERVIDOR } from './dados/modo';
 import { $, campoDaBusca, campoDaFrase, tela } from './apoio/dom';
 import { leMemoria } from './apoio/memoria';
 import { adiantaCenarios } from './cena/adianta';
@@ -20,6 +22,7 @@ import { ligaEtapas } from './telas/etapas';
 import { ligaFolha, mostraFolha } from './telas/folha';
 import { ligaGaleria, mostraGaleria, sorteiaDeNovo } from './telas/galeria';
 import { encaixaGrade } from './telas/grade';
+import { ligaPe } from './telas/paginas';
 import { ligaPersonalizacao } from './telas/personalizar';
 import { ligaPincaDaGaleria } from './telas/pinca-galeria';
 import { fechaSacola, ligaSacola } from './telas/sacola';
@@ -69,6 +72,7 @@ ligaTelaCheia();
 ligaEtapas();
 ligaEnderecos();
 ligaFolha();
+ligaPe();
 ligaDedo();
 ligaPersonalizacao();
 ligaTeclado();
@@ -104,6 +108,8 @@ function comeca(antes?: Retomada) {
     abrePeca(peca.id, null, { escolha: peca, naSacola: antes.editando });
   else segueEndereco();
   mostraFolha();
+  // para a sacola já mostrar o caminho do último pedido
+  if (COM_SERVIDOR && temPedidos()) void buscaMeusPedidos().catch(() => {});
 }
 
 aoVivo?.snapshot?.(() => ({ filtro: loja.filtro, peca: loja.peca, editando: loja.editando }));

@@ -1,0 +1,13 @@
+# Só vale na Cloudflare: as imagens ficam guardadas uma hora e, depois, a antiga aparece enquanto a nova chega
+/artes/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/cartoes/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/cena/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/giro/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/girok/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/*
+  X-Content-Type-Options: nosniff

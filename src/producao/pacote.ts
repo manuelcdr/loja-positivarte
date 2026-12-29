@@ -1,11 +1,11 @@
 import { carregaRelevo } from '../cena/relevo';
 import { pintaRelevoPlano } from '../cena/relevo-plano';
 import { arquivoDaArte, arteDe, imagemDa } from '../dados/artes';
-import { envioDe } from '../dados/envio';
 import { A4, PLACA, SANGRIA, SUPORTE_DE_PAREDE } from '../dados/moldes';
 import { RELEVOS } from '../dados/relevos';
 import { arquivosDoItem, placasDoItem, type IdDoArquivo } from '../regras/producao';
 import { escolhasDoItem } from '../regras/sacola';
+import { quemRecebe } from '../regras/pedidos';
 import { criaDxf } from './dxf';
 import { carregaLetra, gravaPintura, pintaEstrela, pintaFrase, pintaNome } from './gravura';
 import {
@@ -251,8 +251,8 @@ async function pranchaDaFicha(pedido: Pedido, item: ItemDaSacola, id: string): P
     escreve(`“${placa.frase}”`, 4.8, true);
     y += 3;
   }
-  escreve('Para ' + pedido.entrega.nome, 3.8);
-  escreve('Envio ' + envioDe(pedido.envio).nome.toLowerCase(), 3.8);
+  escreve('Para ' + quemRecebe(pedido.entrega), 3.8);
+  escreve('Envio ' + pedido.envio.nome.toLowerCase(), 3.8);
   y = 162;
   escreve('Conferir', 5.4, true, 15);
   const tracos: Prancha['tracos'] = [];

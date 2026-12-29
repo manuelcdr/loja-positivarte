@@ -4,6 +4,10 @@ import type { Entrega, Escolha, EtapaDoPedido, ItemDaSacola, Pagamento } from '.
 export const ENTREGA_DE_EXEMPLO: Entrega = {
   nome: 'Ana Exemplo',
   email: 'ana@exemplo.com',
+  recebe: '',
+  // inventado, só passa na conta dos números
+  cpf: '111.444.777-35',
+  telefone: '',
   cep: '00000-000',
   rua: 'Rua das Placas',
   numero: '10',

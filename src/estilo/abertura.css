@@ -53,12 +53,13 @@
   background: none;
   overflow: hidden;
 }
-.tela:is(.chega, .forma) :is(.cena, #kit-longe, #kit-parede, .vistas, .volta, .fav, .lupa, .tit, .lado) {
+.tela:is(.chega, .forma)
+  :is(.cena, #kit-longe, #kit-parede, .vistas, .volta, .fav, .manda, .lupa, .tit, .lado) {
   transition:
     opacity 0.42s ease-out,
     transform 0.5s cubic-bezier(0.2, 1, 0.4, 1);
 }
-.tela.chega :is(.cena, #kit-longe, #kit-parede, .vistas, .volta, .fav, .lupa, .tit, .lado) {
+.tela.chega :is(.cena, #kit-longe, #kit-parede, .vistas, .volta, .fav, .manda, .lupa, .tit, .lado) {
   opacity: 0 !important;
   transition: none;
 }

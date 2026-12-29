@@ -5,10 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p . && vite build",
+    "build": "tsc -p . && tsc -p servidor && vite build",
+    "build:servidor": "tsc -p . && tsc -p servidor && vite build --mode servidor --outDir dist-loja && node ferramentas/servidor/monta.mjs",
+    "servidor": "npm run build:servidor && node ferramentas/servidor/local.mjs",
     "preview": "vite preview --port 4173",
-    "test": "vitest run --dir testes/regras",
+    "test": "vitest run testes/regras testes/banco testes/servidor",
     "test:tela": "npm run build && playwright test",
+    "test:servidor": "npm run build:servidor && playwright test -c playwright.servidor.config.ts",
+    "cartoes": "node ferramentas/pecas/cartoes.mjs",
     "amplia": "node ferramentas/pecas/amplia.mjs",
     "formata": "prettier --write src testes"
   },
@@ -20,12 +24,15 @@
     ]
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "prettier": "^3.10.3",
     "prettier-plugin-glsl": "^0.3.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

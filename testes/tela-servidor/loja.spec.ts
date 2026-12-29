@@ -1,0 +1,150 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { abreLoja, abrePlaca } from '../tela/apoio';
+
+async function vaiComprar(page: Page) {
+  await abreLoja(page);
+  await abrePlaca(page, 'sonho');
+  await page.locator('#adicionar-ja').click();
+  await expect(page.locator('#tela')).toBeHidden();
+  await page.locator('#abrir-sacola').click();
+  await page.locator('#pagar').click();
+  await page.locator('#preencher').click();
+  await expect(page.locator('[name=envio]')).toHaveCount(2);
+}
+
+async function compra(page: Page) {
+  await vaiComprar(page);
+  await page.locator('#finalizar').click();
+  await expect(page).toHaveURL(/#pedido-[0-9a-f]{64}$/);
+  await expect(page.locator('#folha-titulo')).toHaveText(/^Pedido \d+$/);
+  return (await page.locator('#folha-titulo').textContent())!.replace(/\D/g, '');
+}
+
+/** Um navegador só da equipe, que cria a senha pelo convite. */
+async function entra(browser: Browser, papel: 'dono' | 'oficina') {
+  const codigo = await (await fetch('http://127.0.0.1:4175/convida/' + papel)).text();
+  const page = await (await browser.newContext()).newPage();
+  await page.goto('/#convite-' + codigo);
+  await expect(page.locator('#form-convite h2')).toContainText('Crie a sua senha');
+  await page.locator('#senha').fill('curta');
+  await page.locator('#form-convite .cta').click();
+  await expect(page.locator('#erro-do-convite')).toContainText('Faltam 5 letras');
+  await page.locator('#senha').fill('uma senha bem boa');
+  await page.locator('#form-convite .cta').click();
+  await expect(page).toHaveURL(/#painel$/);
+  await expect(page.locator('#folha-titulo')).toHaveText('Pedidos');
+  return page;
+}
+
+test('compra, paga, a oficina faz e o cliente acompanha', async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  const numero = await compra(page);
+  await expect(page.locator('.agora')).toHaveText('Falta só o pagamento');
+  await page.locator('[data-teste=recusado]').click();
+  await expect(page.locator('.agora')).toHaveText('O pagamento não passou');
+  await page.locator('[data-teste=aprovado]').click();
+  await expect(page.locator('[aria-current=step]')).toContainText('Pedido recebido');
+
+  const oficina = await entra(browser, 'oficina');
+  await expect(oficina.locator('.pmenu')).toHaveCount(0);
+  await expect(oficina.locator('#folha')).not.toContainText('R$');
+  await oficina.locator(`[data-pedido="${numero}"]`).click();
+  await expect(oficina.locator('#endereco')).toContainText('CEP');
+  await expect(oficina.locator('#folha')).not.toContainText('111.444');
+  await expect(oficina.locator('#cancelar')).toHaveCount(0);
+  for (const etapa of ['Em produção', 'A embalar', 'A postar']) {
+    await oficina.locator('#avancar').click();
+    await expect(oficina.locator('#etapa-de-agora')).toHaveText(etapa);
+  }
+  await oficina.locator('#aviso-botao').click();
+  await expect(oficina.locator('#etapa-de-agora')).toHaveText('A embalar');
+  await oficina.locator('#avancar').click();
+  await expect(oficina.locator('#codigo')).toBeVisible();
+  await oficina.locator('#codigo').fill('br999');
+  await oficina.locator('#avancar').click();
+  await expect(oficina.locator('#etapa-de-agora')).toHaveText('Enviado');
+
+  await page.reload();
+  await expect(page.locator('.codigo')).toHaveText('BR999');
+  await expect(page.locator('.recado a')).toHaveAttribute('href', /objetos=BR999$/);
+});
+
+test('o dono vê o dinheiro, a nota, os e-mails, e cancela', async ({ page, browser }) => {
+  const numero = await compra(page);
+  const dono = await entra(browser, 'dono');
+  await dono.locator('[data-etapa=aguardando]').click();
+  await expect(dono.locator(`[data-pedido="${numero}"]`)).toBeVisible();
+  await page.locator('[data-teste=aprovado]').click();
+  await expect(page.locator('[aria-current=step]')).toBeVisible();
+  await dono.locator(`[data-pedido="${numero}"]`).click();
+  await expect(dono.locator('#folha')).toContainText('Pago com Pix');
+  await expect(dono.locator('.nota-fiscal')).toContainText('111.444.777-35');
+  await dono.locator('#numero-da-nota').fill('123');
+  await dono.locator('#form-nota .leve').click();
+  await expect(dono.locator('#folha')).toContainText('Nota 123 feita');
+  await dono.locator('[data-carta=pago]').click();
+  await expect(dono.frameLocator('.carta').locator('h1')).toHaveText('Tudo certo, Ana!');
+  await dono.locator('#cancelar').click();
+  await expect(dono.locator('#cancelar')).toHaveText('Toque de novo para confirmar');
+  await dono.locator('#cancelar').click();
+  await expect(dono.locator('#etapa-de-agora')).toHaveText('Cancelado');
+  await expect(dono.locator('#avancar')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.agora')).toHaveText('Seu pedido foi cancelado');
+});
+
+test('senha errada, equipe, convite copiado e sair', async ({ page, browser }) => {
+  const dono = await entra(browser, 'dono');
+  await dono.locator('[data-area=equipe]').click();
+  await expect(dono.locator('#pessoas')).toContainText('Dona Exemplo, você');
+  await dono.locator('[name=nome]').fill('Rui');
+  await dono.locator('[name=email]').fill('rui@exemplo.com');
+  await dono.locator('#form-equipe > .cta').click();
+  await expect(dono.locator('#convite-pronto')).toContainText('Convite de Rui pronto');
+  await expect(dono.locator('#convites')).toContainText('rui@exemplo.com');
+  await dono.locator('[data-desconvidar="rui@exemplo.com"]').click();
+  await expect(dono.locator('#convites')).not.toContainText('rui@exemplo.com');
+  await dono.locator('[data-sair]').click();
+  await expect(dono.locator('#form-entrar')).toBeVisible();
+
+  await page.goto('/#painel');
+  await page.locator('#email').fill('dono@exemplo.com');
+  await page.locator('#senha').fill('nao sei a senha');
+  await page.locator('#form-entrar .cta').click();
+  await expect(page.locator('#erro-de-entrar')).toHaveText('E-mail ou senha não conferem.');
+  await page.locator('#senha').fill('uma senha bem boa');
+  await page.locator('#form-entrar .cta').click();
+  await expect(page.locator('#folha-titulo')).toHaveText('Pedidos');
+  await page.reload();
+  await expect(page.locator('[data-sair]')).toBeVisible();
+});
+
+test('sem internet, a compra explica e deixa tentar de novo sem fazer dois pedidos', async ({
+  page,
+  context,
+}) => {
+  await vaiComprar(page);
+  await context.setOffline(true);
+  await page.locator('#finalizar').click();
+  await expect(page.locator('#erro-da-compra')).toContainText('Sem conexão');
+  await context.setOffline(false);
+  await page.locator('#finalizar').click();
+  await expect(page.locator('.agora')).toHaveText('Falta só o pagamento');
+  await page.goto('/#conta');
+  await expect(page.locator('[data-ver]')).toHaveCount(1);
+  await expect(page.locator('#meus-pedidos')).toContainText('Falta pagar');
+});
+
+test('o link da placa abre a placa, e o de um pedido que não existe explica', async ({ page }) => {
+  const erros: string[] = [];
+  page.on('console', (m) => m.type() == 'error' && erros.push(m.text()));
+  await page.goto('/placa/sonho');
+  await expect(page.locator('#tela')).toBeVisible();
+  await expect(page).toHaveTitle('Eu sonho alto pois a minha fé alcança | Positivarte');
+  await expect(page).toHaveURL(/\/#placa-sonho$/);
+  expect(erros.filter((e) => /Content Security/.test(e))).toEqual([]);
+  await page.goto('/#pedido-' + 'a'.repeat(64));
+  await expect(page.locator('#folha')).toContainText('Não achamos esse pedido');
+  await page.goto('/#trocas');
+  await expect(page.locator('#folha-titulo')).toHaveText('Trocas e devoluções');
+});

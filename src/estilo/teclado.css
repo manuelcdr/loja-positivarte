@@ -19,7 +19,8 @@
 .digita .tit,
 .digita .vistas,
 .digita .volta,
-.digita .fav {
+.digita .fav,
+.digita .manda {
   opacity: 0;
   pointer-events: none;
 }

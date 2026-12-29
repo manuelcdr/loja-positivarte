@@ -2,17 +2,22 @@
 
 Loja de placas decorativas em MDF, tamanho A5 (14,8 x 21 cm). A pessoa escolhe uma placa ou um kit na
 galeria, vê em 3D na mesa e na parede, escreve uma frase no verso, escolhe caixa e monta a sacola.
-Ainda é um protótipo: não tem pagamento nem banco de dados. O caminho do pedido
-(finalizar, acompanhar e painel) funciona com dados inventados, guardados só no aparelho.
+A loja existe em dois modos, com as mesmas telas. O **protótipo** (GitHub Pages, `npm run build`) guarda tudo só no
+aparelho. A **loja com servidor** (Cloudflare e Supabase, `npm run build:servidor`) tem banco, painel com senha e
+pagamento, e ainda está em teste: `EM_TESTE`, em `src/dados/modo.ts`. O caminho até vender está em
+`docs/abrir-a-loja.md`.
 
 HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 
 ## Comandos
 
 - `npm run dev` abre a loja enquanto se edita
-- `npm test` testa preço, desconto, sacola, busca e catálogo (rápido)
+- `npm test` testa as regras, o banco (um Postgres na memória) e o servidor (rápido)
 - `npm run test:tela` testa no navegador: compra, giro, voltar e o menu parado
 - `npm run amplia -- --peca <id>` amplia a arte de uma peça com IA, para o zoom e a impressão
+- `npm run test:servidor` testa a loja com servidor, no motor da Cloudflare, com um banco de mentira
+- `npm run servidor` abre a loja com servidor em http://localhost:4174
+- `npm run cartoes -- --so <id>` refaz a foto que aparece quando alguém manda o link da placa
 - `npm run build` confere os tipos e gera `dist/`, com CSS e JS dentro do `index.html`
 
 ## Onde fica cada coisa
@@ -37,6 +42,14 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 - `src/telas/folha.ts` as telas de página inteira, pelo endereço: `#comprar`, `#conta`, `#pedido-1001`,
   `#painel` e `#painel-1001`. Os pedidos só mudam por `trocaPedidos` e `trocaPedido`, em `src/estado/pedidos.ts`.
   As peças ficam em `#pecas`, `#pecas-nova` e `#pecas-editar-<id>`
+- `servidor/` o servidor da Cloudflare. `porta.ts` recebe tudo; `compra.ts` cria o pedido e **refaz o preço com
+  `src/regras/`**, sem confiar no que veio da tela; `pagamento.ts`, `frete.ts` e `correio.ts` falam com os serviços;
+  `painel.ts` e `entrada.ts` são da equipe; `paginas.ts` prepara a página para o WhatsApp e o Google
+- `supabase/migrations/` o banco. As tabelas ficam em `interno`, fora do alcance da internet: só as funções `loja_*` (com
+  o segredo do servidor) e `painel_*` (com a senha da pessoa) mexem nelas. Nunca edite uma migração já aplicada
+- `src/apoio/servidor.ts` e `src/estado/equipe.ts` o lado da tela que conversa com o servidor. `COM_SERVIDOR` separa os
+  dois modos
+- `src/dados/{empresa,envio,paginas}.ts` dados da empresa, frete e textos legais. O que está entre `[colchetes]` falta
 - `src/producao/` os arquivos da oficina. Cada um é uma `Prancha` em milímetros, e dela saem o DXF, o PDF e o
   desenho no painel. Letras e gravações viram contornos em `gravura.ts`
 - `src/estilo/` a ordem em `tudo.css` importa: um arquivo ajusta o que veio antes
@@ -107,5 +120,6 @@ Ainda têm nomes curtos. As que mais aparecem:
 - Artes finais (as com `real: false` são de teste) e descontos definitivos
 - Medidas reais dos suportes e o modelo atual do verso, também o das horizontais
 - Preço da caixa no kit: hoje é uma caixa só para o kit todo
-- Pagamento, frete de verdade, contas e pedidos no servidor. O plano é Supabase, com `src/regras/` conferindo o preço também no servidor
+- Ligar pagamento, frete e e-mails de verdade: o código está pronto e espera as chaves (`docs/abrir-a-loja.md`)
+- Peças do painel ainda ficam no aparelho; a conta do cliente também. Os pedidos já vão para o banco
 - Classes do CSS com nomes claros e a arrumação de `ferramentas/`

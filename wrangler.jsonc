@@ -1,0 +1,23 @@
+// O servidor da loja na Cloudflare. As chaves não ficam aqui: veja docs/abrir-a-loja.md
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "loja-positivarte",
+  "main": "dist-servidor/porta.js",
+  // já sai pronto de ferramentas/servidor/monta.mjs
+  "no_bundle": true,
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "dist-loja",
+    "binding": "ASSETS",
+    // o resto (artes, cenários) sai direto, sem passar pelo servidor
+    "run_worker_first": ["/", "/index.html", "/placa/*", "/kit/*", "/pago/*", "/api/*", "/sitemap.xml", "/robots.txt"]
+  },
+  "vars": {
+    // endereço e chave pública: feitos para aparecer. Quem protege os pedidos é o banco
+    "SUPABASE_URL": "https://oieadqkwpjgrjpunxrwm.supabase.co",
+    "SUPABASE_CHAVE": "sb_publishable_ZdzQGf7keiuFcQEUAv9E2Q_HfpcP22A",
+    "SITE": "https://loja-positivarte.classhug.workers.dev"
+  },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "observability": { "enabled": true }
+}

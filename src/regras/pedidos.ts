@@ -1,24 +1,28 @@
-import { envioDe } from '../dados/envio';
 import { ETAPAS, PASSOS_DO_CLIENTE } from '../dados/etapas-do-pedido';
 import { resumoDaSacola } from './preco';
-import type { Entrega, ItemDaSacola, Pagamento, Pedido } from '../tipos';
+import { arrumaCep, arrumaCpf, arrumaTelefone, cpfValido } from './documento';
+import type { Entrega, Envio, ItemDaSacola, Pagamento, Pedido } from '../tipos';
 
 const UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
 
 const PRIMEIRO_NUMERO = 1001;
 
-export function valoresDoPedido(itens: ItemDaSacola[], envio: string) {
+const centavos = (valor: number) => Math.round(valor * 100) / 100;
+
+export function valoresDoPedido(itens: ItemDaSacola[], envio: Envio) {
   const { total, valor } = resumoDaSacola(itens);
-  const frete = envioDe(envio).preco;
-  return { produtos: total + valor, desconto: valor, frete, total: total + frete };
+  const produtos = centavos(total + valor);
+  const desconto = centavos(valor);
+  return { produtos, desconto, frete: envio.preco, total: centavos(produtos - desconto + envio.preco) };
 }
 
 /** O que falta ou está errado, por campo. Vazio = pode finalizar. */
 export function confereEntrega(entrega: Entrega) {
   const erros: Partial<Record<keyof Entrega, string>> = {};
   const obrigatorios: [keyof Entrega, string][] = [
-    ['nome', 'Escreva o nome de quem recebe'],
+    ['nome', 'Escreva o seu nome'],
     ['email', 'Escreva um e-mail'],
+    ['cpf', 'Escreva o CPF'],
     ['cep', 'Escreva o CEP'],
     ['rua', 'Escreva a rua'],
     ['numero', 'Escreva o número'],
@@ -28,30 +32,49 @@ export function confereEntrega(entrega: Entrega) {
   ];
   for (const [campo, recado] of obrigatorios) if (!entrega[campo].trim()) erros[campo] = recado;
   if (!erros.email && !/^\S+@\S+\.\S+$/.test(entrega.email.trim())) erros.email = 'Confira o e-mail';
+  if (!erros.cpf && !cpfValido(entrega.cpf)) erros.cpf = 'Confira o CPF';
+  if (entrega.telefone.trim() && !/^\d{10,11}$/.test(entrega.telefone.replace(/\D/g, '')))
+    erros.telefone = 'Escreva com o DDD';
   if (!erros.cep && entrega.cep.replace(/\D/g, '').length != 8) erros.cep = 'O CEP tem 8 números';
   if (!erros.uf && !UFS.includes(entrega.uf.trim().toUpperCase())) erros.uf = 'Use a sigla, como SP';
   return erros;
 }
 
+/** Sem espaços sobrando e com os números no formato de sempre. */
+export function arrumaEntrega(entrega: Entrega): Entrega {
+  const limpa = Object.fromEntries(Object.entries(entrega).map(([k, v]) => [k, v.trim()]));
+  const { cpf, telefone, cep, uf, email, ...resto } = limpa as unknown as Entrega;
+  return {
+    ...resto,
+    email: email.toLowerCase(),
+    cpf: arrumaCpf(cpf),
+    telefone: arrumaTelefone(telefone),
+    cep: arrumaCep(cep),
+    uf: uf.toUpperCase(),
+  };
+}
+
+export const quemRecebe = (entrega: Entrega) => entrega.recebe || entrega.nome;
+
 /** Copia a sacola e os valores: o pedido não muda se a loja mudar. */
 export function novoPedido(
   pedidos: Pedido[],
-  dados: { itens: ItemDaSacola[]; entrega: Entrega; envio: string; pagamento: Pagamento },
+  dados: { itens: ItemDaSacola[]; entrega: Entrega; envio: Envio; pagamento: Pagamento },
   em: number,
 ): Pedido {
-  const limpa = Object.fromEntries(Object.entries(dados.entrega).map(([k, v]) => [k, v.trim()]));
-  const entrega = limpa as unknown as Entrega;
-  const cep = entrega.cep.replace(/\D/g, '');
   return {
     ...dados,
     numero: Math.max(PRIMEIRO_NUMERO - 1, ...pedidos.map((p) => p.numero)) + 1,
     itens: structuredClone(dados.itens),
-    entrega: { ...entrega, uf: entrega.uf.toUpperCase(), cep: cep.slice(0, 5) + '-' + cep.slice(5) },
+    entrega: arrumaEntrega(dados.entrega),
     valores: valoresDoPedido(dados.itens, dados.envio),
     historico: [{ etapa: 'novo', em }],
     rastreio: '',
   };
 }
+
+/** Pode ser feito? No protótipo ninguém cobra, então todo pedido vale como pago. */
+export const estaPago = (pedido: Pedido) => (pedido.situacao ?? 'pago') == 'pago';
 
 export const etapaDoPedido = (pedido: Pedido) =>
   ETAPAS.find((x) => x.id == pedido.historico.at(-1)!.etapa) ?? ETAPAS[0];

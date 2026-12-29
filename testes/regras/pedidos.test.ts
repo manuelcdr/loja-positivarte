@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ETAPAS, PASSOS_DO_CLIENTE } from '../../src/dados/etapas-do-pedido';
-import { envioDe } from '../../src/dados/envio';
+import { tabelaDeFrete } from '../../src/regras/frete';
 import { ENTREGA_DE_EXEMPLO, PEDIDOS_DE_EXEMPLO } from '../../src/dados/pedidos-de-exemplo';
 import { existeArte } from '../../src/dados/artes';
 import {
@@ -17,6 +17,7 @@ import { arquivosDoItem } from '../../src/regras/producao';
 import { itemDaPeca } from '../../src/regras/sacola';
 import type { Escolha, ItemDaSacola, Pedido } from '../../src/tipos';
 
+const [ECONOMICO, RAPIDO] = tabelaDeFrete('01001-000', []);
 const sonho: Escolha = {
   id: 'sonho',
   versao: 'par',
@@ -31,7 +32,7 @@ const item = (mudancas: Partial<Escolha> = {}, quantidade = 1): ItemDaSacola => 
   quantidade,
 });
 const pedido = (pedidos: Pedido[] = [], itens = [item()]) =>
-  novoPedido(pedidos, { itens, entrega: ENTREGA_DE_EXEMPLO, envio: 'rapido', pagamento: 'pix' }, 100);
+  novoPedido(pedidos, { itens, entrega: ENTREGA_DE_EXEMPLO, envio: RAPIDO, pagamento: 'pix' }, 100);
 const ate = (etapa: string) => {
   let p = pedido();
   for (let em = 101; etapaDoPedido(p).id != etapa; em++) p = avancaPedido(p, em, 'br1');
@@ -40,11 +41,11 @@ const ate = (etapa: string) => {
 
 describe('fechar o pedido', () => {
   it('soma o frete e tira o desconto', () => {
-    const v = valoresDoPedido([item({ efeito3d: false, frase: '' }, 3)], 'economico');
+    const v = valoresDoPedido([item({ efeito3d: false, frase: '' }, 3)], ECONOMICO);
     expect(v).toEqual({
       produtos: 120,
       desconto: 12,
-      frete: envioDe('economico').preco,
+      frete: ECONOMICO.preco,
       total: 108 + v.frete,
     });
   });
@@ -65,7 +66,7 @@ describe('fechar o pedido', () => {
   it('arruma o CEP, o estado e os espaços', () => {
     const entrega = { ...ENTREGA_DE_EXEMPLO, nome: ' Ana ', cep: '01310100', uf: 'sp' };
     expect(confereEntrega(entrega)).toEqual({});
-    const p = novoPedido([], { itens: [item()], entrega, envio: 'rapido', pagamento: 'pix' }, 1);
+    const p = novoPedido([], { itens: [item()], entrega, envio: RAPIDO, pagamento: 'pix' }, 1);
     expect(p.entrega).toMatchObject({ nome: 'Ana', cep: '01310-100', uf: 'SP' });
   });
 

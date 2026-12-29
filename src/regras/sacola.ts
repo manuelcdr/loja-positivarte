@@ -4,6 +4,9 @@ import { RELEVOS } from '../dados/relevos';
 import { quantasFrases } from './preco';
 import type { Escolha, ItemDaSacola } from '../tipos';
 
+/** Mais que isso não cabe no verso. É o mesmo limite do campo, no index.html. */
+export const MAIOR_FRASE = 90;
+
 /** O que vai para a sacola: só o que vale para o pedido, sem frase vazia nem efeito 3D em placa que não tem. */
 export function itemDaPeca(escolha: Escolha): Escolha {
   const artes = escolha.kit ? kitDe(escolha.kit).artes : [escolha.id];

@@ -52,6 +52,28 @@
   z-index: 3;
   box-shadow: none;
 }
+.manda {
+  position: absolute;
+  z-index: 3;
+  top: 166px;
+  right: 12px;
+  background: #fff5e6a6;
+}
+.deit .manda {
+  top: 62px;
+}
+.palco[data-v='kit'] .manda {
+  top: 62px;
+  right: 112px;
+}
+@media (min-width: 900px) {
+  .manda,
+  .deit .manda,
+  .palco[data-v='kit'] .manda {
+    top: 166px;
+    right: 12px;
+  }
+}
 .pos,
 .cena {
   transform: translateY(0%) scale(1);

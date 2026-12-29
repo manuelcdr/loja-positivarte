@@ -12,6 +12,8 @@ describe('catálogo', () => {
   });
   it.each(ARTES.map((a) => [a.id, a] as const))('%s tem a imagem', (_, arte) => {
     expect(existsSync('public/' + imagemDa(arte))).toBe(true);
+    // a foto do link, para o WhatsApp e o Google. Falta? npm run cartoes -- --so <id>
+    expect(existsSync(`public/cartoes/${arte.id}.jpg`), 'cartão de ' + arte.id).toBe(true);
   });
   it.each(Object.keys(RELEVOS))('relevo de %s tem todas as folhas', (id) => {
     const doEspelho = RELEVOS[id].acabamentos?.includes('transparente') ? ['-e'] : [];

@@ -1,0 +1,261 @@
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { compraDeTeste, criaLoja, ITEM, SITE } from './apoio';
+
+let l: Awaited<ReturnType<typeof criaLoja>>;
+beforeAll(async () => {
+  l = await criaLoja();
+});
+// cada teste é uma pessoa nova: o limite de tentativas não pode juntar um com o outro
+beforeEach(() => l.db.exec('delete from interno.tentativas'));
+
+describe('a compra', () => {
+  it('cria o pedido com o preço daqui e devolve só o que o cliente pode ver', async () => {
+    const { status, pedido } = await l.compra();
+    expect(status).toBe(201);
+    expect(pedido).toMatchObject({ numero: 1001, situacao: 'aguardando', valores: { total: 98, frete: 18 } });
+    expect(pedido.codigo).toMatch(/^[0-9a-f]{64}$/);
+    // a peça não vem em dourado: vale o acabamento que ela tem
+    expect(pedido.itens[0].acabamento).toBe('prata');
+    const visto = JSON.stringify((await l.cliente.pede('/api/pedidos/' + pedido.codigo)).dados);
+    for (const segredo of ['Rua', 'exemplo.com', '111.444', '00000-000', 'Ana Exemplo'])
+      expect(visto).not.toContain(segredo);
+  });
+
+  it('dois toques em finalizar fazem um pedido só', async () => {
+    const corpo = compraDeTeste();
+    const [a, b] = await Promise.all([
+      l.cliente.pede('/api/pedidos', corpo),
+      l.cliente.pede('/api/pedidos', corpo),
+    ]);
+    expect(a.dados.pedido.numero).toBe(b.dados.pedido.numero);
+  });
+
+  it('não aceita o preço que veio do navegador', async () => {
+    const r = await l.compra({ total: 1 });
+    expect(r.status).toBe(409);
+    expect(r.dados).toMatchObject({ codigo: 'preco', envios: [{ preco: 18 }, { preco: 32 }] });
+  });
+
+  it('confere tudo o que chega', async () => {
+    const ruim = async (mudancas: object) => (await l.compra(mudancas as never)).status;
+    expect(await ruim({ itens: [] })).toBe(422);
+    expect(await ruim({ itens: [{ ...ITEM, id: 'nao-existe' }] })).toBe(422);
+    expect(await ruim({ itens: [{ ...ITEM, id: 'constructor' }] })).toBe(422);
+    expect(await ruim({ itens: [{ ...ITEM, quantidade: 0.5 }] })).toBe(422);
+    expect(await ruim({ itens: [{ ...ITEM, quantidade: -1 }] })).toBe(422);
+    expect(await ruim({ itens: [{ ...ITEM, frase: 'a'.repeat(91) }] })).toBe(422);
+    expect(await ruim({ itens: [{ ...ITEM, versao: 'gratis' }] })).toBe(422);
+    expect(await ruim({ entrega: null })).toBe(422);
+    expect(await ruim({ pagamento: 'fiado' })).toBe(400);
+    expect(await ruim({ envio: 'teletransporte' })).toBe(409);
+    expect(await ruim({ chave: '1' })).toBe(400);
+  });
+
+  it('o CPF precisa ser possível', async () => {
+    const { entrega } = compraDeTeste();
+    const r = await l.compra({ entrega: { ...entrega, cpf: '111.444.777-36' } });
+    expect(r).toMatchObject({ status: 422, dados: { erros: { cpf: 'Confira o CPF' } } });
+  });
+
+  it('o frete muda com o CEP, e a sacola conta', async () => {
+    const pede = async (cep: string, quantidade = 1) =>
+      (await l.cliente.pede('/api/frete', { cep, itens: [{ ...ITEM, quantidade }] })).dados[0].preco;
+    expect(await pede('01001-000')).toBe(18);
+    expect(await pede('69900-000')).toBeGreaterThan(18);
+    expect(await pede('01001-000', 10)).toBeGreaterThan(18);
+  });
+
+  it('acha o endereço do CEP, e segue sem ele se o serviço cair', async () => {
+    l.fora['viacep.com.br'] = () =>
+      Response.json({ logradouro: 'Rua A', bairro: 'B', localidade: 'C', uf: 'SP' });
+    expect((await l.cliente.pede('/api/cep/01001000')).dados).toEqual({
+      rua: 'Rua A',
+      bairro: 'B',
+      cidade: 'C',
+      uf: 'SP',
+    });
+    l.fora['viacep.com.br'] = () => Response.json({ erro: 'true' });
+    expect((await l.cliente.pede('/api/cep/99999999')).dados).toBe(null);
+    delete l.fora['viacep.com.br'];
+    expect(await l.cliente.pede('/api/cep/01001000')).toMatchObject({ status: 200, dados: null });
+    expect((await l.cliente.pede('/api/cep/../segredo')).status).not.toBe(200);
+  });
+
+  it('outra página não consegue comprar em nome da pessoa', async () => {
+    const r = await l.cliente.pede('/api/pedidos', compraDeTeste(), { origin: 'https://outro.site' });
+    expect(r.status).toBe(403);
+  });
+
+  it('não deixa fazer pedidos sem parar', async () => {
+    const robo = l.navegador('9.9.9.9');
+    let status = 0;
+    for (let i = 0; i < 21; i++) ({ status } = await robo.pede('/api/pedidos', compraDeTeste()));
+    expect(status).toBe(429);
+  });
+
+  it('com o banco fora do ar, explica sem mostrar o erro', async () => {
+    const certo = l.fora['banco.teste'];
+    delete l.fora['banco.teste'];
+    const r = await l.compra();
+    l.fora['banco.teste'] = certo;
+    expect(r).toMatchObject({ status: 503, dados: { codigo: 'fora-do-ar' } });
+  });
+});
+
+describe('o pagamento de teste', () => {
+  const paga = (codigo: string, estado: string) =>
+    l.cliente.pede(`/api/pedidos/${codigo}/pagar-teste`, { estado });
+
+  it('recusado deixa tentar de novo, com outro jeito de pagar', async () => {
+    const { pedido } = await l.compra();
+    expect((await paga(pedido.codigo!, 'recusado')).dados).toMatchObject({
+      situacao: 'aguardando',
+      cobranca: { estado: 'recusado' },
+    });
+    const outro = await l.cliente.pede(`/api/pedidos/${pedido.codigo}/pagar`, { pagamento: 'cartao' });
+    expect(outro.dados).toMatchObject({ pagar: '', pedido: { pagamento: 'cartao' } });
+    expect((await paga(pedido.codigo!, 'aprovado')).dados.situacao).toBe('pago');
+    expect((await l.cliente.pede(`/api/pedidos/${pedido.codigo}/pagar`, { pagamento: 'pix' })).status).toBe(
+      409,
+    );
+  });
+
+  it('vencido cancela só aquele', async () => {
+    const [a, b] = [await l.compra(), await l.compra()];
+    expect((await paga(a.pedido.codigo!, 'vencido')).dados).toMatchObject({
+      situacao: 'cancelado',
+      cobranca: { estado: 'vencido' },
+    });
+    expect((await l.cliente.pede('/api/pedidos/' + b.pedido.codigo)).dados.situacao).toBe('aguardando');
+  });
+});
+
+describe('o painel', () => {
+  it('sem entrar, não mostra nada', async () => {
+    for (const caminho of ['/api/eu', '/api/painel/pedidos', '/api/painel/equipe'])
+      expect((await l.cliente.pede(caminho)).status, caminho).toBe(401);
+  });
+
+  it('o convite vale uma vez, e a senha entra e sai', async () => {
+    const codigo = await l.convida('nova@exemplo.com');
+    const x = l.navegador('3.3.3.3');
+    expect((await x.pede('/api/convite', { codigo })).dados.email).toBe('nova@exemplo.com');
+    expect((await x.pede('/api/convite/aceitar', { codigo, senha: 'curta' })).status).toBe(400);
+    expect((await x.pede('/api/convite/aceitar', { codigo, senha: 'uma senha boa' })).dados.papel).toBe(
+      'dono',
+    );
+    expect((await x.pede('/api/convite/aceitar', { codigo, senha: 'outra senha boa' })).status).toBe(404);
+    const y = l.navegador('3.3.3.4');
+    expect(await y.pede('/api/entrar', { email: 'nova@exemplo.com', senha: 'errada errada' })).toMatchObject({
+      status: 401,
+      dados: { recado: 'E-mail ou senha não conferem.' },
+    });
+    const entrou = await y.pede('/api/entrar', { email: ' Nova@exemplo.com ', senha: 'uma senha boa' });
+    expect(entrou.status).toBe(200);
+    expect(entrou.cabecalhos.get('set-cookie')).toMatch(/HttpOnly; Secure; SameSite=Strict/);
+    expect(entrou.texto).not.toContain('access');
+    await y.pede('/api/sair', {});
+    expect((await y.pede('/api/eu')).status).toBe(401);
+  });
+
+  it('a entrada se renova sozinha quando vence', async () => {
+    l.relogio.validade = -10;
+    const dono = await l.entra('dono').catch((e) => e);
+    // a primeira chave já nasce vencida: entrar falha, mas ninguém fica de fora por isso depois
+    l.relogio.validade = 3600;
+    expect(dono).toBeInstanceOf(Error);
+    const x = l.navegador('3.3.3.5');
+    l.relogio.validade = 30;
+    await x.pede('/api/entrar', { email: 'dono@exemplo.com', senha: 'senha bem comprida' });
+    l.relogio.validade = 3600;
+    const antes = x.cookie();
+    expect((await x.pede('/api/eu')).status).toBe(200);
+    expect(x.cookie()).not.toBe(antes);
+  });
+
+  it('o dono leva o pedido até o fim, e a oficina só vê o que precisa', async () => {
+    const dono = await l.entra('dono');
+    const oficina = await l.entra('oficina');
+    const { pedido } = await l.compra();
+    const { numero, codigo } = pedido;
+    const muda = (de: string, para: string, rastreio?: string) =>
+      oficina.pede(`/api/painel/pedidos/${numero}/etapa`, { de, para, rastreio });
+    expect((await muda('novo', 'producao')).status).toBe(409);
+    await l.cliente.pede(`/api/pedidos/${codigo}/pagar-teste`, { estado: 'aprovado' });
+    const { dados: lista, texto } = await oficina.pede('/api/painel/pedidos');
+    expect(lista.map((p: { numero: number }) => p.numero)).toContain(numero);
+    for (const segredo of ['111.444', 'exemplo.com', '"valores"', codigo!])
+      expect(texto).not.toContain(segredo);
+    expect((await muda('novo', 'producao')).dados.historico).toHaveLength(2);
+    expect((await muda('novo', 'producao')).dados).toMatchObject({ codigo: 'mudou' });
+    await muda('producao', 'embalar');
+    await muda('embalar', 'postar');
+    expect((await muda('postar', 'enviado', ' ')).status).toBe(400);
+    expect((await muda('postar', 'enviado', 'br1')).dados.rastreio).toBe('BR1');
+    expect((await oficina.pede(`/api/painel/pedidos/${numero}/nota`, { nota: '1' })).status).toBe(403);
+    expect((await oficina.pede(`/api/painel/pedidos/${numero}/cancelar`, {})).status).toBe(403);
+    expect((await oficina.pede(`/api/painel/pedidos/${numero}/carta/pago`)).status).toBe(403);
+    expect((await oficina.pede('/api/painel/equipe')).status).toBe(403);
+    expect((await dono.pede(`/api/painel/pedidos/${numero}/nota`, { nota: ' 55 ' })).dados.nota).toBe('55');
+    const carta = await dono.pede(`/api/painel/pedidos/${numero}/carta/enviado`);
+    expect(carta.dados.html).toContain('BR1');
+    expect((await dono.pede(`/api/painel/pedidos/${numero}/cancelar`, {})).dados.situacao).toBe('devolvido');
+  });
+
+  it('convida, troca a senha e tira alguém da equipe', async () => {
+    const dono = await l.entra('dono');
+    const { dados } = await dono.pede('/api/painel/equipe', {
+      nome: 'Bia',
+      email: 'bia@exemplo.com',
+      papel: 'oficina',
+    });
+    expect(dados.link).toMatch(/^https:\/\/loja\.teste\/#convite-[0-9a-f]{64}$/);
+    expect((await dono.pede('/api/painel/equipe')).dados.convites[0]).toMatchObject({
+      nome: 'Bia',
+      papel: 'oficina',
+    });
+    const bia = l.navegador('4.4.4.4');
+    await bia.pede('/api/convite/aceitar', {
+      codigo: dados.link.split('convite-')[1],
+      senha: 'senha da bia',
+    });
+    expect((await bia.pede('/api/eu')).dados).toMatchObject({ nome: 'Bia', papel: 'oficina' });
+    const { pessoas } = (await dono.pede('/api/painel/equipe')).dados;
+    await dono.pede('/api/painel/equipe/tirar', {
+      pessoa: pessoas.find((p: { nome: string }) => p.nome == 'Bia').id,
+    });
+    expect((await bia.pede('/api/painel/pedidos')).status).toBe(403);
+  });
+
+  it('põe os exemplos em cada etapa e apaga os testes', async () => {
+    const dono = await l.entra('dono');
+    await dono.pede('/api/painel/apagar-testes', {});
+    const { dados } = await dono.pede('/api/painel/exemplos', {});
+    expect(dados).toHaveLength(4);
+    expect(new Set(dados.map((p: { historico: unknown[] }) => p.historico.length)).size).toBeGreaterThan(2);
+  });
+});
+
+describe('as páginas', () => {
+  it('o link da placa leva o nome e a foto dela', async () => {
+    const { texto, cabecalhos } = await l.cliente.pede('/placa/sonho');
+    expect(texto).toContain('<title>Eu sonho alto pois a minha fé alcança | Positivarte</title>');
+    expect(texto).toContain(`<meta property="og:image" content="${SITE}/cartoes/sonho.jpg">`);
+    expect(texto).toContain('/#placa-sonho');
+    expect(texto).toContain('<base href="/">');
+    expect(cabecalhos.get('x-robots-tag')).toBe('noindex');
+    expect(cabecalhos.get('content-security-policy')).toContain("frame-ancestors 'none'");
+  });
+
+  it('o do kit também, e o que não existe volta para a loja', async () => {
+    expect((await l.cliente.pede('/kit/elementos')).texto).toContain('og:title" content="Kit ');
+    for (const caminho of ['/placa/nada', '/placa/', '/kit/sonho', '/placa/sonho/x', '/placa/%3Cscript%3E'])
+      expect((await l.cliente.pede(caminho)).status, caminho).toBe(302);
+  });
+
+  it('o mapa do site só tem as peças de verdade', async () => {
+    const { texto } = await l.cliente.pede('/sitemap.xml');
+    expect(texto).toContain('/placa/sonho<');
+    expect(texto).not.toContain('/placa/promessa<');
+  });
+});

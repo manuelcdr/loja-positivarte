@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "include": [".", "../testes/servidor", "../testes/banco"],
+  "compilerOptions": { "types": ["node", "vite/client"] }
+}

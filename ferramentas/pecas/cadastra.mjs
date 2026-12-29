@@ -1,5 +1,6 @@
 // Cadastra peças no catálogo do site, com o mesmo processamento do painel (src/pecas/processa.ts),
 // rodando num navegador sem tela. Uso em .claude/skills/cadastrar-peca/SKILL.md
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -127,6 +128,7 @@ function remove(id) {
   writeFileSync(RELEVOS, JSON.stringify(relevos) + '\n');
   for (const folha of ['', '-alta', '-alta-b', '-b', '-m', '-s', '-a', '-e', '-c'])
     rmSync(resolve(ARTES, nomeDaFolha(id, folha)), { force: true });
+  rmSync(resolve(RAIZ, `public/cartoes/${id}.jpg`), { force: true });
   console.log('Removida: ' + id);
 }
 
@@ -275,6 +277,13 @@ async function cadastra({ pecas, mudancas }) {
     console.log(`mudou ${id}: ${JSON.stringify(mudanca)}`);
   }
   gravaCatalogo(catalogo);
+  // a foto do link sai da própria cena, então só dá para tirar com a peça já no catálogo
+  if (prontas.length)
+    execFileSync(
+      process.execPath,
+      [resolve(import.meta.dirname, 'cartoes.mjs'), '--so', prontas.map((p) => p.pronta.id).join(',')],
+      { stdio: 'inherit' },
+    );
   console.log('\nGravado. Agora rode npm test e npm run build.');
 }
 

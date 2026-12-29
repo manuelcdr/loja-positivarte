@@ -1,17 +1,6 @@
 import { guardaMemoria, leMemoria } from '../apoio/memoria';
+import { SEM_DADOS } from '../dados/sem-dados';
 import type { Entrega } from '../tipos';
-
-export const SEM_DADOS: Entrega = {
-  nome: '',
-  email: '',
-  cep: '',
-  rua: '',
-  numero: '',
-  complemento: '',
-  bairro: '',
-  cidade: '',
-  uf: '',
-};
 
 let dados: Entrega = { ...SEM_DADOS, ...leMemoria<Partial<Entrega>>('conta', {}) };
 

@@ -90,6 +90,11 @@ export type Pagamento = 'pix' | 'cartao';
 export interface Entrega {
   nome: string;
   email: string;
+  /** quem recebe, se não for quem comprou. A nota sai sempre no nome de quem comprou */
+  recebe: string;
+  /** a nota fiscal pede */
+  cpf: string;
+  telefone: string;
   cep: string;
   rua: string;
   numero: string;
@@ -99,20 +104,66 @@ export interface Entrega {
   uf: string;
 }
 
+/** Uma opção de envio, como foi mostrada na compra. */
+export interface Envio {
+  id: string;
+  nome: string;
+  prazo: string;
+  /** em reais */
+  preco: number;
+}
+
+export type SituacaoDoPagamento = 'aguardando' | 'pago' | 'cancelado' | 'devolvido';
+export type TipoDeAviso = 'recebido' | 'pago' | 'enviado' | 'cancelado';
+
 export interface Pedido {
   numero: number;
+  /** o que vai no link de quem comprou. Só os pedidos do servidor têm: no aparelho basta o número */
+  codigo?: string;
   itens: ItemDaSacola[];
   entrega: Entrega;
-  /** id em src/dados/envio.ts */
-  envio: string;
+  envio: Envio;
   pagamento: Pagamento;
   /** em reais, como foi cobrado: mudar o preço da loja depois não muda o pedido */
   valores: { produtos: number; desconto: number; frete: number; total: number };
   /** a última é a etapa de agora. em = quando entrou nela, em milissegundos */
   historico: { etapa: EtapaDoPedido; em: number }[];
   rastreio: string;
+  /** sem ela, vale como pago: é o protótipo, onde ninguém cobra */
+  situacao?: SituacaoDoPagamento;
+  cobranca?: Cobranca;
+  /** o número da nota fiscal, anotado no painel */
+  nota?: string;
+  /** os e-mails do pedido. em = quando saiu; null = ainda na fila */
+  avisos?: { tipo: TipoDeAviso; em: number | null; como: string }[];
+  /** comprado antes de a loja abrir */
+  teste?: boolean;
   /** posto pelo botão de exemplos do painel: não é compra de quem usa este aparelho */
   exemplo?: true;
+}
+
+/** O que se sabe do pagamento, contado pelo serviço que cobra. */
+export interface Cobranca {
+  servico?: 'teste' | 'mercadopago';
+  estado?:
+    | 'recusado'
+    | 'aprovado'
+    | 'vencido'
+    | 'cancelado'
+    | 'devolvido'
+    /** pagou outro valor, ou pagou depois de o pedido vencer: alguém precisa olhar */
+    | 'valor-errado'
+    | 'pago-depois';
+  recibo?: string;
+  /** outro pagamento aprovado para o mesmo pedido: é preciso devolver */
+  repetido?: string;
+}
+
+/** Alguém da equipe. A oficina vê só o que precisa para fazer e postar. */
+export interface Pessoa {
+  nome: string;
+  email: string;
+  papel: 'dono' | 'oficina';
 }
 
 export interface Filtro {

@@ -20,6 +20,7 @@ import { ACABAMENTOS, acabamentoNaPeca, aceitaMdf, nomeNoPainel } from '../dados
 import { arteDe, imagemDa } from '../dados/artes';
 import { SUGESTOES } from '../dados/frases';
 import { KITS } from '../dados/kits';
+import { COM_SERVIDOR } from '../dados/modo';
 import { PRECO } from '../dados/precos';
 import { RELEVOS } from '../dados/relevos';
 import { SENTIMENTOS } from '../dados/sentimentos';
@@ -29,6 +30,7 @@ import { precoCheio, precoComDesconto, quantasFrases, quantasPlacas, reais } fro
 import { voltaParaGaleria } from './abrir';
 import { cartaoDoKit } from './cartoes';
 import { mostraDiferenciais } from './diferenciais';
+import { manda } from './compartilha';
 import { marcaEtapa, vaiParaEtapa } from './etapas';
 import { alternaFavorita } from './galeria';
 import type { Acabamento, Relevo, Versao, Vista } from '../tipos';
@@ -240,6 +242,13 @@ export function ligaPersonalizacao() {
   $('sem-caixa').onclick = () => escolheCaixa(false);
   $('voltar').onclick = voltaParaGaleria;
   $('favoritar').onclick = () => alternaFavorita(atual().id);
+  $('mandar').onclick = () => {
+    const kit = kitAberto();
+    const [tipo, id] = kit ? ['kit', kit.id] : ['placa', atual().id];
+    // com servidor, o link leva a foto e o nome da placa para a prévia da conversa
+    const url = COM_SERVIDOR ? `/${tipo}/${id}` : `#${tipo}-${id}`;
+    void manda(kit ? 'Kit ' + kit.nome : arteDe(id).frase, new URL(url, location.href).href);
+  };
 }
 
 const trocaVersao = (versao: Versao) => {

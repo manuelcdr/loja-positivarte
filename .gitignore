@@ -1,4 +1,8 @@
 node_modules
 dist
+dist-loja
+dist-servidor
+.wrangler
+testes/banco/.supabase.mjs
 test-results
 __pycache__
