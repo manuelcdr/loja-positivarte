@@ -51,8 +51,9 @@ export async function frete(a: Ambiente, corpo: Corpo, quem: string) {
 
 export async function cep(numero: string) {
   if (!/^\d{8}$/.test(numero)) throw new Recado(400, 'O CEP tem 8 números', 'confira');
-  // o mesmo CEP dá sempre o mesmo endereço: o aparelho pode guardar
-  return json(await enderecoDoCep(numero), 200, { 'cache-control': 'public, max-age=86400' });
+  const endereco = await enderecoDoCep(numero);
+  // o mesmo CEP dá sempre o mesmo endereço: o aparelho pode guardar. O "não achei" não, pode ter sido só uma falha
+  return json(endereco, 200, endereco ? { 'cache-control': 'public, max-age=86400' } : {});
 }
 
 export async function criaPedido(a: Ambiente, corpo: Corpo, quem: string, site: string) {
