@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { abreLoja, abrePlaca, corDoEspelho } from './apoio';
+import { abreLoja, abrePlaca, corDoEspelho, quandoParar } from './apoio';
 
 test('compra uma placa com frase e caixa, passando pelas três etapas', async ({ page }) => {
   await abreLoja(page);
@@ -75,7 +75,7 @@ test('o acabamento do acrílico vai para a sacola e volta ao editar', async ({ p
   await page.goto('/#placa-deus');
   const dourado = page.locator('[data-acabamento="dourado"]');
   await expect(dourado).toBeHidden();
-  const altura = await page.locator('#paineis').evaluate((x) => x.scrollHeight);
+  const altura = await quandoParar(() => page.locator('#paineis').evaluate((x) => x.scrollHeight));
   await page.locator('#efeito-3d').click();
   await dourado.click();
   await expect(page.locator('#efeito-3d-nome')).toHaveText('Espelhado dourado');

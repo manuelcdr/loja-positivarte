@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { abreLoja } from './apoio';
+import { abreLoja, quandoParar } from './apoio';
 
 test('muda o preço padrão e o desconto, e a loja acompanha', async ({ page }) => {
   await abreLoja(page);
@@ -90,19 +90,7 @@ test('material em falta desliga o efeito 3D sem mudar a altura do painel', async
   await page.goto('/#placa-sorrir');
   await expect(page.locator('#efeito-3d')).toBeEnabled();
   const altura = () => page.locator('#paineis').evaluate((x: HTMLElement) => x.offsetHeight);
-  // o painel ainda cresce enquanto a placa abre: mede só quando parou
-  let antes = 0;
-  await expect
-    .poll(
-      async () => {
-        const agora = await altura();
-        const parou = agora == antes;
-        antes = agora;
-        return parou;
-      },
-      { intervals: [400] },
-    )
-    .toBe(true);
+  const antes = await quandoParar(altura);
   await page.goto('/#materiais');
   await page.locator('[data-material=dourado]').click();
   await expect(page.locator('[data-material=dourado]')).toContainText('Não tenho');

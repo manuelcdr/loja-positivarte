@@ -52,3 +52,20 @@ export const corDoEspelho = (page: Page) =>
       if (data[i + 3] > 250) ([0, 1, 2].forEach((k) => (soma[k] += data[i + k])), soma[3]++);
     return soma.slice(0, 3).map((x) => Math.round(x / (soma[3] || 1)));
   });
+
+/** O painel ainda cresce enquanto a placa abre: espera parar antes de devolver a medida. */
+export async function quandoParar(medida: () => Promise<number>) {
+  let antes = NaN;
+  await expect
+    .poll(
+      async () => {
+        const agora = await medida();
+        const parou = agora == antes;
+        antes = agora;
+        return parou;
+      },
+      { intervals: [400] },
+    )
+    .toBe(true);
+  return antes;
+}
