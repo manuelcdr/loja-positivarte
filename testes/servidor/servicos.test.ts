@@ -70,6 +70,28 @@ const paga = (id: string, codigo: string, mudancas: object = {}) =>
   });
 const situacaoDe = async (codigo: string) => (await l.cliente.pede('/api/pedidos/' + codigo)).dados;
 
+describe('esqueci minha senha', () => {
+  it('manda o link só para quem é da equipe, responde igual para todos, e ele troca a senha', async () => {
+    await l.entra('dono');
+    const pede = (email: string) => l.navegador('5.5.5.5').pede('/api/senha', { email });
+    const cartas = () => l.saidas.filter((s) => s.url.includes('resend') && /senha/i.test(s.corpo.subject));
+    const estranho = await pede('ninguem@exemplo.com');
+    expect(cartas()).toHaveLength(0);
+    const dono = await pede(' Dono@exemplo.com ');
+    expect(dono.dados).toEqual(estranho.dados);
+    expect(cartas()).toHaveLength(1);
+    expect(cartas()[0].corpo.to).toEqual(['dono@exemplo.com']);
+    const codigo = cartas()[0].corpo.text.match(/#convite-([0-9a-f]{64})/)[1];
+    expect(dono.texto).not.toContain(codigo);
+    const novo = l.navegador('6.6.6.6');
+    await novo.pede('/api/convite/aceitar', { codigo, senha: 'outra senha comprida' });
+    expect((await novo.pede('/api/eu')).dados).toMatchObject({ papel: 'dono' });
+    // no máximo três por hora para o mesmo endereço
+    for (let i = 0; i < 4; i++) await pede('dono@exemplo.com');
+    expect(cartas()).toHaveLength(3);
+  });
+});
+
 describe('Mercado Pago', () => {
   it('abre a cobrança com o total e só o jeito de pagar escolhido', async () => {
     const { dados, pedido } = await compra();

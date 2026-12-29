@@ -7,7 +7,7 @@ import { procuraCupom } from './cupons';
 import { entra, quemEntrou, sai, SEM_COOKIE } from './entrada';
 import { mapaDoSite, pagina, robos } from './paginas';
 import { assinaturaConfere, confirmaPagamento } from './pagamento';
-import { aceitaConvite, eu, painel, verConvite } from './painel';
+import { aceitaConvite, eu, painel, pedeSenha, verConvite } from './painel';
 import { EM_TESTE } from '../src/dados/modo';
 
 interface Contexto {
@@ -46,7 +46,13 @@ const comCookie = (resposta: Response, cookie: string) => {
   return resposta;
 };
 
-async function api(pedido: Request, a: Ambiente, url: URL, depois: () => void): Promise<Response> {
+async function api(
+  pedido: Request,
+  a: Ambiente,
+  url: URL,
+  depois: () => void,
+  espera: (tarefa: () => Promise<void>) => void,
+): Promise<Response> {
   const { method: metodo } = pedido;
   const partes = url.pathname.split('/').slice(2);
   const [area, a1, a2] = partes;
@@ -99,6 +105,8 @@ async function api(pedido: Request, a: Ambiente, url: URL, depois: () => void): 
         String(corpo.senha ?? ''),
       );
     }
+    case 'POST senha':
+      return pedeSenha(a, corpo, quem, site, espera);
     case 'POST sair':
       await sai(a, pedido);
       return json({}, 200, { 'set-cookie': SEM_COOKIE });
@@ -142,7 +150,11 @@ async function atende(pedido: Request, a: Ambiente, contexto: Contexto): Promise
   const { pathname: caminho, origin: site } = url;
   const depois = () =>
     contexto.waitUntil(mandaAvisos(a, site).catch((e) => console.error('avisos', String(e))));
-  if (caminho.startsWith('/api/')) return api(pedido, a, url, depois).catch(respostaDoErro);
+  if (caminho.startsWith('/api/')) {
+    const espera = (tarefa: () => Promise<void>) =>
+      contexto.waitUntil(tarefa().catch((e) => console.error('senha', String(e))));
+    return api(pedido, a, url, depois, espera).catch(respostaDoErro);
+  }
   if (pedido.method != 'GET' && pedido.method != 'HEAD') return new Response(null, { status: 405 });
   // a volta da página de pagamento: confere na hora, sem esperar o aviso
   const [, pago, codigo] = caminho.split('/');

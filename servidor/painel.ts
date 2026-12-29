@@ -1,7 +1,7 @@
 import { banco, bancoDoPainel, limita } from './banco';
 import { ajustesDaLoja, mudaAjuste } from './ajustes';
 import { json, Recado, type Ambiente } from './ambiente';
-import { carta } from './correio';
+import { carta, mandaSenhaNova, temCorreio } from './correio';
 import { apagaCupom, cuponsDoPainel, guardaCupom } from './cupons';
 import { cotaFrete } from './frete';
 import { devolve } from './pagamento';
@@ -163,6 +163,37 @@ export async function verConvite(a: Ambiente, corpo: Corpo, quem: string) {
   const convite = await banco(a, 'convite', { codigo: codigoDe(corpo) });
   if (!convite) throw new Recado(404, 'Este convite já foi usado ou venceu. Peça um novo.', 'convite');
   return json(convite);
+}
+
+/**
+ * A resposta é a mesma para qualquer e-mail, e o envio fica para depois dela: ninguém descobre por aqui quem é da
+ * equipe. O link nunca volta para quem pediu, só vai para o e-mail.
+ */
+export async function pedeSenha(
+  a: Ambiente,
+  corpo: Corpo,
+  quem: string,
+  site: string,
+  depois: (tarefa: () => Promise<void>) => void,
+) {
+  const email = String(corpo.email ?? '')
+    .trim()
+    .toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 200)
+    throw new Recado(400, 'Escreva o seu e-mail.', 'confira');
+  await limita(a, 'senha:' + quem, 10, 900);
+  if (!temCorreio(a))
+    return json({
+      recado: 'O envio por e-mail ainda não está ligado. Peça um link novo a quem cuida da loja.',
+    });
+  depois(async () => {
+    // poucos por hora para cada endereço: ninguém enche a caixa de outra pessoa
+    if (!(await banco<boolean>(a, 'limite', { chave: 'senha-de:' + email, maximo: 3, segundos: 3600 })))
+      return;
+    const achado = await banco<{ nome: string; codigo: string } | null>(a, 'pede_senha', { email });
+    if (achado) await mandaSenhaNova(a, email, achado.nome, `${site}/#convite-${achado.codigo}`);
+  });
+  return json({ recado: 'Se este e-mail é da equipe, o link chega em instantes. Ele vale 1 hora.' });
 }
 
 /** Devolve o e-mail de quem aceitou, para já entrar em seguida. */

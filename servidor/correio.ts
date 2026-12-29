@@ -87,6 +87,27 @@ export function carta(tipo: TipoDeAviso, pedido: Pedido, site: string) {
   return { assunto, html, texto: simples };
 }
 
+export const temCorreio = (a: Ambiente) => !!(a.RESEND_CHAVE && a.EMAIL_DA_LOJA);
+
+/** O link de senha nova vai para o e-mail da própria pessoa da equipe, também com a loja em teste. */
+export async function mandaSenhaNova(a: Ambiente, para: string, nome: string, link: string) {
+  const oi = `Oi, ${nome.split(' ')[0]}!`;
+  const texto = 'Para criar uma senha nova no painel, abra o link. Ele vale 1 hora e uma vez só.';
+  const fim = 'Se não foi você que pediu, pode ignorar: a senha continua a mesma.';
+  const resposta = await buscaFora('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + a.RESEND_CHAVE, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      from: a.EMAIL_DA_LOJA,
+      to: [para],
+      subject: 'Sua senha nova do painel',
+      text: [oi, texto, link, fim].join('\n\n'),
+      html: `<p>${escapa(oi)}</p><p>${texto}</p><p><a href="${escapa(link)}">Criar a senha nova</a></p><p>${fim}</p>`,
+    }),
+  });
+  if (!resposta.ok) console.error('e-mail da senha', resposta.status, (await resposta.text()).slice(0, 300));
+}
+
 /** Manda o que estiver na fila. Chamado depois de cada mudança e, por garantia, de tempos em tempos. */
 export async function mandaAvisos(a: Ambiente, site: string) {
   const fila = await banco<{ id: number; tipo: TipoDeAviso; pedido: Pedido }[]>(a, 'pega_avisos');

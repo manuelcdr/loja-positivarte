@@ -16,7 +16,7 @@ export function mostraEquipe(corpo: HTMLElement) {
     '<div class="duas"><section><h2>Quem entra no painel</h2><ul class="arquivos" id="pessoas"><li>Buscando...</li></ul>' +
     '<div id="convites"></div></section>' +
     '<form id="form-equipe" class="edicao" novalidate><h2>Convidar alguém</h2>' +
-    '<p class="nota">A pessoa abre o link e cria a própria senha. Quem esqueceu a senha usa um convite novo com o mesmo e-mail.</p>' +
+    '<p class="nota">A pessoa abre o link e cria a própria senha.</p>' +
     '<label class="campo"><span>Nome</span><input name="nome" autocomplete="off" maxlength="80"></label>' +
     '<label class="campo"><span>E-mail</span><input name="email" type="email" inputmode="email" autocomplete="off"></label>' +
     '<label class="campo"><span>O que pode ver</span><select name="papel">' +
@@ -35,17 +35,17 @@ export function mostraEquipe(corpo: HTMLElement) {
       const { link } = await convida(nova);
       if (!form.isConnected) return;
       form.reset();
-      mostraLink(nova.nome.trim(), link);
+      mostraLink(`Convite de ${nova.nome.trim()} pronto.`, link);
       await atualiza();
     });
   };
 }
 
-function mostraLink(nome: string, link: string) {
+function mostraLink(titulo: string, link: string) {
   const lugar = $('convite-pronto');
   lugar.hidden = false;
   lugar.innerHTML =
-    `<p><b>Convite de ${escapa(nome)} pronto.</b> Mande o link só para essa pessoa. Ele vale 7 dias, uma vez só, e não aparece de novo.</p>` +
+    `<p><b>${escapa(titulo)}</b> Mande o link só para essa pessoa. Ele vale 7 dias, uma vez só, e não aparece de novo.</p>` +
     '<button type="button" class="cta" id="mandar-convite">Mandar</button>' +
     '<button type="button" class="leve" id="copiar-convite">Copiar o link</button>';
   $('mandar-convite').onclick = () => manda('Convite para o painel da Positivarte', link);
@@ -66,8 +66,9 @@ async function atualiza() {
     .map(
       (p) =>
         `<li class="pessoa"><span><b>${escapa(p.nome)}${p.eu ? ', você' : ''}</b><small>${escapa(p.email)}<br>${PAPEIS[p.papel]}</small></span>` +
+        `<span class="acoes"><button type="button" class="leve" data-senha="${escapa(p.email)}">Nova senha</button>` +
         (p.eu ? '' : `<button type="button" class="leve perigo" data-tirar="${p.id}">Tirar</button>`) +
-        '</li>',
+        '</span></li>',
     )
     .join('');
   $('convites').innerHTML = equipe.convites.length
@@ -76,17 +77,34 @@ async function atualiza() {
         .map(
           (c) =>
             `<li class="pessoa"><span><b>${escapa(c.nome)}</b><small>${escapa(c.email)}<br>Vale até ${quandoFoi(c.vence)}</small></span>` +
-            `<button type="button" class="leve" data-desconvidar="${escapa(c.email)}">Desfazer</button></li>`,
+            `<span class="acoes"><button type="button" class="leve" data-reenviar="${escapa(c.email)}">Reenviar</button>` +
+            `<button type="button" class="leve" data-desconvidar="${escapa(c.email)}">Desfazer</button></span></li>`,
         )
         .join('') +
       '</ul>'
     : '';
+  /** O link antigo não fica guardado: reenviar é criar outro, e o anterior deixa de valer. */
+  const novoLink = (botao: HTMLButtonElement, de: Pessoa, titulo: string) =>
+    faz(
+      botao,
+      async () => {
+        const { link } = await convida({ nome: de.nome, email: de.email, papel: de.papel });
+        if (document.getElementById('convite-pronto')) mostraLink(titulo, link);
+      },
+      'Link novo pronto. O anterior não vale mais',
+    );
   $('pessoas').onclick = async (e) => {
+    const senha = tocado(e, '[data-senha]') as HTMLButtonElement | null;
+    const pessoa = senha && equipe.pessoas.find((p) => p.email == senha.dataset.senha);
+    if (senha && pessoa) return novoLink(senha, pessoa, `Link de senha nova de ${pessoa.nome} pronto.`);
     const botao = tocado(e, '[data-tirar]') as HTMLButtonElement | null;
     if (botao && confirmaNoBotao(botao))
       await faz(botao, () => tiraPessoa(botao.dataset.tirar!), 'Pronto, ela não entra mais');
   };
   $('convites').onclick = async (e) => {
+    const reenvia = tocado(e, '[data-reenviar]') as HTMLButtonElement | null;
+    const convite = reenvia && equipe.convites.find((c) => c.email == reenvia.dataset.reenviar);
+    if (reenvia && convite) return novoLink(reenvia, convite, `Convite de ${convite.nome} pronto.`);
     const botao = tocado(e, '[data-desconvidar]') as HTMLButtonElement | null;
     if (botao) await faz(botao, () => desconvida(botao.dataset.desconvidar!), 'Convite desfeito');
   };

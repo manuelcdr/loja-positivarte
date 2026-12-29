@@ -1,7 +1,7 @@
 import { $, escapa, escreveEm } from '../apoio/dom';
 import { vaiPara } from '../apoio/endereco';
 import { pede, recadoDe } from '../apoio/servidor';
-import { entraNoPainel, trocaEntrada } from '../estado/equipe';
+import { entraNoPainel, pedeSenhaNova, trocaEntrada } from '../estado/equipe';
 import type { Pessoa } from '../tipos';
 
 const MENOR_SENHA = 10;
@@ -32,7 +32,8 @@ export function mostraEntrar(corpo: HTMLElement) {
     '<label class="campo"><span>Senha</span><input id="senha" type="password" autocomplete="current-password"></label>' +
     VER_SENHA +
     '<p class="erro" id="erro-de-entrar" role="alert"></p><button class="cta">Entrar</button>' +
-    '<p class="nota">Esqueceu a senha? Peça um convite novo para quem cuida da loja.</p></form>';
+    '<button type="button" class="leve" id="esqueci">Esqueci minha senha</button>' +
+    '<p class="nota" id="recado-da-senha" role="status"></p></form>';
   ligaVerSenha();
   const form = $<HTMLFormElement>('form-entrar');
   form.onsubmit = (e) => {
@@ -40,6 +41,24 @@ export function mostraEntrar(corpo: HTMLElement) {
     const [email, senha] = [$<HTMLInputElement>('email').value.trim(), $<HTMLInputElement>('senha').value];
     if (!email || !senha) return escreveEm('erro-de-entrar', 'Escreva o e-mail e a senha');
     void enquantoManda(form, 'erro-de-entrar', () => entraNoPainel(email, senha));
+  };
+  $('esqueci').onclick = async () => {
+    const botao = $<HTMLButtonElement>('esqueci');
+    const email = $<HTMLInputElement>('email').value.trim();
+    escreveEm('erro-de-entrar', '');
+    escreveEm('recado-da-senha', '');
+    if (!email) {
+      $('email').focus();
+      return escreveEm('erro-de-entrar', 'Escreva o seu e-mail e toque de novo em Esqueci minha senha');
+    }
+    botao.disabled = true;
+    try {
+      const { recado } = await pedeSenhaNova(email);
+      if (form.isConnected) escreveEm('recado-da-senha', recado);
+    } catch (erro) {
+      if (form.isConnected) escreveEm('erro-de-entrar', recadoDe(erro));
+    }
+    botao.disabled = false;
   };
 }
 

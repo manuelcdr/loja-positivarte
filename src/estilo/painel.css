@@ -715,3 +715,10 @@
 #form-cupom input[name='codigo'] {
   text-transform: uppercase;
 }
+
+/* equipe: dois botões por pessoa, um embaixo do outro */
+.pessoa .acoes {
+  flex: none;
+  display: grid;
+  gap: 6px;
+}

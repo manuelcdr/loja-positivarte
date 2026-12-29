@@ -227,6 +227,29 @@ test('o cupom criado no painel vale na compra, e desligado no meio dela sai da c
   await expect(dono.locator('[data-cupom=AMIGO]')).toContainText('Usado 1 vez');
 });
 
+test('o dono reenvia convite e manda senha nova, e a tela de entrada tem o Esqueci', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const oficina = await entra(browser, 'oficina');
+  const dono = await entra(browser, 'dono');
+  await dono.locator('[data-area=equipe]').click();
+  await dono.locator('[name=nome]').fill('Lia Exemplo');
+  await dono.locator('[name=email]').fill('lia@exemplo.com');
+  await dono.locator('#form-equipe .cta').click();
+  await expect(dono.locator('#convite-pronto')).toContainText('Convite de Lia Exemplo');
+  await dono.locator('[data-reenviar="lia@exemplo.com"]').click();
+  await expect(dono.locator('#aviso-texto')).toContainText('Link novo pronto');
+  await expect(dono.locator('[data-desconvidar="lia@exemplo.com"]')).toHaveCount(1);
+  await dono.locator('[data-senha="oficina@exemplo.com"]').click();
+  await expect(dono.locator('#convite-pronto')).toContainText('Link de senha nova de Oficina Exemplo');
+
+  await oficina.locator('[data-sair]').click();
+  await oficina.locator('#esqueci').click();
+  await expect(oficina.locator('#erro-de-entrar')).toContainText('Escreva o seu e-mail');
+  await oficina.locator('#email').fill('oficina@exemplo.com');
+  await oficina.locator('#esqueci').click();
+  await expect(oficina.locator('#recado-da-senha')).toContainText('ainda não está ligado');
+});
+
 test('sem internet, a compra explica e deixa tentar de novo sem fazer dois pedidos', async ({
   page,
   context,

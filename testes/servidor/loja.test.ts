@@ -391,6 +391,14 @@ describe('cupons', () => {
   });
 });
 
+describe('esqueci minha senha, sem e-mail ligado', () => {
+  it('avisa para pedir a quem cuida da loja, e não cria link nenhum', async () => {
+    const r = await l.navegador('5.5.5.5').pede('/api/senha', { email: 'dono@exemplo.com' });
+    expect(r.dados.recado).toContain('ainda não está ligado');
+    expect((await l.navegador('5.5.5.5').pede('/api/senha', { email: 'x' })).status).toBe(400);
+  });
+});
+
 describe('as páginas', () => {
   it('o link da placa leva o nome e a foto dela', async () => {
     const { texto, cabecalhos } = await l.cliente.pede('/placa/sonho');

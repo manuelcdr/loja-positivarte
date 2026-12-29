@@ -32,7 +32,7 @@ Workers e Pages > `loja-positivarte` > Configurações > Variáveis e segredos >
 2. Troque `SITE` em `wrangler.jsonc` e o endereço no Webhook do Mercado Pago.
 3. No Resend, adicione o domínio e copie os registros para o DNS. Guarde `RESEND_CHAVE` e `EMAIL_DA_LOJA`
    (por exemplo `Positivarte <oi@seudominio.com.br>`).
-4. Com a loja em teste, nenhum e-mail vai para cliente. Para ver um chegar, guarde o seu em `EMAIL_DE_TESTE`.
+4. Com a loja em teste, nenhum e-mail vai para cliente. Para ver um chegar, guarde o seu em `EMAIL_DE_TESTE`. As mesmas duas chaves ligam o "Esqueci minha senha" do painel.
 
 ## 4. Frete (Melhor Envio)
 

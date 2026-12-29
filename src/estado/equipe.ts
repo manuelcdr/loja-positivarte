@@ -35,6 +35,7 @@ export async function noPainel<T>(caminho: string, corpo?: object) {
 export const descobreQuemEntrou = async () => trocaEntrada(await noPainel<Pessoa>('eu'));
 export const entraNoPainel = async (email: string, senha: string) =>
   trocaEntrada(await pede<Pessoa>('entrar', { email, senha }));
+export const pedeSenhaNova = (email: string) => pede<{ recado: string }>('senha', { email });
 export async function saiDoPainel() {
   await pede('sair', {});
   trocaEntrada(null);
