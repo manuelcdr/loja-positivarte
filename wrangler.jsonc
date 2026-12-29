@@ -19,5 +19,7 @@
     "SITE": "https://loja-positivarte.classhug.workers.dev"
   },
   "triggers": { "crons": ["*/5 * * * *"] },
+  // cada versão publicada ganharia um endereço próprio, ligado aos pedidos de verdade
+  "preview_urls": false,
   "observability": { "enabled": true }
 }
