@@ -1,6 +1,7 @@
 import { banco, limita } from './banco';
 import { ajustesDaLoja } from './ajustes';
 import { json, Recado, type Ambiente } from './ambiente';
+import { cupomDaCompra } from './cupons';
 import { cotaFrete, enderecoDoCep } from './frete';
 import { abreCobranca, HORAS_PARA_PAGAR, servicoDePagamento, trocaPagamento } from './pagamento';
 import { EM_TESTE } from '../src/dados/modo';
@@ -72,7 +73,11 @@ export async function criaPedido(a: Ambiente, corpo: Corpo, quem: string, site: 
   await limita(a, 'pedido:' + quem, 20, 3600);
 
   const entrega = arrumaEntrega(escrita);
-  const [envios, ajustes] = await Promise.all([cotaFrete(a, entrega.cep, itens), ajustesDaLoja(a)]);
+  const [envios, ajustes, cupom] = await Promise.all([
+    cotaFrete(a, entrega.cep, itens),
+    ajustesDaLoja(a),
+    corpo.cupom ? cupomDaCompra(a, corpo.cupom) : null,
+  ]);
   if (itens.some((item) => faltaNoItem(item, ajustes.emFalta)))
     return json(
       {
@@ -84,7 +89,8 @@ export async function criaPedido(a: Ambiente, corpo: Corpo, quem: string, site: 
     );
   const envio = envios.find((e) => e.id == corpo.envio);
   // o preço é sempre o daqui. Se a pessoa viu outro, ela precisa saber antes de pagar
-  const valores = envio && valoresDoPedido(itens, envio, ajustes.precos, pagamento);
+  const menorFrete = Math.min(...envios.map((e) => e.preco));
+  const valores = envio && valoresDoPedido(itens, envio, ajustes.precos, pagamento, { cupom, menorFrete });
   if (!valores || Math.abs(valores.total - Number(corpo.total)) > 0.004)
     return json(
       {
@@ -92,6 +98,7 @@ export async function criaPedido(a: Ambiente, corpo: Corpo, quem: string, site: 
         codigo: 'preco',
         envios,
         ajustes,
+        cupom,
       },
       409,
     );

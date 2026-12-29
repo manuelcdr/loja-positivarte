@@ -2,6 +2,7 @@ import { banco, bancoDoPainel, limita } from './banco';
 import { ajustesDaLoja, mudaAjuste } from './ajustes';
 import { json, Recado, type Ambiente } from './ambiente';
 import { carta } from './correio';
+import { apagaCupom, cuponsDoPainel, guardaCupom } from './cupons';
 import { cotaFrete } from './frete';
 import { devolve } from './pagamento';
 import { EM_TESTE } from '../src/dados/modo';
@@ -53,6 +54,7 @@ export async function painel(
       const { assunto, html } = carta(tipo as TipoDeAviso, await pedidoDoPainel(a, acesso, numero), site);
       return json({ assunto, html });
     }
+    if (area == 'cupons') return cuponsDoPainel(a, acesso);
     if (area == 'equipe') return json(await chama('equipe'));
   } else {
     if (area == 'pedidos' && acao == 'etapa')
@@ -68,6 +70,7 @@ export async function painel(
       return json(await chama('guarda_nota', { numero, nota: String(corpo.nota ?? '') }));
     if (area == 'pedidos' && acao == 'cancelar') return json(await cancela(a, acesso, numero));
     if (area == 'ajustes') return mudaAjuste(a, acesso, corpo);
+    if (area == 'cupons') return n == 'apagar' ? apagaCupom(a, acesso, corpo) : guardaCupom(a, acesso, corpo);
     if (area == 'exemplos') return json(await poeExemplos(a, acesso), 201);
     if (area == 'apagar-testes') return json(await chama('apaga_testes'));
     if (area == 'equipe' && !n) {

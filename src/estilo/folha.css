@@ -118,6 +118,38 @@
   font-weight: 700;
 }
 
+/* cupom */
+.cupom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0 10px;
+  margin-bottom: 6px;
+}
+.cupom .campo {
+  grid-column: auto;
+}
+.cupom input {
+  text-transform: uppercase;
+}
+.cupom input[readonly] {
+  background: var(--areia);
+  border-color: var(--areia);
+  font-weight: 600;
+}
+.cupom .leve {
+  min-height: 48px;
+  min-width: 84px;
+}
+/* o lugar do recado já existe antes dele: a conta embaixo não pula */
+.cupom p {
+  grid-column: 1 / -1;
+  min-height: 46px;
+  margin: 0;
+  padding-top: 4px;
+  font-size: 15px;
+}
+
 /* finalizar */
 .folha fieldset {
   border: 0;

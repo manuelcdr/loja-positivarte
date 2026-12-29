@@ -21,11 +21,13 @@ import {
   todosOsPedidos,
 } from '../estado/pedidos';
 import { buscaAjustes } from '../estado/ajustes';
+import { buscaCupons } from '../estado/cupons';
 import { loja } from '../estado/loja';
 import { mostraAcompanhar } from './acompanhar';
 import { mostraComprar } from './comprar';
 import { mostraConta, mostraMeusPedidos } from './conta';
 import { mostraConvite, mostraEntrar } from './entrar';
+import { mostraCupom, mostraCupons } from './cupons';
 import { mostraEquipe } from './equipe';
 import { mostraMateriais } from './materiais';
 import { mostraNovaPeca } from './nova-peca';
@@ -80,7 +82,7 @@ function folhaDoPedidoNoPainel(numero: number, pedido?: Pedido): Folha {
   return COM_SERVIDOR ? { ...folha, busca: () => buscaNoPainel(numero), cada: 30, pronta: !!pedido } : folha;
 }
 
-const AREAS_DO_PAINEL = ['painel', 'pecas', 'precos', 'materiais', 'equipe'];
+const AREAS_DO_PAINEL = ['painel', 'pecas', 'precos', 'cupons', 'materiais', 'equipe'];
 
 /** As telas de quem cuida da loja. Com servidor, só depois da senha. */
 function folhaDaOficina(tela: string, resto: string[]): Folha {
@@ -101,6 +103,14 @@ function folhaDaOficina(tela: string, resto: string[]): Folha {
     if (!parte) return { titulo: 'Preços', acima: 'painel', mostra: mostraPrecos, ...deAgora };
     const mostra = (corpo: HTMLElement) => mostraPrecoDaPeca(corpo, resto.join('-'));
     return { titulo: 'Preço da peça', acima: 'precos', mostra, ...deAgora };
+  }
+  if (tela == 'cupons' && ehDono()) {
+    const deAgora = COM_SERVIDOR ? { busca: buscaCupons, pronta: false } : {};
+    if (parte == 'novo')
+      return { titulo: 'Novo cupom', acima: 'cupons', mostra: (corpo) => mostraCupom(corpo) };
+    if (parte == 'editar')
+      return { titulo: 'Cupom', acima: 'cupons', mostra: (corpo) => mostraCupom(corpo, id[0]), ...deAgora };
+    return { titulo: 'Cupons', acima: 'painel', mostra: mostraCupons, ...deAgora };
   }
   if (tela == 'pecas' && ehDono()) {
     if (parte == 'nova') return { titulo: 'Nova peça', acima: 'pecas', mostra: mostraNovaPeca };

@@ -1,8 +1,10 @@
 import { ETAPAS, PASSOS_DO_CLIENTE } from '../dados/etapas-do-pedido';
 import { precoCheio, resumoDaSacola } from './preco';
+import { contaDoCupom } from './cupons';
 import { centavos } from './tabela-de-precos';
 import { arrumaCep, arrumaCpf, arrumaTelefone, cpfValido } from './documento';
 import type {
+  Cupom,
   Entrega,
   Envio,
   ItemDaSacola,
@@ -22,13 +24,20 @@ const PRIMEIRO_NUMERO = 1001;
  */
 export function comPagamento(valores: ValoresDoPedido, pagamento: Pagamento): ValoresDoPedido {
   const { descontoNoPix: _, ...resto } = valores;
-  const { produtos, desconto, frete, porcentoNoPix = 0 } = valores;
-  const noPix = pagamento == 'pix' ? centavos(((produtos - desconto) * porcentoNoPix) / 100) : 0;
+  const { produtos, desconto, frete, cupom, porcentoNoPix = 0 } = valores;
+  const doCupom = cupom?.valor ?? 0;
+  const placas = produtos - desconto - (cupom?.noFrete ? 0 : doCupom);
+  const noPix = pagamento == 'pix' ? centavos((placas * porcentoNoPix) / 100) : 0;
   return {
     ...resto,
-    total: centavos(produtos - desconto - noPix + frete),
+    total: centavos(produtos - desconto - doCupom - noPix + frete),
     ...(noPix ? { descontoNoPix: noPix } : {}),
   };
+}
+
+export interface ComCupom {
+  cupom?: Cupom | null;
+  menorFrete?: number;
 }
 
 /** Guarda também o preço de cada item: a nota fiscal de um pedido não pode mudar quando a loja muda o preço. */
@@ -37,14 +46,26 @@ export function valoresDoPedido(
   envio: Envio,
   tabela: TabelaDePrecos,
   pagamento: Pagamento,
+  /** menorFrete = a opção de envio mais barata, para o frete grátis */
+  { cupom, menorFrete }: ComCupom = {},
 ): ValoresDoPedido {
   const { produtos, valor } = resumoDaSacola(itens, tabela);
+  const conta = cupom && contaDoCupom(cupom, itens, tabela, menorFrete);
   const valores = {
     produtos,
-    desconto: valor,
+    desconto: conta ? conta.desconto : valor,
     frete: envio.preco,
     total: 0,
     cada: itens.map((item) => precoCheio(item, tabela)),
+    ...(conta?.valor
+      ? {
+          cupom: {
+            codigo: cupom!.codigo,
+            valor: conta.valor,
+            ...(cupom!.tipo == 'frete' ? { noFrete: true as const } : {}),
+          },
+        }
+      : {}),
     ...(tabela.pix ? { porcentoNoPix: tabela.pix } : {}),
   };
   return comPagamento(valores, pagamento);
@@ -96,13 +117,14 @@ export function novoPedido(
   dados: { itens: ItemDaSacola[]; entrega: Entrega; envio: Envio; pagamento: Pagamento },
   tabela: TabelaDePrecos,
   em: number,
+  comCupom?: ComCupom,
 ): Pedido {
   return {
     ...dados,
     numero: Math.max(PRIMEIRO_NUMERO - 1, ...pedidos.map((p) => p.numero)) + 1,
     itens: structuredClone(dados.itens),
     entrega: arrumaEntrega(dados.entrega),
-    valores: valoresDoPedido(dados.itens, dados.envio, tabela, dados.pagamento),
+    valores: valoresDoPedido(dados.itens, dados.envio, tabela, dados.pagamento, comCupom),
     historico: [{ etapa: 'novo', em }],
     rastreio: '',
   };

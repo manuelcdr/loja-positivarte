@@ -10,7 +10,7 @@ Workers e Pages > `loja-positivarte` > Configurações > Variáveis e segredos >
 
 | O que | Onde |
 | --- | --- |
-| Preços, descontos e materiais em falta | no painel, em Preços e em Materiais |
+| Preços, descontos, cupons e materiais em falta | no painel, em Preços, em Cupons e em Materiais |
 | Peso, embalagem, dias de produção, CEP de saída, tabela de frete | `src/dados/envio.ts` |
 | Razão social, CNPJ, endereço, e-mail, WhatsApp, horário | `src/dados/empresa.ts` |
 | Textos de contato, entrega, trocas e privacidade (rascunhos: leia com calma) | `src/dados/paginas.ts` |

@@ -1,10 +1,14 @@
 import { buscaFora, Recado, type Ambiente } from './ambiente';
+import { RECADOS_DO_CUPOM } from '../src/regras/cupons';
 
 /** Os erros que o banco conhece, no jeito de falar da loja. */
 const RECADOS: Record<string, [status: number, recado: string, codigo: string]> = {
   '42501': [403, 'Você não tem acesso a isso.', 'sem-acesso'],
   '40001': [409, 'Alguém mexeu neste pedido antes. Atualizamos a tela.', 'mudou'],
   P0001: [409, 'Este pedido não pode mais mudar assim.', 'parado'],
+  CUP01: [409, RECADOS_DO_CUPOM.desligado, 'cupom'],
+  CUP02: [409, RECADOS_DO_CUPOM.esgotou, 'cupom'],
+  CUP03: [409, RECADOS_DO_CUPOM.repetido, 'cupom'],
   '22023': [400, 'Confira o que foi escrito.', 'confira'],
 };
 

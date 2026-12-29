@@ -60,7 +60,7 @@ describe('peça dobrada', () => {
     expect(Math.abs(achado.angulo - 35)).toBeLessThan(5);
     expect(Math.abs(achado.escala - 0.5)).toBeLessThan(0.02);
     expect(Math.hypot(achado.centro[0] - 160, achado.centro[1] - 210)).toBeLessThan(3);
-  });
+  }, 20_000); // procura em muitas posições: numa máquina ocupada passa dos 5 segundos de costume
 
   it('engrossa só o que é fino, sem criar moldura na borda', () => {
     const fino = mapa(

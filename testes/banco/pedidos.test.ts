@@ -150,6 +150,65 @@ describe('preços e materiais', () => {
   });
 });
 
+describe('cupons', () => {
+  const regra = { tipo: 'porcento', valor: 10, limite: 0, umPorPessoa: false, ligado: true };
+  const guarda = (codigo: string, mudancas: object = {}, novo = true) =>
+    b.chama('painel_guarda_cupom', { codigo, regra: { ...regra, ...mudancas }, novo }, dono);
+  const compra = (codigo: string, email = 'ana@exemplo.com', cpf = '1') => {
+    const d = dados() as any;
+    return {
+      ...d,
+      entrega: { ...d.entrega, email, cpf },
+      valores: { ...d.valores, cupom: { codigo, valor: 1 } },
+    };
+  };
+  const cria = (d: object) => b.servidor('loja_cria_pedido', { dados: d });
+  const usos = async (codigo: string) => (await b.servidor('loja_cupom', { codigo }))?.usos;
+
+  it('conta os usos, para no limite, e o pedido cancelado devolve o dele', async () => {
+    expect(await guarda('DOIS', { limite: 2 })).toBe(true);
+    expect(await guarda('DOIS')).toBe(false);
+    const primeira = compra('DOIS');
+    const p = await cria(primeira);
+    await cria(compra('DOIS'));
+    expect(await usos('DOIS')).toBe(2);
+    await expect(cria(compra('DOIS'))).rejects.toMatchObject({ code: 'CUP02' });
+    // a mesma compra enviada de novo, sem resposta da primeira vez, continua dando certo
+    expect((await cria(primeira)).numero).toBe(p.numero);
+    await b.servidor('loja_vence_pedidos', { horas: 0, codigo: p.codigo });
+    expect(await usos('DOIS')).toBe(1);
+    await cria(compra('DOIS'));
+  });
+
+  it('um por pessoa vale pelo e-mail e pelo CPF', async () => {
+    await guarda('UMSO', { umPorPessoa: true });
+    await cria(compra('UMSO', 'bia@exemplo.com', '2'));
+    await expect(cria(compra('UMSO', 'bia@exemplo.com', '3'))).rejects.toMatchObject({ code: 'CUP03' });
+    await expect(cria(compra('UMSO', 'outra@exemplo.com', '2'))).rejects.toMatchObject({ code: 'CUP03' });
+    await cria(compra('UMSO', 'caio@exemplo.com', '4'));
+  });
+
+  it('desligado ou apagado não cria pedido, e o que foi vendido fica', async () => {
+    await guarda('SOME');
+    const p = await cria(compra('SOME'));
+    await guarda('SOME', { ligado: false }, false);
+    await expect(cria(compra('SOME'))).rejects.toMatchObject({ code: 'CUP01' });
+    await b.chama('painel_apaga_cupom', { codigo: 'SOME' }, dono);
+    await expect(cria(compra('SOME'))).rejects.toMatchObject({ code: 'CUP01' });
+    await expect(guarda('SOME', {}, false)).rejects.toMatchObject({ code: 'CUP01' });
+    expect((await b.servidor('loja_pedido', { codigo: p.codigo })).valores.cupom.codigo).toBe('SOME');
+  });
+
+  it('só o dono vê e muda', async () => {
+    await expect(b.chama('painel_cupons', {}, oficina)).rejects.toMatchObject({ code: '42501' });
+    await expect(b.chama('painel_cupons')).rejects.toMatchObject({ code: '42501' });
+    await expect(b.chama('loja_cupom', { segredo: 'x', codigo: 'DOIS' })).rejects.toMatchObject({
+      code: '42501',
+    });
+    expect((await b.chama('painel_cupons', {}, dono)).map((c: any) => c.codigo)).toContain('DOIS');
+  });
+});
+
 describe('pedido e pagamento', () => {
   it('troca o jeito de pagar e o total só enquanto ninguém pagou', async () => {
     const p = await cria();

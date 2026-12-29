@@ -195,6 +195,38 @@ test('trocar de Pix para cartão no pedido muda o total antes de pagar', async (
   await guardaPix('');
 });
 
+test('o cupom criado no painel vale na compra, e desligado no meio dela sai da conta', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const dono = await entra(browser, 'dono');
+  await dono.locator('[data-area=cupons]').click();
+  await dono.locator('#novo-cupom').click();
+  await dono.locator('[name=codigo]').fill('amigo');
+  await dono.locator('[name=tipo]').selectOption('reais');
+  await dono.locator('[name=valor]').fill('12,50');
+  await dono.locator('#form-cupom .cta').click();
+  await expect(dono.locator('[data-cupom=AMIGO]')).toContainText('R$\u00a012,50 de desconto');
+  await vaiComprar(page);
+  await page.locator('#cupom').fill('amigo');
+  await page.locator('#usar-cupom').click();
+  await expect(page.locator('#contas .tot')).toContainText('R$\u00a045,50');
+  await dono.locator('[data-liga=AMIGO]').click();
+  await expect(dono.locator('[data-liga=AMIGO]')).toHaveAttribute('aria-checked', 'false');
+  await page.locator('#finalizar').click();
+  await expect(page.locator('#erro-da-compra')).toContainText('Tiramos ele da compra');
+  await expect(page.locator('#contas .tot')).toContainText('R$\u00a058');
+  await dono.locator('[data-liga=AMIGO]').click();
+  await expect(dono.locator('[data-liga=AMIGO]')).toHaveAttribute('aria-checked', 'true');
+  await page.locator('#cupom').fill('AMIGO');
+  await page.locator('#usar-cupom').click();
+  await page.locator('#finalizar').click();
+  await expect(page.locator('#contas-do-pedido .tot')).toContainText('R$\u00a045,50');
+  await dono.reload();
+  await expect(dono.locator('[data-cupom=AMIGO]')).toContainText('Usado 1 vez');
+});
+
 test('sem internet, a compra explica e deixa tentar de novo sem fazer dois pedidos', async ({
   page,
   context,

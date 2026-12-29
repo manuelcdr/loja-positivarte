@@ -116,6 +116,25 @@ export interface Ajustes {
   emFalta: Material[];
 }
 
+export interface Cupom {
+  /** o que a pessoa escreve na compra, em letras maiúsculas: VOLTA10 */
+  codigo: string;
+  tipo: 'porcento' | 'reais' | 'frete';
+  /** em % ou em reais. No frete grátis, 0 */
+  valor: number;
+  /** quanto precisa ter em placas, em reais, sem os descontos. 0 = qualquer compra */
+  minimo: number;
+  /** o último dia em que vale, como 2027-01-31. Vazio = não vence */
+  ate: string;
+  /** quantos pedidos podem usar. 0 = sem limite */
+  limite: number;
+  umPorPessoa: boolean;
+  /** true = soma com o desconto da peça ou da quantidade; false = vale o maior */
+  soma: boolean;
+  ligado: boolean;
+}
+export type CupomNoPainel = Cupom & { usos: number };
+
 /** Por onde o pedido passa na oficina, em ordem. */
 export type EtapaDoPedido = 'novo' | 'producao' | 'embalar' | 'postar' | 'enviado' | 'entregue';
 export type Pagamento = 'pix' | 'cartao';
@@ -155,6 +174,8 @@ export interface ValoresDoPedido {
   desconto: number;
   frete: number;
   total: number;
+  /** quanto ele tirou, em reais. noFrete = tirou do frete, não das placas */
+  cupom?: { codigo: string; valor: number; noFrete?: true };
   /** quanto custou um de cada item, na ordem deles. Os pedidos antigos não têm */
   cada?: number[];
   /** o desconto do Pix no dia da compra, em %: quem troca o jeito de pagar depois continua com ele */

@@ -6,16 +6,18 @@ import { ENTREGA_DE_EXEMPLO } from '../dados/pedidos-de-exemplo';
 import { loja, trocaSacola } from '../estado/loja';
 import { minhaConta, trocaConta } from '../estado/conta';
 import { emFalta, precos, trocaAjustes } from '../estado/ajustes';
+import { procuraCupom } from '../estado/cupons';
 import { enderecoDoPedido, recebePedido, todosOsPedidos, trocaPedidos } from '../estado/pedidos';
 import { tabelaDeFrete } from '../regras/frete';
 import { faltaNoItem } from '../regras/materiais';
 import { arrumaEntrega, confereEntrega, novoPedido, valoresDoPedido } from '../regras/pedidos';
+import { contaDoCupom, jaUsou, oQueOCupomDa, pedidosComCupom, RECADOS_DO_CUPOM } from '../regras/cupons';
 import { precoCheio, reais } from '../regras/preco';
 import { escolhasDoItem } from '../regras/sacola';
 import { arrumaCampo, camposDaEntrega, mostraErro, mostraErros, preencheEntrega } from './campos-da-entrega';
 import { FALTA_MATERIAL } from './sacola';
 import { fotosDoItem, nomeDoItem, pintaRelevos } from './itens-do-pedido';
-import type { Ajustes, Entrega, Envio, Pagamento, Pedido, ValoresDoPedido } from '../tipos';
+import type { Ajustes, Cupom, Entrega, Envio, Pagamento, Pedido, ValoresDoPedido } from '../tipos';
 
 export const PAGAMENTOS: { id: Pagamento; nome: string }[] = [
   { id: 'pix', nome: 'Pix' },
@@ -28,6 +30,8 @@ const rascunho = {
   entrega: null as Entrega | null,
   envio: 'economico',
   pagamento: 'pix' as Pagamento,
+  /** o que já foi aceito. Pode não estar valendo, se a sacola mudou */
+  cupom: null as Cupom | null,
 };
 
 /** As opções de envio e para que CEP e sacola elas valem. */
@@ -79,13 +83,19 @@ export function mostraComprar(corpo: HTMLElement) {
         x.id == rascunho.pagamento,
       ),
     ).join('')}</fieldset></div>` +
-    `<div class="fresumo"><h2>Seu pedido</h2><ul class="fitens">${itens}</ul><dl class="contas" id="contas"></dl>` +
+    `<div class="fresumo"><h2>Seu pedido</h2><ul class="fitens">${itens}</ul>` +
+    '<div class="cupom"><label class="campo"><span>Cupom de desconto</span>' +
+    '<input id="cupom" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" enterkeyhint="done" aria-describedby="recado-do-cupom"></label>' +
+    '<button type="button" class="leve" id="usar-cupom"></button><p id="recado-do-cupom" role="status"></p></div>' +
+    '<dl class="contas" id="contas"></dl>' +
     '<p class="erro" id="erro-da-compra" role="alert"></p>' +
     '<button class="cta" id="finalizar">Finalizar pedido</button>' +
     '<p class="nota miudo">Ao finalizar, você concorda com as <a href="#trocas">trocas e devoluções</a> ' +
     'e com a <a href="#privacidade">privacidade</a>.</p></div></form>';
   mostraPrecos();
+  mostraCupom();
   mostraEnvios();
+  ligaCupom();
   pintaRelevos(corpo);
   void calculaFrete();
 
@@ -98,7 +108,7 @@ export function mostraComprar(corpo: HTMLElement) {
     } else if (name == 'pagamento') {
       rascunho.pagamento = value as Pagamento;
       mostraContas();
-    } else if (name != 'guardar') escreve(name as keyof Entrega, value);
+    } else if (name && name != 'guardar') escreve(name as keyof Entrega, value);
   };
   form.onchange = (e) => {
     const campo = e.target as HTMLInputElement;
@@ -205,13 +215,86 @@ function mostraEnvios() {
 function mostraContas() {
   const envio = envioEscolhido();
   const semEnvio = { id: '', nome: '', prazo: '', preco: 0 };
-  const valores = valoresDoPedido(loja.sacola, envio ?? semEnvio, precos(), rascunho.pagamento);
+  const valores = valoresDoPedido(loja.sacola, envio ?? semEnvio, precos(), rascunho.pagamento, comCupom());
+  if (rascunho.cupom) dizDoCupom(rascunho.cupom);
   $('contas').innerHTML = contasDoPedido(valores, !envio);
+}
+
+const menorFrete = () => (frete.envios.length ? Math.min(...frete.envios.map((x) => x.preco)) : undefined);
+const comCupom = () => ({ cupom: rascunho.cupom, menorFrete: menorFrete() });
+const contaDeAgora = (cupom: Cupom) => contaDoCupom(cupom, loja.sacola, precos(), menorFrete());
+
+/** O mesmo campo e o mesmo botão antes e depois de usar: nada muda de lugar. */
+function mostraCupom() {
+  const { cupom } = rascunho;
+  const campo = $<HTMLInputElement>('cupom');
+  campo.readOnly = !!cupom;
+  campo.value = cupom?.codigo ?? '';
+  escreveEm('usar-cupom', cupom ? 'Tirar' : 'Usar');
+  dizNoCupom('');
+}
+
+function dizNoCupom(texto: string, erro = false) {
+  escreveEm('recado-do-cupom', texto);
+  $('recado-do-cupom').className = erro ? 'erro' : 'nota';
+}
+
+function dizDoCupom(cupom: Cupom) {
+  const { recado } = contaDeAgora(cupom);
+  dizNoCupom(
+    recado || oQueOCupomDa(cupom) + (cupom.tipo == 'frete' ? ' no envio mais barato' : ''),
+    !!recado,
+  );
+}
+
+function ligaCupom() {
+  const campo = $<HTMLInputElement>('cupom');
+  $('usar-cupom').onclick = () => {
+    if (!rascunho.cupom) return void usaCupom();
+    rascunho.cupom = null;
+    mostraCupom();
+    mostraContas();
+    campo.focus();
+  };
+  // o Enter aqui é do cupom: sem isto, ele finalizaria a compra
+  campo.onkeydown = (e) => {
+    if (e.key != 'Enter') return;
+    e.preventDefault();
+    if (!rascunho.cupom) void usaCupom();
+  };
+  campo.oninput = () => dizNoCupom('');
+}
+
+async function usaCupom() {
+  const campo = $<HTMLInputElement>('cupom');
+  const botao = $<HTMLButtonElement>('usar-cupom');
+  if (botao.disabled) return;
+  if (!campo.value.trim()) return dizNoCupom('Escreva o código do cupom.', true);
+  const escrito = campo.value;
+  botao.disabled = true;
+  dizNoCupom('Procurando...');
+  try {
+    const cupom = await procuraCupom(escrito);
+    // enquanto respondia, a pessoa pode ter saído ou escrito outro
+    if (!campo.isConnected) return;
+    if (campo.value != escrito) return dizNoCupom('');
+    rascunho.cupom = cupom;
+    escreveEm('erro-da-compra', '');
+    mostraCupom();
+    mostraContas();
+  } catch (erro) {
+    if (campo.isConnected) dizNoCupom(recadoDe(erro), true);
+  } finally {
+    botao.disabled = false;
+  }
 }
 
 export const contasDoPedido = (valores: ValoresDoPedido, semFrete = false) =>
   `<div><dt>Placas</dt><dd>${reais(valores.produtos)}</dd></div>` +
   (valores.desconto ? `<div><dt>Desconto</dt><dd>− ${reais(valores.desconto)}</dd></div>` : '') +
+  (valores.cupom
+    ? `<div><dt>Cupom ${escapa(valores.cupom.codigo)}</dt><dd>− ${reais(valores.cupom.valor)}</dd></div>`
+    : '') +
   (valores.descontoNoPix
     ? `<div><dt>Desconto no Pix</dt><dd>− ${reais(valores.descontoNoPix)}</dd></div>`
     : '') +
@@ -224,13 +307,24 @@ async function finaliza() {
   if (mostraErros(confereEntrega(entrega))) return;
   if (loja.sacola.some((item) => faltaNoItem(item, emFalta())))
     return escreveEm('erro-da-compra', FALTA_MATERIAL);
+  if (!rascunho.cupom && $<HTMLInputElement>('cupom').value.trim()) {
+    $('cupom').focus();
+    return escreveEm('erro-da-compra', 'Toque em Usar para o cupom valer, ou apague o código.');
+  }
   await calculaFrete();
   const envio = envioEscolhido();
   if (!envio) return escreveEm('erro-da-compra', frete.recado || 'Escolha o envio.');
   const guardar = um<HTMLInputElement>('[name=guardar]').checked;
+  // só vai o que a pessoa viu na conta: um cupom que não está valendo não gasta o uso dele
+  const cupom = rascunho.cupom && contaDeAgora(rascunho.cupom).valor ? rascunho.cupom : null;
   const compra = { itens: loja.sacola, entrega, pagamento: rascunho.pagamento };
   if (!COM_SERVIDOR) {
-    const pedido = novoPedido(todosOsPedidos(), { ...compra, envio }, precos(), Date.now());
+    if (cupom?.umPorPessoa && jaUsou(pedidosComCupom(todosOsPedidos(), cupom.codigo), arrumaEntrega(entrega)))
+      return recusaCupom(RECADOS_DO_CUPOM.repetido);
+    const pedido = novoPedido(todosOsPedidos(), { ...compra, envio }, precos(), Date.now(), {
+      cupom,
+      menorFrete: menorFrete(),
+    });
     trocaPedidos([...todosOsPedidos(), pedido]);
     return terminou(pedido, guardar && pedido.entrega);
   }
@@ -239,12 +333,16 @@ async function finaliza() {
   botao.disabled = true;
   botao.textContent = 'Enviando...';
   try {
-    const { total } = valoresDoPedido(loja.sacola, envio, precos(), rascunho.pagamento);
-    const conteudo = JSON.stringify([compra, envio]);
+    const { total } = valoresDoPedido(loja.sacola, envio, precos(), rascunho.pagamento, {
+      cupom,
+      menorFrete: menorFrete(),
+    });
+    const conteudo = JSON.stringify([compra, envio, cupom]);
     if (conteudo != tentativa.conteudo) Object.assign(tentativa, { conteudo, chave: crypto.randomUUID() });
     const { pedido, pagar } = await pede<{ pedido: Pedido; pagar: string }>('pedidos', {
       ...compra,
       envio: envio.id,
+      cupom: cupom?.codigo,
       total,
       chave: tentativa.chave,
     });
@@ -257,6 +355,14 @@ async function finaliza() {
   }
 }
 
+/** O cupom deixou de valer no meio da compra. Sai da conta, e a pessoa vê o novo total antes de tentar de novo. */
+function recusaCupom(recado: string) {
+  rascunho.cupom = null;
+  mostraCupom();
+  mostraContas();
+  escreveEm('erro-da-compra', recado + ' Tiramos ele da compra: confira o total e finalize de novo.');
+}
+
 function deuErrado(erro: unknown) {
   const botao = document.getElementById('finalizar') as HTMLButtonElement | null;
   // a pessoa saiu desta tela enquanto a loja respondia
@@ -264,6 +370,9 @@ function deuErrado(erro: unknown) {
   botao.disabled = false;
   botao.textContent = 'Finalizar pedido';
   if (erro instanceof Falha) {
+    if (erro.codigo == 'cupom') return recusaCupom(erro.message);
+    // o dono pode ter mudado o cupom: a conta segue o de agora
+    if (erro.dados.cupom) rascunho.cupom = erro.dados.cupom as Cupom;
     if (erro.dados.ajustes) {
       trocaAjustes(erro.dados.ajustes as Ajustes);
       mostraPrecos();
@@ -280,6 +389,7 @@ function deuErrado(erro: unknown) {
 function terminou(pedido: Pedido, guardar: Entrega | false) {
   if (guardar) trocaConta(guardar);
   esqueceRascunho();
+  rascunho.cupom = null;
   trocaSacola([]);
   // no lugar desta tela: o voltar não pode levar a uma compra que já terminou
   vaiPara(enderecoDoPedido(pedido), true);

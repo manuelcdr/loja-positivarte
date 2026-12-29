@@ -35,6 +35,9 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
   falta. As contas (`preco.ts`) recebem a tabela por argumento. Na tela ela vem de `src/estado/ajustes.ts`; no servidor, do
   banco, a cada pedido. O desconto da peça e o da quantidade não somam: vale o maior. O do Pix soma, e a
   porcentagem fica no pedido: trocar o jeito de pagar refaz o total (`comPagamento`)
+- `src/regras/cupons.ts` as regras do cupom: um por compra, nunca sobre a caixa nem em peça com desconto 0. Sem `soma`, vale o
+  maior. O limite de usos e o "uma vez por pessoa" quem decide é o banco, em `loja_cria_pedido`. O cupom não vai escrito na
+  página: a loja só pergunta pelo código que a pessoa escreveu
 - `src/regras/materiais.ts` tem ou não tem. Só mexe no que a loja oferece: na loja use `relevoNaLoja`, e na oficina e nos
   pedidos, `RELEVOS`, para o que já foi vendido continuar no material certo
 - `src/estado/loja.ts` o que o cliente escolheu. A sacola e as favoritas só mudam por `trocaSacola` e
@@ -47,7 +50,7 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
   de um recorte, ou no tamanho normal, o navegador guarda a placa sem zoom e de perto só estica
 - `src/telas/` galeria, abrir e fechar, etapas, painel, teclado, sacola
 - `src/telas/folha.ts` as telas de página inteira, pelo endereço: `#comprar`, `#conta`, `#pedido-1001`,
-  `#painel`, `#painel-1001`, `#precos`, `#materiais`. Os pedidos só mudam por `trocaPedidos` e `trocaPedido`, em `src/estado/pedidos.ts`.
+  `#painel`, `#painel-1001`, `#precos`, `#cupons`, `#materiais`. Os pedidos só mudam por `trocaPedidos` e `trocaPedido`, em `src/estado/pedidos.ts`.
   As peças ficam em `#pecas`, `#pecas-nova` e `#pecas-editar-<id>`
 - `servidor/` o servidor da Cloudflare. `porta.ts` recebe tudo; `compra.ts` cria o pedido e **refaz o preço com
   `src/regras/`**, sem confiar no que veio da tela; `pagamento.ts`, `frete.ts` e `correio.ts` falam com os serviços;

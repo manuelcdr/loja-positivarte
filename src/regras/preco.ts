@@ -66,6 +66,19 @@ function valorDoDesconto(escolha: Escolha, placas: number, tabela: TabelaDePreco
   return ((precoCheio(escolha, tabela) - caixa) * descontoDa(escolha, placas, tabela)) / 100;
 }
 
+/** Sobre quanto um cupom vale. comOutros = já sem os outros descontos, porque ele soma com eles. */
+export function baseDoCupom(sacola: ItemDaSacola[], tabela: TabelaDePrecos, comOutros: boolean) {
+  const placas = placasNaSacola(sacola);
+  return centavos(
+    sacola.reduce((total, item) => {
+      if (proprioDa(item, tabela).desconto === 0) return total;
+      const caixa = item.caixa ? precosDa(item, tabela).caixa : 0;
+      const outros = comOutros ? valorDoDesconto(item, placas, tabela) : 0;
+      return total + (precoCheio(item, tabela) - caixa - outros) * item.quantidade;
+    }, 0),
+  );
+}
+
 /** Como se fosse a única peça da compra. */
 export const precoComDesconto = (escolha: Escolha, tabela: TabelaDePrecos) =>
   centavos(precoCheio(escolha, tabela) - valorDoDesconto(escolha, quantasPlacas(escolha), tabela));

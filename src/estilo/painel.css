@@ -681,3 +681,37 @@
 #previa-do-preco div {
   gap: 12px;
 }
+
+/* cupons */
+#lista-cupons li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cupom-linha {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  padding: 10px 0;
+  text-align: left;
+}
+.cupom-linha b {
+  overflow-wrap: anywhere;
+}
+.cupom-linha small {
+  font-size: 14px;
+  color: var(--suave);
+}
+#lista-cupons .material {
+  flex: none;
+  width: auto;
+}
+#lista-cupons .material > .tem {
+  flex: none;
+}
+#form-cupom .campo[hidden] {
+  display: none;
+}
+#form-cupom input[name='codigo'] {
+  text-transform: uppercase;
+}

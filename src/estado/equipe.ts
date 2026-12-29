@@ -22,7 +22,7 @@ export function trocaEntrada(nova: Pessoa | null) {
 }
 
 /** Pede algo em nome de quem entrou. Se a entrada venceu, a tela de senha aparece sozinha. */
-async function noPainel<T>(caminho: string, corpo?: object) {
+export async function noPainel<T>(caminho: string, corpo?: object) {
   try {
     return await pede<T>(caminho, corpo);
   } catch (erro) {

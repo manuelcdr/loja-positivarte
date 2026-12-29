@@ -13,7 +13,10 @@ const precoDoItem = ({ itens, valores }: Pedido, i: number) =>
 /** O que se digita no emissor de nota, na ordem em que ele costuma pedir. */
 export function dadosDaNota(pedido: Pedido): { nome: string; valor: string }[] {
   const { entrega: e, valores: v } = pedido;
-  const desconto = centavos(v.desconto + (v.descontoNoPix ?? 0));
+  const desconto = centavos(
+    v.desconto + (v.descontoNoPix ?? 0) + (v.cupom?.noFrete ? 0 : (v.cupom?.valor ?? 0)),
+  );
+  const frete = centavos(v.frete - (v.cupom?.noFrete ? v.cupom.valor : 0));
   const itens = pedido.itens.map((item, i) => ({
     nome: pedido.itens.length > 1 ? `Produto ${i + 1}` : 'Produto',
     valor:
@@ -29,9 +32,9 @@ export function dadosDaNota(pedido: Pedido): { nome: string; valor: string }[] {
       valor: `${e.rua}, ${e.numero}${e.complemento ? ', ' + e.complemento : ''}, ${e.bairro}, ${e.cidade}, ${e.uf}, CEP ${e.cep}`,
     },
     ...itens,
-    // a nota tem um campo só de desconto: o do Pix entra nele
+    // a nota tem um campo só de desconto: o do Pix e o do cupom entram nele
     ...(desconto ? [{ nome: 'Desconto', valor: reais(desconto) }] : []),
-    { nome: 'Frete', valor: reais(v.frete) },
+    { nome: 'Frete', valor: reais(frete) },
     { nome: 'Total', valor: reais(v.total) },
   ];
 }

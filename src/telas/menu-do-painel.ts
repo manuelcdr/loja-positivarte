@@ -5,13 +5,14 @@ import { ehDono, quemEntrou, saiDoPainel } from '../estado/equipe';
 import { mostraAviso } from './aviso';
 
 /** As áreas do painel. Troca no lugar, para o voltar sair do painel de uma vez. A oficina só tem os pedidos. */
-export const menuDoPainel = (aqui: 'painel' | 'pecas' | 'precos' | 'materiais' | 'equipe') => {
+export const menuDoPainel = (aqui: 'painel' | 'pecas' | 'precos' | 'cupons' | 'materiais' | 'equipe') => {
   const areas = [
     ['painel', 'Pedidos'],
     ...(ehDono()
       ? [
           ['pecas', 'Peças'],
           ['precos', 'Preços'],
+          ['cupons', 'Cupons'],
           ['materiais', 'Materiais'],
         ]
       : []),

@@ -309,6 +309,88 @@ describe('preços e materiais do painel', () => {
   });
 });
 
+describe('cupons', () => {
+  let dono: Awaited<ReturnType<typeof l.entra>>;
+  const base = {
+    tipo: 'porcento',
+    valor: 10,
+    minimo: 0,
+    ate: '',
+    limite: 0,
+    umPorPessoa: false,
+    soma: false,
+    ligado: true,
+  };
+  const guarda = (codigo: string, mudancas: object = {}, novo = true) =>
+    dono.pede('/api/painel/cupons', { cupom: { ...base, codigo, ...mudancas }, novo });
+  const procura = (codigo: string) => l.cliente.pede('/api/cupom', { codigo });
+  beforeEach(async () => {
+    dono ??= await l.entra('dono');
+    await l.db.exec('delete from interno.cupons');
+  });
+
+  it('o servidor refaz a conta do cupom, e trocar de pagamento não perde ele', async () => {
+    expect((await guarda('volta 10')).dados).toMatchObject([{ codigo: 'VOLTA10', usos: 0 }]);
+    expect((await procura(' volta10 ')).dados).toMatchObject({ codigo: 'VOLTA10', valor: 10 });
+    // 80 em placas, 8 de cupom, 18 de frete
+    expect(await l.compra({ cupom: 'VOLTA10' })).toMatchObject({
+      status: 409,
+      dados: { codigo: 'preco', cupom: { codigo: 'VOLTA10' } },
+    });
+    const { pedido } = await l.compra({ cupom: 'VOLTA10', total: 90 });
+    expect(pedido.valores).toMatchObject({ total: 90, desconto: 0, cupom: { codigo: 'VOLTA10', valor: 8 } });
+    const troca = await l.cliente.pede(`/api/pedidos/${pedido.codigo}/pagar`, { pagamento: 'cartao' });
+    expect(troca.dados.pedido.valores).toMatchObject({ total: 90, cupom: { valor: 8 } });
+    expect((await dono.pede('/api/painel/cupons')).dados[0].usos).toBe(1);
+  });
+
+  it('o frete grátis cobre só o envio mais barato', async () => {
+    await guarda('FRETE', { tipo: 'frete' });
+    expect((await l.compra({ cupom: 'FRETE', total: 80 })).pedido.valores.cupom).toEqual({
+      codigo: 'FRETE',
+      valor: 18,
+      noFrete: true,
+    });
+    expect((await l.compra({ cupom: 'FRETE', envio: 'rapido', total: 94 })).status).toBe(201);
+  });
+
+  it('não existe, desligado, vencido e usado: cada um com o seu recado, e sem pedido', async () => {
+    await guarda('OFF', { ligado: false });
+    await guarda('VELHO', { ate: '2020-01-01' });
+    await guarda('UMA', { limite: 1 });
+    expect((await l.compra({ cupom: 'UMA', total: 90 })).status).toBe(201);
+    const nada = (await procura('NADA')).dados.recado;
+    expect((await procura('OFF')).dados.recado).toBe(nada);
+    expect((await procura('VELHO')).dados.recado).toContain('venceu');
+    expect((await procura('UMA')).dados.recado).toContain('todo usado');
+    for (const cupom of ['NADA', 'OFF', 'VELHO', 'UMA', '<b>', { a: 1 }])
+      expect((await l.compra({ cupom, total: 90 })).dados.codigo).toBe('cupom');
+  });
+
+  it('só o dono mexe, com valores que façam sentido, e o cupom não aparece na página', async () => {
+    await guarda('SEGREDO');
+    expect((await guarda('SEGREDO')).dados.erros.codigo).toContain('Já existe');
+    expect((await guarda('X', { valor: 95, ate: '2027-02-31' })).dados.erros).toMatchObject({
+      codigo: expect.any(String),
+      valor: expect.any(String),
+      ate: expect.any(String),
+    });
+    const oficina = await l.entra('oficina');
+    expect((await oficina.pede('/api/painel/cupons')).status).toBe(403);
+    expect((await oficina.pede('/api/painel/cupons/apagar', { codigo: 'SEGREDO' })).status).toBe(403);
+    expect((await l.cliente.pede('/')).texto).not.toContain('SEGREDO');
+    expect((await l.cliente.pede('/api/ajustes')).texto).not.toContain('SEGREDO');
+    expect((await dono.pede('/api/painel/cupons/apagar', { codigo: 'SEGREDO' })).dados).toEqual([]);
+  });
+
+  it('ninguém fica chutando códigos', async () => {
+    const curioso = l.navegador('9.9.9.9');
+    let status = 0;
+    for (let i = 0; i < 31; i++) status = (await curioso.pede('/api/cupom', { codigo: 'CHUTE' + i })).status;
+    expect(status).toBe(429);
+  });
+});
+
 describe('as páginas', () => {
   it('o link da placa leva o nome e a foto dela', async () => {
     const { texto, cabecalhos } = await l.cliente.pede('/placa/sonho');

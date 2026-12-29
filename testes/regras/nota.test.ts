@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { PRECOS_DE_FABRICA } from '../../src/dados/precos';
 import { SEM_DADOS } from '../../src/dados/sem-dados';
+import { NOVO_CUPOM } from '../../src/regras/cupons';
 import { tabelaDeFrete } from '../../src/regras/frete';
 import { dadosDaNota } from '../../src/regras/nota';
 import { valoresDoPedido } from '../../src/regras/pedidos';
@@ -41,6 +42,25 @@ it('o preço da nota é o da compra, mesmo que a loja mude depois', () => {
   // os pedidos de antes não guardavam o preço de cada item: todos saíram com os de fábrica
   delete pedido.valores.cada;
   expect(produto()).toContain('R$\u00a040 cada');
+});
+
+it.each(['porcento', 'frete'] as const)('com cupom de %s, a conta da nota continua fechando', (tipo) => {
+  const envio = { id: 'rapido', nome: '', prazo: '', preco: 32 };
+  const cupom = { ...NOVO_CUPOM, codigo: 'NOTA', tipo, valor: tipo == 'frete' ? 0 : 15 };
+  const valores = valoresDoPedido(
+    [{ ...placa, quantidade: 2 }],
+    envio,
+    { ...PRECOS_DE_FABRICA, pix: 5 },
+    'pix',
+    {
+      cupom,
+      menorFrete: 18,
+    },
+  );
+  const dados = dadosDaNota({ ...pedidoCom([{ ...placa, quantidade: 2 }]), envio, valores });
+  const linha = (nome: string) => numeroDe(dados.find((d) => d.nome == nome)!.valor);
+  expect(valores.cupom!.valor).toBeGreaterThan(0);
+  expect(valores.produtos - linha('Desconto') + linha('Frete')).toBeCloseTo(valores.total, 2);
 });
 
 it('com desconto no Pix, a conta da nota continua fechando', () => {

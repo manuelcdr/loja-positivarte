@@ -162,7 +162,7 @@ function mostraSacola() {
     ? 'Edite ou tire a placa com o relevo em falta para finalizar.'
     : (resumo.valor && loja.sacola.some((item) => item.caixa) ? 'O desconto não vale sobre a caixa. ' : '') +
       (precos().pix ? `No Pix tem ${precos().pix}% de desconto. ` : '') +
-      'Frete e pagamento entram na próxima etapa.';
+      'Frete, cupom e pagamento entram na próxima etapa.';
   $('fechamento').hidden = !loja.sacola.length;
   $('itens').innerHTML =
     (loja.sacola.map((item, i) => linhaDaSacola(item, i, resumo)).join('') || SACOLA_VAZIA) + linhaDoPedido();
