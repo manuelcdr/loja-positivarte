@@ -54,9 +54,16 @@ Workers e Pages > `loja-positivarte` > Configurações > Variáveis e segredos >
 
 ## Como publicar
 
-A loja de teste foi publicada à mão. O melhor é ligar o repositório: em `loja-positivarte` > Configurações > Builds,
-conecte o GitHub com o comando de build `npm run build:servidor` e o de publicação `npx wrangler deploy`. Daí em
-diante, cada envio publica sozinho. As mudanças do banco ficam em `supabase/migrations/` e são aplicadas à parte.
+O repositório está ligado à Cloudflare: cada envio para a `main` testa, monta e publica a loja sozinho. Se um teste
+falhar, a versão anterior continua no ar. Fica em `loja-positivarte` > Configurações > Builds:
+
+- Build: `npm test && npm run build:servidor`
+- Publicação: `npx wrangler deploy`
+- Prévias de outros ramos: desligadas
+
+Para voltar atrás, escolha uma versão anterior em Implantações. As mudanças do banco ficam em `supabase/migrations/` e
+são aplicadas à parte, **antes** do código que precisa delas. Variáveis comuns valem as de `wrangler.jsonc`, mesmo que
+alguém mude no painel da Cloudflare; os segredos ficam só lá.
 
 ## Proteger as artes
 

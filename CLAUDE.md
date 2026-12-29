@@ -5,7 +5,7 @@ galeria, vê em 3D na mesa e na parede, escreve uma frase no verso, escolhe caix
 A loja existe em dois modos, com as mesmas telas. O **protótipo** (GitHub Pages, `npm run build`) guarda tudo só no
 aparelho. A **loja com servidor** (Cloudflare e Supabase, `npm run build:servidor`) tem banco, painel com senha e
 pagamento, e ainda está em teste: `EM_TESTE`, em `src/dados/modo.ts`. O caminho até vender está em
-`docs/abrir-a-loja.md`.
+`docs/abrir-a-loja.md`. Um envio para a `main` publica os dois sozinho.
 
 HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 
