@@ -8,11 +8,11 @@ import { KITS } from '../dados/kits';
 import { RELEVOS } from '../dados/relevos';
 import { SENTIMENTOS } from '../dados/sentimentos';
 import { esqueceRelevo } from '../cena/relevo';
-import { descartaTudo, doSite, excluiPeca, mudaPeca, temMudancas } from '../estado/catalogo';
+import { descartaTudo, doSite, excluiPeca, mudaPeca, relevoDeFabrica, temMudancas } from '../estado/catalogo';
 import { relevoNaLoja } from '../estado/ajustes';
 import { todosOsPedidos } from '../estado/pedidos';
 import { pacoteParaPublicar } from '../pecas/publica';
-import { aVenda, temasDa } from '../regras/catalogo';
+import { aVenda, jeitosDoRelevo, podeVirEm, temasDa } from '../regras/catalogo';
 import { mostraAviso } from './aviso';
 import { ligaMenuDoPainel, menuDoPainel } from './menu-do-painel';
 import { podeTerPreco, resumoDoPreco } from './precos';
@@ -185,9 +185,9 @@ export function mostraEdicao(corpo: HTMLElement, id: string) {
   const situacao = situacaoDe(arte);
   const kits = KITS.filter((k) => k.artes.includes(id)).map((k) => k.nome);
   const pedida = temPedido(id);
-  // dá para escolher os jeitos de fazer só onde a peça já tem o corte do acrílico
-  const jeitos = relevo?.acabamentos && relevo.contorno ? relevo.acabamentos : null;
-  const opcoes = ACABAMENTOS.filter((a) => !relevo?.gravado || a.id != 'mdf');
+  const jeitos = jeitosDoRelevo(relevo);
+  // pelo relevo do site: o que foi desmarcado aqui continua podendo voltar
+  const opcoes = ACABAMENTOS.filter((a) => jeitos && podeVirEm(relevoDeFabrica(id) ?? relevo, a.id));
   corpo.innerHTML =
     `<div class="edicao"><div class="edicao-peca">${miniatura(arte)}<p class="nota">${sobre(arte)}</p>` +
     (aVenda(arte) ? '<button class="leve" id="ver-na-loja">Ver na loja</button>' : '') +
@@ -264,6 +264,7 @@ export function mostraEdicao(corpo: HTMLElement, id: string) {
     } catch (erro) {
       return mostraAviso((erro as Error).message, 'Ok', () => {});
     }
+    esqueceRelevo(id); // o acrílico usa imagens que o MDF não carrega
     redesenha();
     mostraAviso('Salvo neste aparelho', 'Ok', () => {});
   };

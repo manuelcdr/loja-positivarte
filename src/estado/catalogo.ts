@@ -2,7 +2,7 @@ import { guardaMemoria, leMemoria } from '../apoio/memoria';
 import { ARTES, ENDERECOS } from '../dados/artes';
 import { RELEVOS } from '../dados/relevos';
 import { apagaImagem, guardaImagem, leImagem } from '../pecas/deposito';
-import { mudaAcabamentos, montaCatalogo } from '../regras/catalogo';
+import { jeitosDoRelevo, mudaAcabamentos, montaCatalogo } from '../regras/catalogo';
 import type { Arte, MudancaNaPeca, Relevo } from '../tipos';
 
 // O que foi cadastrado e editado neste aparelho, por cima do catálogo do site. No lugar disto entra o
@@ -28,6 +28,9 @@ const guardado = leMemoria<Guardado>('catalogo', { pecas: [], mudancas: {} });
 
 export const mudancasDoAparelho = () => guardado.mudancas;
 export const pecasDoAparelho = () => guardado.pecas.filter((p) => !doSite(p.arte.id));
+/** O relevo como foi cadastrado, sem as escolhas da edição. */
+export const relevoDeFabrica = (id: string): Relevo | undefined =>
+  RELEVOS_DO_SITE[id] ?? guardado.pecas.find((p) => p.arte.id == id)?.relevo;
 export const doSite = (id: string) => DO_SITE.some((a) => a.id == id);
 
 /** Refaz o catálogo no mesmo lugar: quem já importou ARTES e RELEVOS enxerga o resultado. */
@@ -53,7 +56,7 @@ function soltaPublicadas() {
     const igual = Object.entries(mudanca).every(([campo, valor]) => {
       const la =
         campo == 'acabamentos'
-          ? RELEVOS_DO_SITE[id]?.acabamentos
+          ? jeitosDoRelevo(RELEVOS_DO_SITE[id])
           : (noSite[campo as keyof Arte] ?? { situacao: 'no-ar', tambem: [] }[campo]);
       return JSON.stringify(valor) == JSON.stringify(la);
     });

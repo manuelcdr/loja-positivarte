@@ -57,6 +57,10 @@ A arte impressa e colada no MDF de 3 mm, depois cortada na laser.
 - **Sombra:** cheia e macia (borrão 4,2, força 0,5). Contato mais forte (17 e 0,34).
 - **Oficina:** o detalhe vai na **mesma folha A4 e no mesmo corte da frente**, embaixo da placa. Se não couber, o
   programa gira; se ainda não couber, ganha folha própria.
+- **Corte:** sem o `contorno`, a oficina não corta. As peças antigas não tinham: `ferramentas/pecas/contorno.mjs` tira
+  do recorte da tela (`--conferir` mostra antes). Com ele, a peça entra em `PLACAS_COM_ARQUIVOS` e o painel deixa
+  marcar também acrílico adesivado, prata e dourado. Faça só nas de relevo aprovado: `alma`, `coisas` e `preserve`
+  esperam a aprovação do dono.
 - **Não faça:** detalhe fino ou delicado. Isso é acetato. Na dúvida, pergunte.
 
 ## Acetato adesivado

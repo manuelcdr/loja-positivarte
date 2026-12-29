@@ -5,7 +5,7 @@
 export const PROVISORIO = true;
 
 /** Só estas têm os arquivos prontos para baixar, porque foram conferidas uma a uma. */
-export const PLACAS_COM_ARQUIVOS = ['sonho'];
+export const PLACAS_COM_ARQUIVOS = ['sonho', 'coragem', 'el-beijaflor', 'el-sol', 'el-folha', 'el-gotas'];
 
 export const A4 = { largura: 210, altura: 297 };
 

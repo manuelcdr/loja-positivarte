@@ -130,7 +130,7 @@ Ainda têm nomes curtos. As que mais aparecem:
 ## Ainda falta
 
 - Moldes definitivos, linhas guias iguais às da oficina e os arquivos das outras placas. O relevo em MDF só tem o
-  corte em contorno nas peças cadastradas pela skill ou pelo painel. Placas deitadas não têm molde
+  corte em contorno nas cadastradas pela skill ou pelo painel, em `coragem` e nos quatro reinos (`el-*`). Placas deitadas não têm molde
 - Enquanto for protótipo, a arte em alta das peças novas vai junto no repositório, que é público. Moldes finais não
 - Publicar pelo painel sem intermediário depende do servidor: hoje ele gera um pacote para a skill
 - Artes finais (as com `real: false` são de teste) e os preços e descontos definitivos, no painel

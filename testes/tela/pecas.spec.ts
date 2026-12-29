@@ -210,3 +210,27 @@ test('o pacote para publicar leva os originais', async ({ page }) => {
   ])
     expect(zip).toContain(nome);
 });
+
+test('o relevo de MDF com o corte pronto pode ganhar o espelhado, e voltar', async ({ page }) => {
+  await page.goto('/#pecas-editar-coragem');
+  const jeito = (id: string) => page.locator(`[name=acabamento][value=${id}]`);
+  await expect(jeito('mdf')).toBeChecked();
+  await expect(jeito('prata')).not.toBeChecked();
+  await expect(jeito('transparente')).toHaveCount(0);
+  await jeito('prata').check();
+  await page.locator('#form-peca .cta').click();
+  await page.goto('/#placa-coragem');
+  await page.locator('#efeito-3d').click();
+  await page.locator('[data-acabamento="prata"]').click();
+  await expect(page.locator('#efeito-3d-nome')).toHaveText('Espelhado prata');
+  await expect(page.locator('#placa .espelho')).toBeVisible();
+  await page.goto('/#pecas-editar-coragem');
+  await jeito('prata').uncheck();
+  await page.locator('#form-peca .cta').click();
+  await page.goto('/#placa-coragem');
+  await expect(page.locator('#acabamentos')).toBeHidden();
+  // sem o corte, não há o que escolher
+  await page.goto('/#pecas-editar-alma');
+  await expect(page.locator('#form-peca')).toBeVisible();
+  await expect(page.locator('[name=acabamento]')).toHaveCount(0);
+});

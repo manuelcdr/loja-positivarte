@@ -160,7 +160,8 @@ test('na tela larga as placas do kit têm o tamanho das outras do mural; no celu
   await expect(page.locator(kit)).toHaveText('');
   await expect(page.locator(kit)).toHaveAttribute('aria-label', /^Kit Quatro reinos, com 4 placas/);
   await page.setViewportSize({ width: 360, height: 740 });
-  await expect.poll(() => largura(kit + ' .placa')).toBeLessThan(await largura(placa));
+  // as duas na mesma volta: logo depois de encolher a tela, o mural ainda está se arrumando
+  await expect.poll(async () => (await largura(kit + ' .placa')) - (await largura(placa))).toBeLessThan(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
