@@ -66,6 +66,12 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 - `docs/materiais.md` como cada relevo é construído, na tela e na oficina, com as peças modelo
 - `ferramentas/` scripts que geraram as imagens. Não fazem parte do site
 
+## Painel da loja publicada
+
+Para o Claude entrar, o ambiente precisa de `POSITIVARTE_PAINEL_EMAIL` e `POSITIVARTE_PAINEL_SENHA` (quem preenche é o dono,
+nas configurações do ambiente). Entre por `POST /api/entrar` com `{email, senha}` e o cabeçalho `origin` da loja. Nunca
+escreva a senha na conversa, em arquivo do projeto ou em notas. Só mude no painel o que for pedido.
+
 ## Regras contra piscas (custaram caro, não quebre)
 
 1. Em movimento, só `transform` e `opacity`. Nada de máscara, mistura ou pintura durante zoom e giro.
