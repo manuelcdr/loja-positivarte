@@ -1,18 +1,21 @@
-import { $, escapa, escreveEm, um } from '../apoio/dom';
+import { $, escapa, escreveEm, todos, um } from '../apoio/dom';
 import { vaiPara } from '../apoio/endereco';
 import { Falha, pede, recadoDe } from '../apoio/servidor';
 import { COM_SERVIDOR, EM_TESTE } from '../dados/modo';
 import { ENTREGA_DE_EXEMPLO } from '../dados/pedidos-de-exemplo';
 import { loja, trocaSacola } from '../estado/loja';
 import { minhaConta, trocaConta } from '../estado/conta';
+import { emFalta, precos, trocaAjustes } from '../estado/ajustes';
 import { enderecoDoPedido, recebePedido, todosOsPedidos, trocaPedidos } from '../estado/pedidos';
 import { tabelaDeFrete } from '../regras/frete';
+import { faltaNoItem } from '../regras/materiais';
 import { arrumaEntrega, confereEntrega, novoPedido, valoresDoPedido } from '../regras/pedidos';
 import { precoCheio, reais } from '../regras/preco';
 import { escolhasDoItem } from '../regras/sacola';
 import { arrumaCampo, camposDaEntrega, mostraErro, mostraErros, preencheEntrega } from './campos-da-entrega';
+import { FALTA_MATERIAL } from './sacola';
 import { fotosDoItem, nomeDoItem, pintaRelevos } from './itens-do-pedido';
-import type { Entrega, Envio, Pagamento, Pedido } from '../tipos';
+import type { Ajustes, Entrega, Envio, Pagamento, Pedido, ValoresDoPedido } from '../tipos';
 
 export const PAGAMENTOS: { id: Pagamento; nome: string }[] = [
   { id: 'pix', nome: 'Pix' },
@@ -54,7 +57,7 @@ export function mostraComprar(corpo: HTMLElement) {
     .map(
       (item) =>
         `<li>${fotosDoItem(item)}<div><b>${escapa(nomeDoItem(item))}</b><p>${escolhasDoItem(item)}</p>` +
-        `<p>${item.quantidade > 1 ? item.quantidade + ' unidades, ' : ''}${reais(precoCheio(item) * item.quantidade)}</p></div></li>`,
+        '<p class="preco-do-item"></p></div></li>',
     )
     .join('');
   const aviso = COM_SERVIDOR
@@ -69,13 +72,19 @@ export function mostraComprar(corpo: HTMLElement) {
     `<fieldset><legend>Entrega</legend>${camposDaEntrega(entregaDeAgora())}<label class="guardar"><input type="checkbox" name="guardar">Guardar para a próxima compra</label></fieldset>` +
     '<fieldset><legend>Envio</legend><div id="envios" aria-live="polite"></div></fieldset>' +
     `<fieldset><legend>Pagamento</legend>${PAGAMENTOS.map((x) =>
-      opcao('pagamento', x.id, `<span><b>${x.nome}</b></span>`, x.id == rascunho.pagamento),
+      opcao(
+        'pagamento',
+        x.id,
+        `<span><b>${x.nome}</b><small id="nota-do-${x.id}"></small></span>`,
+        x.id == rascunho.pagamento,
+      ),
     ).join('')}</fieldset></div>` +
     `<div class="fresumo"><h2>Seu pedido</h2><ul class="fitens">${itens}</ul><dl class="contas" id="contas"></dl>` +
     '<p class="erro" id="erro-da-compra" role="alert"></p>' +
     '<button class="cta" id="finalizar">Finalizar pedido</button>' +
     '<p class="nota miudo">Ao finalizar, você concorda com as <a href="#trocas">trocas e devoluções</a> ' +
     'e com a <a href="#privacidade">privacidade</a>.</p></div></form>';
+  mostraPrecos();
   mostraEnvios();
   pintaRelevos(corpo);
   void calculaFrete();
@@ -86,8 +95,10 @@ export function mostraComprar(corpo: HTMLElement) {
     if (name == 'envio') {
       rascunho.envio = value;
       mostraContas();
-    } else if (name == 'pagamento') rascunho.pagamento = value as Pagamento;
-    else if (name != 'guardar') escreve(name as keyof Entrega, value);
+    } else if (name == 'pagamento') {
+      rascunho.pagamento = value as Pagamento;
+      mostraContas();
+    } else if (name != 'guardar') escreve(name as keyof Entrega, value);
   };
   form.onchange = (e) => {
     const campo = e.target as HTMLInputElement;
@@ -104,6 +115,17 @@ export function mostraComprar(corpo: HTMLElement) {
     e.preventDefault();
     void finaliza();
   };
+}
+
+/** Separado do resto da tela: o preço pode mudar no meio da compra, e o que a pessoa escreveu fica. */
+function mostraPrecos() {
+  const { pix } = precos();
+  escreveEm('nota-do-pix', pix ? `${pix}% de desconto` : '');
+  todos('.preco-do-item').forEach((lugar, i) => {
+    const item = loja.sacola[i];
+    const unidades = item.quantidade > 1 ? item.quantidade + ' unidades, ' : '';
+    lugar.textContent = unidades + reais(precoCheio(item, precos()) * item.quantidade);
+  });
 }
 
 function escreve(campo: keyof Entrega, valor: string) {
@@ -182,13 +204,17 @@ function mostraEnvios() {
 
 function mostraContas() {
   const envio = envioEscolhido();
-  const valores = valoresDoPedido(loja.sacola, envio ?? { id: '', nome: '', prazo: '', preco: 0 });
+  const semEnvio = { id: '', nome: '', prazo: '', preco: 0 };
+  const valores = valoresDoPedido(loja.sacola, envio ?? semEnvio, precos(), rascunho.pagamento);
   $('contas').innerHTML = contasDoPedido(valores, !envio);
 }
 
-export const contasDoPedido = (valores: ReturnType<typeof valoresDoPedido>, semFrete = false) =>
+export const contasDoPedido = (valores: ValoresDoPedido, semFrete = false) =>
   `<div><dt>Placas</dt><dd>${reais(valores.produtos)}</dd></div>` +
   (valores.desconto ? `<div><dt>Desconto</dt><dd>− ${reais(valores.desconto)}</dd></div>` : '') +
+  (valores.descontoNoPix
+    ? `<div><dt>Desconto no Pix</dt><dd>− ${reais(valores.descontoNoPix)}</dd></div>`
+    : '') +
   `<div><dt>Frete</dt><dd>${semFrete ? 'depende do CEP' : reais(valores.frete)}</dd></div>` +
   `<div class="tot"><dt>${semFrete ? 'Total sem o frete' : 'Total'}</dt><dd>${reais(valores.total)}</dd></div>`;
 
@@ -196,13 +222,15 @@ async function finaliza() {
   const entrega = entregaDeAgora();
   escreveEm('erro-da-compra', '');
   if (mostraErros(confereEntrega(entrega))) return;
+  if (loja.sacola.some((item) => faltaNoItem(item, emFalta())))
+    return escreveEm('erro-da-compra', FALTA_MATERIAL);
   await calculaFrete();
   const envio = envioEscolhido();
   if (!envio) return escreveEm('erro-da-compra', frete.recado || 'Escolha o envio.');
   const guardar = um<HTMLInputElement>('[name=guardar]').checked;
   const compra = { itens: loja.sacola, entrega, pagamento: rascunho.pagamento };
   if (!COM_SERVIDOR) {
-    const pedido = novoPedido(todosOsPedidos(), { ...compra, envio }, Date.now());
+    const pedido = novoPedido(todosOsPedidos(), { ...compra, envio }, precos(), Date.now());
     trocaPedidos([...todosOsPedidos(), pedido]);
     return terminou(pedido, guardar && pedido.entrega);
   }
@@ -211,7 +239,7 @@ async function finaliza() {
   botao.disabled = true;
   botao.textContent = 'Enviando...';
   try {
-    const { total } = valoresDoPedido(loja.sacola, envio);
+    const { total } = valoresDoPedido(loja.sacola, envio, precos(), rascunho.pagamento);
     const conteudo = JSON.stringify([compra, envio]);
     if (conteudo != tentativa.conteudo) Object.assign(tentativa, { conteudo, chave: crypto.randomUUID() });
     const { pedido, pagar } = await pede<{ pedido: Pedido; pagar: string }>('pedidos', {
@@ -236,6 +264,10 @@ function deuErrado(erro: unknown) {
   botao.disabled = false;
   botao.textContent = 'Finalizar pedido';
   if (erro instanceof Falha) {
+    if (erro.dados.ajustes) {
+      trocaAjustes(erro.dados.ajustes as Ajustes);
+      mostraPrecos();
+    }
     if (erro.dados.envios) {
       frete.envios = erro.dados.envios as Envio[];
       mostraEnvios();

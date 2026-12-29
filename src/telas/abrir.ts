@@ -7,7 +7,10 @@ import { saiDaTelaCheia, telaCheia } from '../cena/tela-cheia';
 import { ARTES, arteDe, existeArte } from '../dados/artes';
 import { existeKit, kitDe } from '../dados/kits';
 import { cena, cenarioAtual } from '../estado/cena';
-import { atual, enderecoDa, kitAberto, loja } from '../estado/loja';
+import { atual, kitAberto, loja } from '../estado/loja';
+import { emFalta } from '../estado/ajustes';
+import { ajustaAosMateriais } from '../regras/materiais';
+import { enderecoDa } from '../regras/tabela-de-precos';
 import { aVenda, temasDa } from '../regras/catalogo';
 import { cartaoDaPlaca } from './cartoes';
 import { vaiParaEtapa } from './etapas';
@@ -93,6 +96,7 @@ export function abrePeca(
     ...(dados?.escolha || {}),
     comFrase: true,
   };
+  loja.peca = ajustaAosMateriais(loja.peca, emFalta());
   if (atual().kit) {
     atual().frases = { ...atual().frases };
     const escrita = Object.keys(atual().frases).find((i) => atual().frases[i].trim());

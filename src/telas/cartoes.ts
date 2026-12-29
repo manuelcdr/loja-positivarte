@@ -1,8 +1,8 @@
 import { escapa } from '../apoio/dom';
 import { arteDe, imagemDa } from '../dados/artes';
-import { PRECO } from '../dados/precos';
-import { descontoPor, reais } from '../regras/preco';
-import type { Arte, Kit } from '../tipos';
+import { precos } from '../estado/ajustes';
+import { precoCheio, precoComDesconto, reais } from '../regras/preco';
+import type { Arte, Escolha, Kit } from '../tipos';
 
 /** No mural vão só as placas, como o resto. comPreco = dentro de uma placa aberta, onde nome e preço ajudam a decidir. */
 export function cartaoDoKit(kit: Kit, comPreco = false) {
@@ -19,11 +19,12 @@ export function cartaoDoKit(kit: Kit, comPreco = false) {
 
 function legendaDoKit(kit: Kit, descricao: string) {
   // com os suportes, que é como o kit abre: o preço não pode mudar no toque
-  const cheio = PRECO.par * kit.artes.length;
-  const comDesconto = cheio * (1 - descontoPor(kit.artes.length) / 100);
+  const escolha = { id: kit.artes[0], kit: kit.id, versao: 'par' } as Escolha;
+  const cheio = precoCheio(escolha, precos());
+  const comDesconto = precoComDesconto(escolha, precos());
   return (
     `<span class="kitl"><span><b>${escapa(kit.nome)}</b><small>Kit ${descricao}</small></span>` +
-    `<span><s>${reais(cheio)}</s><br>${reais(comDesconto)}</span></span>`
+    `<span>${comDesconto < cheio ? `<s>${reais(cheio)}</s><br>` : ''}${reais(comDesconto)}</span></span>`
   );
 }
 

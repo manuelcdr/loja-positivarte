@@ -22,7 +22,8 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 
 ## Onde fica cada coisa
 
-- `src/dados/` artes, kits, preços, sentimentos. **Para mudar preço ou texto, é só aqui**
+- `src/dados/` artes, kits, sentimentos e textos. **Preço, desconto e material em falta não mudam aqui, e sim no
+  painel** (`#precos` e `#materiais`). `precos.ts` tem só os de fábrica, com que os pedidos antigos são lidos: não edite
 - `src/regras/` preço, desconto, sacola, busca, o sorteio do mural (ordem e quem aparece em 3D), o catálogo e as contas
   do relevo (`recorte.ts`). Funções puras, sem tela, sempre com teste
 - `src/pecas/` monta uma peça nova: `processa.ts` faz todas as imagens a partir da arte e do relevo. O painel e a
@@ -30,6 +31,12 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 - `src/estado/catalogo.ts` o que foi cadastrado e mudado no painel, só no aparelho (imagens no IndexedDB)
 - `src/dados/diferenciais.ts` os textos de "Feita para durar", na tela da placa. Os cartões do mural ficam em
   `src/telas/enfeites.ts` e nunca saem dois diferenciais seguidos
+- `src/regras/ajustes.ts` o que o dono muda no painel, uma linha por assunto: preço padrão, preço de uma peça, material que
+  falta. As contas (`preco.ts`) recebem a tabela por argumento. Na tela ela vem de `src/estado/ajustes.ts`; no servidor, do
+  banco, a cada pedido. O desconto da peça e o da quantidade não somam: vale o maior. O do Pix soma, e a
+  porcentagem fica no pedido: trocar o jeito de pagar refaz o total (`comPagamento`)
+- `src/regras/materiais.ts` tem ou não tem. Só mexe no que a loja oferece: na loja use `relevoNaLoja`, e na oficina e nos
+  pedidos, `RELEVOS`, para o que já foi vendido continuar no material certo
 - `src/estado/loja.ts` o que o cliente escolheu. A sacola e as favoritas só mudam por `trocaSacola` e
   `trocaFavoritas`, que guardam no aparelho e avisam as telas
 - `src/estado/cena.ts` o estado do movimento: ângulo, zoom, tela cheia
@@ -40,7 +47,7 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
   de um recorte, ou no tamanho normal, o navegador guarda a placa sem zoom e de perto só estica
 - `src/telas/` galeria, abrir e fechar, etapas, painel, teclado, sacola
 - `src/telas/folha.ts` as telas de página inteira, pelo endereço: `#comprar`, `#conta`, `#pedido-1001`,
-  `#painel` e `#painel-1001`. Os pedidos só mudam por `trocaPedidos` e `trocaPedido`, em `src/estado/pedidos.ts`.
+  `#painel`, `#painel-1001`, `#precos`, `#materiais`. Os pedidos só mudam por `trocaPedidos` e `trocaPedido`, em `src/estado/pedidos.ts`.
   As peças ficam em `#pecas`, `#pecas-nova` e `#pecas-editar-<id>`
 - `servidor/` o servidor da Cloudflare. `porta.ts` recebe tudo; `compra.ts` cria o pedido e **refaz o preço com
   `src/regras/`**, sem confiar no que veio da tela; `pagamento.ts`, `frete.ts` e `correio.ts` falam com os serviços;
@@ -117,7 +124,7 @@ Ainda têm nomes curtos. As que mais aparecem:
   corte em contorno nas peças cadastradas pela skill ou pelo painel. Placas deitadas não têm molde
 - Enquanto for protótipo, a arte em alta das peças novas vai junto no repositório, que é público. Moldes finais não
 - Publicar pelo painel sem intermediário depende do servidor: hoje ele gera um pacote para a skill
-- Artes finais (as com `real: false` são de teste) e descontos definitivos
+- Artes finais (as com `real: false` são de teste) e os preços e descontos definitivos, no painel
 - Medidas reais dos suportes e o modelo atual do verso, também o das horizontais
 - Preço da caixa no kit: hoje é uma caixa só para o kit todo
 - Ligar pagamento, frete e e-mails de verdade: o código está pronto e espera as chaves (`docs/abrir-a-loja.md`)

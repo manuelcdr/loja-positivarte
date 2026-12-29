@@ -17,6 +17,7 @@ import {
 } from '../estado/equipe';
 import { enderecoDoPedido, pedidoDe, todosOsPedidos, trocaPedido, trocaPedidos } from '../estado/pedidos';
 import { tabelaDeFrete } from '../regras/frete';
+import { precos } from '../estado/ajustes';
 import { dadosDaNota } from '../regras/nota';
 import {
   avancaPedido,
@@ -190,6 +191,7 @@ function poeExemplos() {
     let pedido = novoPedido(
       pedidos,
       { itens: exemplo.itens, pagamento: exemplo.pagamento, entrega, envio },
+      precos(),
       em,
     );
     const passos = ETAPAS.findIndex((x) => x.id == exemplo.etapa);

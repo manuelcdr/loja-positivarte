@@ -4,7 +4,7 @@ import { arteDe, existeArte } from '../dados/artes';
 import { aVenda } from '../regras/catalogo';
 import { existeKit, kitDe } from '../dados/kits';
 import { leSacolaAntiga } from './sacola-antiga';
-import type { Escolha, Filtro, ItemDaSacola, PecaAberta } from '../tipos';
+import type { Filtro, ItemDaSacola, PecaAberta } from '../tipos';
 
 /** Sem os itens que saíram do catálogo. */
 function leSacola() {
@@ -54,5 +54,3 @@ export function atual(): PecaAberta {
   if (!loja.peca) throw new Error('Nenhuma peça aberta');
   return loja.peca;
 }
-
-export const enderecoDa = (c: Escolha) => (c.kit ? 'kit-' + c.kit : 'placa-' + c.id);

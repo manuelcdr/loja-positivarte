@@ -1,3 +1,4 @@
+import { aoMudarAjustes, emFalta } from './estado/ajustes';
 import { aoMudarCatalogo, carregaImagensDoAparelho } from './estado/catalogo';
 import { buscaMeusPedidos, temPedidos } from './estado/pedidos';
 import { aVenda } from './regras/catalogo';
@@ -122,6 +123,14 @@ aoMudarCatalogo(() => {
   const sacola = loja.sacola.filter((i) => (i.kit ? kitDe(i.kit).artes : [i.id]).every(vendavel));
   if (sacola.length != loja.sacola.length) trocaSacola(sacola);
   sorteiaDeNovo();
+  mostraGaleria();
+});
+
+// preço novo ou material em falta: a loja atrás do painel se redesenha, e o mural não mostra o que não se vende
+let faltava = String(emFalta());
+aoMudarAjustes(() => {
+  if (faltava != String(emFalta())) sorteiaDeNovo();
+  faltava = String(emFalta());
   mostraGaleria();
 });
 

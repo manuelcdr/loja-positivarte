@@ -119,6 +119,82 @@ test('senha errada, equipe, convite copiado e sair', async ({ page, browser }) =
   await expect(page.locator('[data-sair]')).toBeVisible();
 });
 
+test('o dono muda o preço e o material, e quem está comprando fica sabendo antes de pagar', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  await abreLoja(page);
+  await page.goto('/#placa-somos');
+  await page.locator('#efeito-3d').click();
+  await page.locator('[data-acabamento=dourado]').click();
+  await page.locator('#adicionar-ja').click();
+  await page.locator('#abrir-sacola').click();
+  await page.locator('#pagar').click();
+  await page.locator('#preencher').click();
+  await expect(page.locator('#contas .tot')).toContainText('R$\u00a083');
+
+  const dono = await entra(browser, 'dono');
+  await dono.locator('[data-area=precos]').click();
+  await dono.locator('#busca-precos').fill('somos');
+  await dono.locator('[data-preco=placa-somos]').click();
+  await dono.locator('[name=par]').fill('0');
+  await dono.locator('#form-precos .cta').click();
+  await expect(dono.locator('#erro-par')).toHaveText('Escreva um preço de R$ 1 ou mais');
+  await dono.locator('[name=par]').fill('49,90');
+  await dono.locator('#form-precos .cta').click();
+  await expect(dono.locator('#aviso-texto')).toHaveText('Salvo. Já vale na loja');
+
+  await page.locator('#finalizar').click();
+  await expect(page.locator('#erro-da-compra')).toContainText('O valor mudou');
+  await expect(page.locator('#contas .tot')).toContainText('R$\u00a092,90');
+  await expect(page.locator('.preco-do-item')).toHaveText('R$\u00a074,90');
+
+  await dono.goto('/#materiais');
+  await dono.locator('[data-material=dourado]').click();
+  await expect(dono.locator('[data-material=dourado]')).toHaveAttribute('aria-checked', 'false');
+  await page.locator('#finalizar').click();
+  await expect(page.locator('#erro-da-compra')).toContainText('em falta');
+
+  // a página nova já nasce com tudo isso
+  await page.goto('/');
+  await page.reload();
+  await page.locator('#abrir-sacola').click();
+  await expect(page.locator('#pagar')).toBeDisabled();
+  await page.locator('#itens [data-e="0"]').click();
+  await expect(page.locator('[data-acabamento=dourado]')).toBeHidden();
+  await expect(page.locator('#preco-par')).toHaveText('R$\u00a049,90');
+  await page.locator('#adicionar-ja').click();
+  await expect(page.locator('#pagar')).toBeEnabled();
+
+  await dono.locator('[data-material=dourado]').click();
+  await expect(dono.locator('[data-material=dourado]')).toHaveAttribute('aria-checked', 'true');
+  await dono.goto('/#precos-placa-somos');
+  await dono.locator('#volta-ao-padrao').click();
+  await expect(dono.locator('#volta-ao-padrao')).toHaveCount(0);
+});
+
+test('trocar de Pix para cartão no pedido muda o total antes de pagar', async ({ page, browser }) => {
+  const dono = await entra(browser, 'dono');
+  const guardaPix = async (valor: string) => {
+    await dono.goto('/#precos');
+    await dono.locator('[name=pix]').fill(valor);
+    await dono.locator('#form-precos .cta').click();
+    await expect(dono.locator('#aviso-texto')).toHaveText('Salvo. Já vale na loja');
+  };
+  await guardaPix('10');
+  await compra(page);
+  const total = page.locator('#contas-do-pedido .tot');
+  await expect(total).toContainText('R$\u00a054');
+  await page.locator('[data-pagamento=cartao]').click();
+  await expect(total).toContainText('R$\u00a058');
+  await page.locator('[data-teste=aprovado]').click();
+  await expect(page.locator('[aria-current=step]')).toBeVisible();
+  await page.reload();
+  await expect(total).toContainText('R$\u00a058');
+  await guardaPix('');
+});
+
 test('sem internet, a compra explica e deixa tentar de novo sem fazer dois pedidos', async ({
   page,
   context,

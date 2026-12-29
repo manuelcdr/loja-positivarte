@@ -1,3 +1,4 @@
+import { ajustesDaLoja } from './ajustes';
 import { json, Recado, type Ambiente } from './ambiente';
 import { limita } from './banco';
 import { cep, criaPedido, frete, pagaDeMentira, pagaPedido, vencePedidos, verPedido } from './compra';
@@ -65,6 +66,8 @@ async function api(pedido: Request, a: Ambiente, url: URL, depois: () => void): 
   const corpo = metodo == 'POST' ? await corpoDe(pedido) : {};
 
   switch (rota) {
+    case 'GET ajustes':
+      return json(await ajustesDaLoja(a));
     case 'POST frete':
       return frete(a, corpo, quem);
     case 'GET cep':

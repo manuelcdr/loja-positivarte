@@ -3,14 +3,13 @@ import { corDaParede } from '../cena/tinta';
 import { vistaDeFrente } from '../cena/vistas';
 import { ARTES, arteDe, existeArte } from '../dados/artes';
 import { KITS } from '../dados/kits';
-import { FAIXAS } from '../dados/precos';
-import { RELEVOS } from '../dados/relevos';
 import { SENTIMENTOS } from '../dados/sentimentos';
 import { aoMudar, loja, trocaFavoritas } from '../estado/loja';
+import { precos, relevoNaLoja } from '../estado/ajustes';
 import { artesVisiveis, kitsVisiveis } from '../regras/busca';
 import { embaralha, sorteiaMural, type Mural } from '../regras/mural';
 import { aVenda } from '../regras/catalogo';
-import { resumoDaSacola } from '../regras/preco';
+import { chamadaDoDesconto, placasNaSacola } from '../regras/preco';
 import { abreKit, abrePeca } from './abrir';
 import { soltaEstrelas } from './brilho';
 import { fechaBusca } from './busca';
@@ -23,7 +22,8 @@ import type { Categoria, PecaAberta } from '../tipos';
 
 /** Sorteado uma vez por visita: filtrar, buscar ou voltar de uma placa não pode trocar tudo de lugar. */
 let mural: Mural | undefined;
-const oMural = () => (mural ??= sorteiaMural(ARTES, RELEVOS));
+const oMural = () =>
+  (mural ??= sorteiaMural(ARTES, Object.fromEntries(ARTES.map(({ id }) => [id, relevoNaLoja(id)]))));
 const lugar = (id: string) => oMural().ordem.indexOf(id);
 /** O catálogo mudou: a próxima vez que a galeria for desenhada, sorteia de novo. */
 export const sorteiaDeNovo = () => (mural = undefined);
@@ -73,7 +73,7 @@ export function mostraGaleria() {
       kits.length ? kits.length + (kits.length == 1 ? ' kit' : ' kits') : '',
     ]
       .filter(Boolean)
-      .join(' e ') + `<small>${FAIXAS[0][0]} ou mais: ${FAIXAS[0][1]}% de desconto</small>`;
+      .join(' e ') + `<small>${chamadaDoDesconto(precos())}</small>`;
   $('mural').style.setProperty('--parede', `rgb(${corDaParede(loja.filtro.categoria)})`);
   $('sentimentos').innerHTML = Object.entries(SENTIMENTOS)
     .map(
@@ -92,7 +92,7 @@ export function mostraGaleria() {
 }
 
 function atualizaContadores() {
-  const placas = resumoDaSacola(loja.sacola).placas;
+  const placas = placasNaSacola(loja.sacola);
   $('total-na-sacola').hidden = !placas;
   $('total-na-sacola').textContent = String(placas);
   // só existe para quem tem favoritas; com a lista delas aberta, fica, para dar como sair
@@ -133,7 +133,7 @@ export function ligaGaleria() {
         return;
       }
       const emPe = artesVisiveis(loja.filtro, loja.favoritas).filter((a) => !a.deitada);
-      const comRelevo = emPe.filter((a) => RELEVOS[a.id]);
+      const comRelevo = emPe.filter((a) => relevoNaLoja(a.id));
       const l = d.ir == 'relevo' && comRelevo.length ? comRelevo : emPe;
       const x = l[(Math.random() * Math.min(l.length, 12)) | 0];
       abrePeca(x.id, botao, { escolha: ESCOLHA_DO_DETALHE[d.ir] });

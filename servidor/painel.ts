@@ -1,4 +1,5 @@
 import { banco, bancoDoPainel, limita } from './banco';
+import { ajustesDaLoja, mudaAjuste } from './ajustes';
 import { json, Recado, type Ambiente } from './ambiente';
 import { carta } from './correio';
 import { cotaFrete } from './frete';
@@ -66,6 +67,7 @@ export async function painel(
     if (area == 'pedidos' && acao == 'nota')
       return json(await chama('guarda_nota', { numero, nota: String(corpo.nota ?? '') }));
     if (area == 'pedidos' && acao == 'cancelar') return json(await cancela(a, acesso, numero));
+    if (area == 'ajustes') return mudaAjuste(a, acesso, corpo);
     if (area == 'exemplos') return json(await poeExemplos(a, acesso), 201);
     if (area == 'apagar-testes') return json(await chama('apaga_testes'));
     if (area == 'equipe' && !n) {
@@ -117,11 +119,12 @@ async function cancela(a: Ambiente, acesso: string, numero: number) {
 async function poeExemplos(a: Ambiente, acesso: string) {
   if (!EM_TESTE) throw new Recado(404, 'Não existe.');
   await soDono(a, acesso);
+  const { precos } = await ajustesDaLoja(a);
   for (const { nome, itens, envio, pagamento, etapa } of PEDIDOS_DE_EXEMPLO) {
     const entrega = { ...ENTREGA_DE_EXEMPLO, nome };
     const envios = await cotaFrete({ ...a, MELHORENVIO_TOKEN: undefined }, entrega.cep, itens);
     const escolhido = envios.find((e) => e.id == envio) ?? envios[0];
-    const valores = valoresDoPedido(itens, escolhido);
+    const valores = valoresDoPedido(itens, escolhido, precos, pagamento);
     const dados = {
       chave: crypto.randomUUID(),
       itens,

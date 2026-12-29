@@ -547,3 +547,137 @@
 .pcolunas {
   margin-bottom: 24px;
 }
+
+/* cinco áreas não cabem no celular: o menu rola de lado */
+.pcima .pmenu {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pcima .pmenu button {
+  flex: none;
+}
+
+/* preços */
+#form-precos .campos {
+  margin-top: 12px;
+}
+#form-precos .campo.meio {
+  grid-column: span 3;
+}
+#form-precos .cta {
+  width: 100%;
+  margin-top: 16px;
+}
+#form-precos input::placeholder {
+  color: var(--suave);
+  opacity: 1;
+}
+.faixa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.faixa input {
+  width: 64px;
+  min-height: 48px;
+  text-align: center;
+  border: 1.5px solid #9a8f7a;
+  border-radius: 12px;
+  background: #fff;
+}
+.selo {
+  flex: none;
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--areia);
+  font-size: 14px;
+  font-weight: 600;
+}
+.folha .lista-pecas.uma {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 12px;
+}
+.edicao-peca h2 {
+  text-align: center;
+}
+
+/* materiais */
+.materiais {
+  display: grid;
+  gap: 10px;
+}
+.materiais li {
+  padding: 4px 14px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1.5px solid var(--linha);
+}
+.material {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 0;
+  text-align: left;
+}
+.material > span:first-child {
+  flex: 1;
+  display: grid;
+}
+.material small,
+.materiais details {
+  font-size: 14px;
+  color: var(--suave);
+}
+.material .tem {
+  font-weight: 600;
+}
+.material i {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: 14px;
+  background: #857a66;
+  transition: background 0.2s;
+}
+.material i::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+.material[aria-checked='true'] i {
+  background: var(--indigo);
+}
+.material[aria-checked='true'] i::after {
+  transform: translateX(18px);
+}
+.materiais summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.materiais details p {
+  padding-bottom: 10px;
+}
+#previa-do-preco {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#previa-do-preco div {
+  gap: 12px;
+}

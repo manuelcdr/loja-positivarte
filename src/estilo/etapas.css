@@ -161,6 +161,18 @@
 .tem3d .d3 {
   display: flex;
 }
+/* sem material para fazer: o lugar fica, a chave não */
+.d3:disabled {
+  background: none;
+  border-style: dashed;
+  cursor: default;
+}
+.d3:disabled > i {
+  display: none;
+}
+.d3:disabled svg {
+  opacity: 0.5;
+}
 /* acrílico: as amostras ocupam o lugar do preço, que já está no total. Sem o desenho, o nome cabe no celular */
 .linha-3d {
   position: relative;

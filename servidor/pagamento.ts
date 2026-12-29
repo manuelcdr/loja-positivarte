@@ -1,6 +1,7 @@
 import { banco } from './banco';
 import { buscaFora, Recado, type Ambiente } from './ambiente';
 import { EM_TESTE } from '../src/dados/modo';
+import { comPagamento } from '../src/regras/pedidos';
 import type { Pagamento, Pedido } from '../src/tipos';
 
 const MP = 'https://api.mercadopago.com';
@@ -72,6 +73,24 @@ export async function abreCobranca(a: Ambiente, site: string, pedido: Pedido, pa
   return init_point;
 }
 
+/** Muda o jeito de pagar e o total junto. null = o pedido já não espera pagamento. */
+export const trocaPagamento = async (a: Ambiente, pedido: Pedido, pagamento: Pagamento) =>
+  pagamento == pedido.pagamento
+    ? pedido
+    : banco<Pedido | null>(a, 'troca_pagamento', {
+        codigo: pedido.codigo,
+        pagamento,
+        valores: comPagamento(pedido.valores, pagamento),
+      });
+
+/** Como a pessoa pagou de fato. O saldo do Mercado Pago não entra: ele aparece nos dois jeitos. */
+const JEITOS: Record<string, Pagamento> = {
+  bank_transfer: 'pix',
+  credit_card: 'cartao',
+  debit_card: 'cartao',
+  prepaid_card: 'cartao',
+};
+
 const ESTADOS: Record<string, string> = {
   approved: 'aprovado',
   rejected: 'recusado',
@@ -92,6 +111,12 @@ export async function confirmaPagamento(a: Ambiente, recibo: string, doPedido?: 
   if (!estado || !codigo || (doPedido && doPedido != codigo)) return;
   // o valor só conta se for em reais
   const valor = p.currency_id == 'BRL' ? Number(p.transaction_amount) : null;
+  // a pessoa abriu a página do Pix, pediu a do cartão e voltou para a primeira: vale o jeito que ela pagou
+  const jeito = JEITOS[String(p.payment_type_id)];
+  if (estado == 'aprovado' && jeito) {
+    const pedido = await banco<Pedido | null>(a, 'pedido', { codigo });
+    if (pedido?.situacao == 'aguardando') await trocaPagamento(a, pedido, jeito);
+  }
   await banco(a, 'registra_pagamento', { codigo, recibo, estado, valor });
 }
 

@@ -123,12 +123,48 @@ describe('quem alcança o quê', () => {
       painel_convida: { nome: 'x', email: 'x@x.com', papel: 'dono' },
       painel_tira_pessoa: { pessoa: dono },
       painel_desconvida: { email: 'x@x.com' },
+      painel_guarda_ajuste: { nome: 'padrao', valor: {} },
     }))
       await expect(b.chama(f, d, oficina), f).rejects.toThrow('não autorizado');
   });
 });
 
+describe('preços e materiais', () => {
+  const guarda = (nome: string, valor: object | null) =>
+    b.chama('painel_guarda_ajuste', { nome, valor }, dono);
+  it('guarda por assunto, troca e apaga, e o servidor lê o mesmo', async () => {
+    expect(await b.servidor('loja_ajustes')).toEqual({});
+    await guarda('placa-sonho', { par: 50 });
+    await guarda('falta-dourado', {});
+    expect(await guarda('placa-sonho', { par: 55.9 })).toEqual({
+      'placa-sonho': { par: 55.9 },
+      'falta-dourado': {},
+    });
+    await guarda('falta-dourado', null);
+    expect(await b.servidor('loja_ajustes')).toEqual({ 'placa-sonho': { par: 55.9 } });
+    expect(await guarda('placa-sonho', null)).toEqual({});
+  });
+  it('só entra objeto, e pequeno', async () => {
+    await expect(guarda('x', [1])).rejects.toThrow('violates check');
+    await expect(guarda('x', { a: 'a'.repeat(3000) })).rejects.toThrow('violates check');
+  });
+});
+
 describe('pedido e pagamento', () => {
+  it('troca o jeito de pagar e o total só enquanto ninguém pagou', async () => {
+    const p = await cria();
+    const troca = (total: number) =>
+      b.servidor('loja_troca_pagamento', {
+        codigo: p.codigo,
+        pagamento: 'cartao',
+        valores: { ...p.valores, total },
+      });
+    expect(await troca(105)).toMatchObject({ pagamento: 'cartao', valores: { total: 105 } });
+    expect((await paga(p, 'r1', 105)).situacao).toBe('pago');
+    expect(await troca(1)).toBeNull();
+    expect((await b.servidor('loja_pedido', { codigo: p.codigo })).valores.total).toBe(105);
+  });
+
   it('começa em 1001, com código comprido, e a mesma chave não faz dois', async () => {
     const d = dados();
     const p = await b.servidor('loja_cria_pedido', { dados: d });

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ETAPAS, PASSOS_DO_CLIENTE } from '../../src/dados/etapas-do-pedido';
+import { PRECOS_DE_FABRICA } from '../../src/dados/precos';
 import { tabelaDeFrete } from '../../src/regras/frete';
 import { ENTREGA_DE_EXEMPLO, PEDIDOS_DE_EXEMPLO } from '../../src/dados/pedidos-de-exemplo';
 import { existeArte } from '../../src/dados/artes';
 import {
   avancaPedido,
+  comPagamento,
   confereEntrega,
   etapaDoPedido,
   novoPedido,
@@ -32,7 +34,12 @@ const item = (mudancas: Partial<Escolha> = {}, quantidade = 1): ItemDaSacola => 
   quantidade,
 });
 const pedido = (pedidos: Pedido[] = [], itens = [item()]) =>
-  novoPedido(pedidos, { itens, entrega: ENTREGA_DE_EXEMPLO, envio: RAPIDO, pagamento: 'pix' }, 100);
+  novoPedido(
+    pedidos,
+    { itens, entrega: ENTREGA_DE_EXEMPLO, envio: RAPIDO, pagamento: 'pix' },
+    PRECOS_DE_FABRICA,
+    100,
+  );
 const ate = (etapa: string) => {
   let p = pedido();
   for (let em = 101; etapaDoPedido(p).id != etapa; em++) p = avancaPedido(p, em, 'br1');
@@ -41,13 +48,27 @@ const ate = (etapa: string) => {
 
 describe('fechar o pedido', () => {
   it('soma o frete e tira o desconto', () => {
-    const v = valoresDoPedido([item({ efeito3d: false, frase: '' }, 3)], ECONOMICO);
+    const v = valoresDoPedido([item({ efeito3d: false, frase: '' }, 3)], ECONOMICO, PRECOS_DE_FABRICA, 'pix');
     expect(v).toEqual({
       produtos: 120,
       desconto: 12,
+      cada: [40],
       frete: ECONOMICO.preco,
       total: 108 + v.frete,
     });
+  });
+
+  it('o desconto do Pix vem depois dos outros, não vale no frete e some no cartão', () => {
+    const comPix = { ...PRECOS_DE_FABRICA, pix: 5 };
+    const itens = [item({ efeito3d: false, frase: '' }, 3)];
+    const noPix = valoresDoPedido(itens, ECONOMICO, comPix, 'pix');
+    expect(noPix).toMatchObject({ desconto: 12, descontoNoPix: 5.4, total: 102.6 + ECONOMICO.preco });
+    const noCartao = valoresDoPedido(itens, ECONOMICO, comPix, 'cartao');
+    expect(noCartao.total).toBe(108 + ECONOMICO.preco);
+    expect(noCartao).not.toHaveProperty('descontoNoPix');
+    // trocar depois dá o mesmo que ter escolhido antes, nos dois sentidos
+    expect(comPagamento(noPix, 'cartao')).toEqual(noCartao);
+    expect(comPagamento(noCartao, 'pix')).toEqual(noPix);
   });
 
   it('numera em sequência, mesmo depois de apagar um do meio', () => {
@@ -66,7 +87,12 @@ describe('fechar o pedido', () => {
   it('arruma o CEP, o estado e os espaços', () => {
     const entrega = { ...ENTREGA_DE_EXEMPLO, nome: ' Ana ', cep: '01310100', uf: 'sp' };
     expect(confereEntrega(entrega)).toEqual({});
-    const p = novoPedido([], { itens: [item()], entrega, envio: RAPIDO, pagamento: 'pix' }, 1);
+    const p = novoPedido(
+      [],
+      { itens: [item()], entrega, envio: RAPIDO, pagamento: 'pix' },
+      PRECOS_DE_FABRICA,
+      1,
+    );
     expect(p.entrega).toMatchObject({ nome: 'Ana', cep: '01310-100', uf: 'SP' });
   });
 

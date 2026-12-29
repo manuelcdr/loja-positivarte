@@ -1,7 +1,8 @@
 import { Falha, pede } from '../apoio/servidor';
 import { COM_SERVIDOR } from '../dados/modo';
+import { guardaNoAparelho, trocaAjustes } from './ajustes';
 import { trocaPedido, trocaPedidos } from './pedidos';
-import type { EtapaDoPedido, Pedido, Pessoa } from '../tipos';
+import type { Ajustes, EtapaDoPedido, Pedido, Pessoa } from '../tipos';
 
 /** Quem está no painel. undefined = ainda não perguntamos; null = ninguém entrou. */
 let pessoa: Pessoa | null | undefined;
@@ -55,6 +56,12 @@ export const poeExemplosNoServidor = async () =>
 export async function apagaTestes() {
   await noPainel('painel/apagar-testes', {});
   await buscaPainel();
+}
+
+/** Preço ou material. nome e valor: src/regras/ajustes.ts */
+export async function guardaAjuste(nome: string, valor: object | null) {
+  if (!COM_SERVIDOR) return guardaNoAparelho(nome, valor);
+  trocaAjustes(await noPainel<Ajustes>('painel/ajustes', { nome, valor }));
 }
 
 export interface Equipe {

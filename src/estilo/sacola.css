@@ -52,6 +52,9 @@
   font-size: 15px;
   color: var(--suave);
 }
+.lista p.erro {
+  color: #a3271b;
+}
 .lista b {
   line-height: 1.25;
   display: block;

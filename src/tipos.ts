@@ -83,6 +83,39 @@ export interface ItemDaSacola extends Escolha {
   quantidade: number;
 }
 
+/** Quanto custa cada parte, em reais. Num kit, par, cola e efeito3d são das placas todas; a frase é cada uma. */
+export interface Precos {
+  par: number;
+  cola: number;
+  frase: number;
+  /** uma por item, também no kit. Nunca tem desconto */
+  caixa: number;
+  efeito3d: number;
+}
+/** Desconto por quantidade: a partir de tantas placas, tantos por cento. */
+export type Faixa = [aPartirDe: number, porcento: number];
+/** Só o que foge do padrão. desconto em %: vale o maior entre ele e o da quantidade; 0 = nunca tem desconto. */
+export type PrecoProprio = Partial<Precos> & { desconto?: number };
+
+export interface TabelaDePrecos {
+  padrao: Precos;
+  /** da menor para a maior. Vazia = sem desconto por quantidade */
+  faixas: Faixa[];
+  /** desconto para quem paga com Pix, em %. Vem depois dos outros, sobre tudo menos o frete. 0 = não tem */
+  pix: number;
+  /** pelo endereço da peça: placa-sonho, kit-elementos */
+  proprios: Record<string, PrecoProprio>;
+}
+
+/** O que a oficina pode não ter. O MDF não entra: sem ele não há placa. */
+export type Material = 'dourado' | 'prata' | 'transparente' | 'acetato';
+
+/** O que o dono muda no painel, sem mexer no código. */
+export interface Ajustes {
+  precos: TabelaDePrecos;
+  emFalta: Material[];
+}
+
 /** Por onde o pedido passa na oficina, em ordem. */
 export type EtapaDoPedido = 'novo' | 'producao' | 'embalar' | 'postar' | 'enviado' | 'entregue';
 export type Pagamento = 'pix' | 'cartao';
@@ -116,6 +149,20 @@ export interface Envio {
 export type SituacaoDoPagamento = 'aguardando' | 'pago' | 'cancelado' | 'devolvido';
 export type TipoDeAviso = 'recebido' | 'pago' | 'enviado' | 'cancelado';
 
+export interface ValoresDoPedido {
+  /** sem o desconto */
+  produtos: number;
+  desconto: number;
+  frete: number;
+  total: number;
+  /** quanto custou um de cada item, na ordem deles. Os pedidos antigos não têm */
+  cada?: number[];
+  /** o desconto do Pix no dia da compra, em %: quem troca o jeito de pagar depois continua com ele */
+  porcentoNoPix?: number;
+  /** em reais, só quando o pagamento é no Pix */
+  descontoNoPix?: number;
+}
+
 export interface Pedido {
   numero: number;
   /** o que vai no link de quem comprou. Só os pedidos do servidor têm: no aparelho basta o número */
@@ -125,7 +172,7 @@ export interface Pedido {
   envio: Envio;
   pagamento: Pagamento;
   /** em reais, como foi cobrado: mudar o preço da loja depois não muda o pedido */
-  valores: { produtos: number; desconto: number; frete: number; total: number };
+  valores: ValoresDoPedido;
   /** a última é a etapa de agora. em = quando entrou nela, em milissegundos */
   historico: { etapa: EtapaDoPedido; em: number }[];
   rastreio: string;

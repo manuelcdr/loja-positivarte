@@ -1,10 +1,12 @@
 import { banco, limita } from './banco';
+import { ajustesDaLoja } from './ajustes';
 import { json, Recado, type Ambiente } from './ambiente';
 import { cotaFrete, enderecoDoCep } from './frete';
-import { abreCobranca, HORAS_PARA_PAGAR, servicoDePagamento } from './pagamento';
+import { abreCobranca, HORAS_PARA_PAGAR, servicoDePagamento, trocaPagamento } from './pagamento';
 import { EM_TESTE } from '../src/dados/modo';
 import { SEM_DADOS } from '../src/dados/sem-dados';
 import { confereItens, limpaEntrega } from '../src/regras/confere';
+import { faltaNoItem } from '../src/regras/materiais';
 import { arrumaEntrega, confereEntrega, rastreioDoCliente, valoresDoPedido } from '../src/regras/pedidos';
 import type { ItemDaSacola, Pagamento, Pedido } from '../src/tipos';
 
@@ -70,16 +72,26 @@ export async function criaPedido(a: Ambiente, corpo: Corpo, quem: string, site: 
   await limita(a, 'pedido:' + quem, 20, 3600);
 
   const entrega = arrumaEntrega(escrita);
-  const envios = await cotaFrete(a, entrega.cep, itens);
+  const [envios, ajustes] = await Promise.all([cotaFrete(a, entrega.cep, itens), ajustesDaLoja(a)]);
+  if (itens.some((item) => faltaNoItem(item, ajustes.emFalta)))
+    return json(
+      {
+        recado: 'O relevo de uma das placas acabou de ficar em falta. Edite ou tire essa placa na sacola.',
+        codigo: 'material',
+        ajustes,
+      },
+      409,
+    );
   const envio = envios.find((e) => e.id == corpo.envio);
   // o preço é sempre o daqui. Se a pessoa viu outro, ela precisa saber antes de pagar
-  const valores = envio && valoresDoPedido(itens, envio);
+  const valores = envio && valoresDoPedido(itens, envio, ajustes.precos, pagamento);
   if (!valores || Math.abs(valores.total - Number(corpo.total)) > 0.004)
     return json(
       {
         recado: 'O valor mudou enquanto você comprava. Confira o novo total e finalize de novo.',
         codigo: 'preco',
         envios,
+        ajustes,
       },
       409,
     );
@@ -109,9 +121,10 @@ export async function pagaPedido(a: Ambiente, codigo: string, corpo: Corpo, site
   const pedido = await pedidoDoLink(a, codigo);
   if (pedido.situacao != 'aguardando')
     throw new Recado(409, 'Este pedido não espera mais pagamento.', 'parado');
-  const pagar = await abreCobranca(a, site, pedido, pagamento);
-  if (pagamento == pedido.pagamento) return json({ pedido: paraOCliente(a, pedido), pagar });
-  const mudado = await banco<Pedido>(a, 'guarda_cobranca', { codigo, cobranca: {}, pagamento });
+  // primeiro o valor: com desconto no Pix, a cobrança do cartão é outra
+  const mudado = await trocaPagamento(a, pedido, pagamento);
+  if (!mudado) throw new Recado(409, 'Este pedido não espera mais pagamento.', 'parado');
+  const pagar = await abreCobranca(a, site, mudado, pagamento);
   return json({ pedido: paraOCliente(a, mudado), pagar });
 }
 
@@ -120,11 +133,13 @@ export async function pagaDeMentira(a: Ambiente, codigo: string, corpo: Corpo) {
   if (servicoDePagamento(a) != 'teste') throw new Recado(404, 'Não existe.');
   const pedido = await pedidoDoLink(a, codigo);
   const { estado } = corpo;
+  const valendo = corpo.pagamento ? await trocaPagamento(a, pedido, pagamentoDe(corpo)) : pedido;
+  if (!valendo) throw new Recado(409, 'Este pedido não espera mais pagamento.', 'parado');
   if (estado == 'vencido') await banco(a, 'vence_pedidos', { horas: 0, codigo });
   else if (estado == 'aprovado' || estado == 'recusado') {
     await banco(a, 'guarda_cobranca', { codigo, cobranca: { servico: 'teste' } });
     const recibo = 'teste-' + crypto.randomUUID();
-    await banco(a, 'registra_pagamento', { codigo, recibo, estado, valor: pedido.valores.total });
+    await banco(a, 'registra_pagamento', { codigo, recibo, estado, valor: valendo.valores.total });
   } else throw new Recado(400, 'Escolha um resultado.');
   return verPedido(a, codigo);
 }

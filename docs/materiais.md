@@ -19,6 +19,9 @@ Os números moram no código. Aqui está o porquê deles e o lugar onde mudar. M
 | Acrílico espelhado sem gravação | A silhueta já diz tudo: lua, palavra | `--acrilico dourado` | `sorrir`, `luz` |
 
 Uma peça pode ter vários acabamentos de acrílico, e também `mdf`. **O primeiro da lista é o que a loja mostra.**
+Acabou um material? O dono desliga em `#materiais`, e a loja para de oferecer (`src/regras/materiais.ts`). Material
+novo entra também em `src/dados/materiais.ts`.
+
 Todos custam o mesmo. Acetato não se mistura com os outros na mesma peça.
 
 ## O que vale para todos

@@ -20,16 +20,19 @@ import {
   pedidoDoLink,
   todosOsPedidos,
 } from '../estado/pedidos';
+import { buscaAjustes } from '../estado/ajustes';
 import { loja } from '../estado/loja';
 import { mostraAcompanhar } from './acompanhar';
 import { mostraComprar } from './comprar';
 import { mostraConta, mostraMeusPedidos } from './conta';
 import { mostraConvite, mostraEntrar } from './entrar';
 import { mostraEquipe } from './equipe';
+import { mostraMateriais } from './materiais';
 import { mostraNovaPeca } from './nova-peca';
 import { mostraPagina } from './paginas';
 import { mostraPainel, mostraPedidoNoPainel } from './painel';
 import { mostraEdicao, mostraPecas } from './pecas';
+import { mostraPrecoDaPeca, mostraPrecos } from './precos';
 import type { Pedido } from '../tipos';
 
 interface Folha {
@@ -77,6 +80,8 @@ function folhaDoPedidoNoPainel(numero: number, pedido?: Pedido): Folha {
   return COM_SERVIDOR ? { ...folha, busca: () => buscaNoPainel(numero), cada: 30, pronta: !!pedido } : folha;
 }
 
+const AREAS_DO_PAINEL = ['painel', 'pecas', 'precos', 'materiais', 'equipe'];
+
 /** As telas de quem cuida da loja. Com servidor, só depois da senha. */
 function folhaDaOficina(tela: string, resto: string[]): Folha {
   const [parte, ...id] = resto;
@@ -88,6 +93,15 @@ function folhaDaOficina(tela: string, resto: string[]): Folha {
     return folhaDoPedidoNoPainel(numero, pedidoDe(numero));
   if (tela == 'equipe' && COM_SERVIDOR && ehDono())
     return { titulo: 'Equipe', acima: 'painel', mostra: mostraEquipe };
+  if ((tela == 'precos' || tela == 'materiais') && ehDono()) {
+    // sempre os de agora: outra pessoa pode ter mudado desde que esta página abriu
+    const deAgora = COM_SERVIDOR ? { busca: buscaAjustes, pronta: false } : {};
+    if (tela == 'materiais')
+      return { titulo: 'Materiais', acima: 'painel', mostra: mostraMateriais, ...deAgora };
+    if (!parte) return { titulo: 'Preços', acima: 'painel', mostra: mostraPrecos, ...deAgora };
+    const mostra = (corpo: HTMLElement) => mostraPrecoDaPeca(corpo, resto.join('-'));
+    return { titulo: 'Preço da peça', acima: 'precos', mostra, ...deAgora };
+  }
   if (tela == 'pecas' && ehDono()) {
     if (parte == 'nova') return { titulo: 'Nova peça', acima: 'pecas', mostra: mostraNovaPeca };
     if (parte == 'editar') {
@@ -123,7 +137,7 @@ function folhaDoEndereco(): Folha | null {
     return COM_SERVIDOR ? { ...folha, busca: buscaMeusPedidos, cada: 60, pronta: true } : folha;
   }
   if (tela == 'pedido') return folhaDoPedido(resto[0] ?? '');
-  if (['painel', 'pecas', 'equipe'].includes(tela)) return folhaDaOficina(tela, resto);
+  if (AREAS_DO_PAINEL.includes(tela)) return folhaDaOficina(tela, resto);
   if (tela == 'convite' && COM_SERVIDOR)
     return { titulo: 'Convite', acima: '', mostra: (corpo) => void mostraConvite(corpo, resto[0] ?? '') };
   const pagina = PAGINAS.find((p) => p.id == tela);
@@ -230,7 +244,7 @@ export function ligaFolha() {
   addEventListener('hashchange', mostraFolha);
   aoMudarPedidos(redesenha);
   aoMudarEntrada(() => {
-    if (/^#(painel|pecas|equipe)/.test(location.hash)) mostraFolha();
+    if (AREAS_DO_PAINEL.includes(location.hash.slice(1).split('-')[0])) mostraFolha();
   });
   document.addEventListener('visibilitychange', () => void pergunta());
   $('abrir-conta').onclick = () => vaiPara('conta');

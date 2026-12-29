@@ -21,12 +21,13 @@ import { arteDe, imagemDa } from '../dados/artes';
 import { SUGESTOES } from '../dados/frases';
 import { KITS } from '../dados/kits';
 import { COM_SERVIDOR } from '../dados/modo';
-import { PRECO } from '../dados/precos';
 import { RELEVOS } from '../dados/relevos';
 import { SENTIMENTOS } from '../dados/sentimentos';
 import { cena } from '../estado/cena';
 import { atual, kitAberto, loja } from '../estado/loja';
-import { precoCheio, precoComDesconto, quantasFrases, quantasPlacas, reais } from '../regras/preco';
+import { emFalta, precos, relevoNaLoja } from '../estado/ajustes';
+import { faltaNoItem } from '../regras/materiais';
+import { precoCheio, precoComDesconto, precosDa, quantasFrases, quantasPlacas, reais } from '../regras/preco';
 import { voltaParaGaleria } from './abrir';
 import { cartaoDoKit } from './cartoes';
 import { mostraDiferenciais } from './diferenciais';
@@ -40,6 +41,9 @@ export function atualizaPainel() {
   const comSuporte = atual().versao == 'par';
   const kit = kitAberto();
   const placas = quantasPlacas(atual());
+  const preco = precosDa(atual(), precos());
+  /** O que é opcional pode sair de graça, se o dono quiser. */
+  const mais = (valor: number) => (valor ? 'Mais ' + reais(valor) : 'Sem custo');
   $('titulo').textContent = kit ? kit.nome : '';
   tela.setAttribute('aria-label', kit ? 'Kit ' + kit.nome : arte.frase);
   tela.style.setProperty('--parede', SENTIMENTOS[(kit || arte).sentimento][1]);
@@ -64,31 +68,35 @@ export function atualizaPainel() {
     ? kit.artes.every((i) => RELEVOS[i]) && ({ nome: 'As ' + placas } as Relevo)
     : RELEVOS[arte.id];
   tela.classList.toggle('tem3d', !!relevo);
-  mostraAcabamentos(relevo || undefined);
+  // em falta: o botão fica, desligado, para o painel não mudar de altura e a pessoa saber que ela tem o efeito
+  const tem = kit ? !faltaNoItem({ ...atual(), efeito3d: true }, emFalta()) && relevo : relevoNaLoja(arte.id);
+  $<HTMLButtonElement>('efeito-3d').disabled = !tem;
+  mostraAcabamentos(tem || undefined);
   if (kit && atual().efeito3d) relevoNoKitPlano(kit);
   if (relevo) {
     marca($('efeito-3d'), 'aria-checked', !!atual().efeito3d);
-    $('efeito-3d-nome').textContent =
-      relevo.acabamentos && (atual().efeito3d || relevo.acabamentos.length == 1)
-        ? nomeNoPainel(acabamentoNaPeca(relevo, atual().acabamento)!, relevo.acabamentos.length)
-        : relevo.nome + (aceitaMdf(relevo) ? ' em relevo' : ' em acrílico');
-    $('preco-3d').textContent = 'Mais ' + reais(PRECO.efeito3d * placas);
+    $('efeito-3d-nome').textContent = !tem
+      ? 'Em falta por enquanto'
+      : tem.acabamentos && (atual().efeito3d || tem.acabamentos.length == 1)
+        ? nomeNoPainel(acabamentoNaPeca(tem, atual().acabamento)!, tem.acabamentos.length)
+        : tem.nome + (aceitaMdf(tem) ? ' em relevo' : ' em acrílico');
+    $('preco-3d').textContent = tem ? mais(preco.efeito3d) : '';
   }
   mostraDiferenciais();
   marca($('versao-par'), 'aria-checked', comSuporte);
   marca($('versao-cola'), 'aria-checked', !comSuporte);
-  $('preco-par').textContent = reais(PRECO.par * placas) + (kit ? ` as ${placas}` : '');
-  $('preco-cola').textContent = reais(PRECO.cola * placas) + (kit ? ` as ${placas}` : '');
+  $('preco-par').textContent = reais(preco.par) + (kit ? ` as ${placas}` : '');
+  $('preco-cola').textContent = reais(preco.cola) + (kit ? ` as ${placas}` : '');
   $('escrita').hidden = !comSuporte;
   $('sem-verso').hidden = comSuporte;
   marca($('com-caixa'), 'aria-checked', !!atual().caixa);
   marca($('sem-caixa'), 'aria-checked', !atual().caixa);
   $('preco-sem-caixa').textContent = 'Sem custo';
-  $('preco-caixa').textContent = 'Mais ' + reais(PRECO.caixa);
+  $('preco-caixa').textContent = mais(preco.caixa);
   $('com-caixa-nota').textContent = kit ? 'Uma para o kit todo' : 'Pronta para presentear';
   campoDaFrase.placeholder = kit
-    ? `Escolha a placa e escreva. Mais ${reais(PRECO.frase)} por frase`
-    : `Escreva e veja gravar. Opcional, mais ${reais(PRECO.frase)}`;
+    ? 'Escolha a placa e escreva.' + (preco.frase ? ` Mais ${reais(preco.frase)} por frase` : '')
+    : 'Escreva e veja gravar. Opcional' + (preco.frase ? `, mais ${reais(preco.frase)}` : '');
   marca($('letra-mao'), 'aria-pressed', atual().letra == 'mao');
   marca($('letra-delicada'), 'aria-pressed', atual().letra != 'mao');
   $('contador').textContent = `${atual().frase.length} de 90`;
@@ -158,8 +166,8 @@ function anotaFrase(frase: string) {
 }
 
 function atualizaTotal() {
-  const cheio = precoCheio(atual());
-  const comDesconto = precoComDesconto(atual());
+  const cheio = precoCheio(atual(), precos());
+  const comDesconto = precoComDesconto(atual(), precos());
   const extras = [
     ...(atual().kit ? [quantasPlacas(atual()) + ' placas'] : []),
     atual().efeito3d ? 'efeito 3D' : '',

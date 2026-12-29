@@ -110,6 +110,42 @@ describe('Mercado Pago', () => {
     expect((await situacaoDe(codigo!)).situacao).toBe('aguardando');
   });
 
+  it('com desconto no Pix, cada jeito de pagar cobra o seu valor, e vale o que a pessoa usou', async () => {
+    const guarda = (pix: number) =>
+      l.db.query(
+        `insert into interno.ajustes values ('padrao', $1) on conflict (nome) do update set valor = excluded.valor`,
+        [{ par: 40, cola: 20, frase: 15, caixa: 25, efeito3d: 25, faixas: [], pix }],
+      );
+    await guarda(10);
+    const { pedido } = await l.compra({ envio: 'me1', total: 94.4 });
+    const { codigo } = pedido;
+    // o dono tira o desconto depois: este pedido continua com o do dia da compra
+    await guarda(0);
+    const cobrado = () =>
+      l.saidas.filter((s) => s.url.endsWith('/preferences')).at(-1)!.corpo.items[0].unit_price;
+    expect(cobrado()).toBe(94.4);
+    const troca = await l.cliente.pede(`/api/pedidos/${codigo}/pagar`, { pagamento: 'cartao' });
+    expect(troca.dados.pedido).toMatchObject({ pagamento: 'cartao', valores: { total: 102.4 } });
+    expect(cobrado()).toBe(102.4);
+    // voltou à página do Pix, que tinha ficado aberta, e pagou por lá
+    paga('16', codigo!, { transaction_amount: 94.4, payment_type_id: 'bank_transfer' });
+    await avisa('16');
+    expect(await situacaoDe(codigo!)).toMatchObject({
+      situacao: 'pago',
+      pagamento: 'pix',
+      valores: { total: 94.4 },
+    });
+    // no cartão, o preço do Pix não serve
+    const outro = (await l.compra({ envio: 'me1', total: 102.4 })).pedido.codigo!;
+    paga('17', outro, { transaction_amount: 94.4, payment_type_id: 'credit_card' });
+    await avisa('17');
+    expect(await situacaoDe(outro)).toMatchObject({
+      situacao: 'aguardando',
+      cobranca: { estado: 'valor-errado' },
+    });
+    await l.db.exec('delete from interno.ajustes');
+  });
+
   it('a volta da página de pagamento já confirma, e não aceita o pagamento de outro pedido', async () => {
     const [a, b] = [(await compra()).pedido.codigo!, (await compra()).pedido.codigo!];
     paga('15', a);

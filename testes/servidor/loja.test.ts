@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { compraDeTeste, criaLoja, ITEM, SITE } from './apoio';
 
 let l: Awaited<ReturnType<typeof criaLoja>>;
@@ -233,6 +233,79 @@ describe('o painel', () => {
     const { dados } = await dono.pede('/api/painel/exemplos', {});
     expect(dados).toHaveLength(4);
     expect(new Set(dados.map((p: { historico: unknown[] }) => p.historico.length)).size).toBeGreaterThan(2);
+  });
+});
+
+describe('preços e materiais do painel', () => {
+  let dono: Awaited<ReturnType<typeof l.entra>>;
+  const guarda = (nome: string, valor: unknown) => dono.pede('/api/painel/ajustes', { nome, valor });
+  const doDono = async () => (dono ??= await l.entra('dono'));
+  beforeEach(async () => {
+    await doDono();
+    await l.db.exec('delete from interno.ajustes');
+  });
+  afterAll(() => l.db.exec('delete from interno.ajustes'));
+
+  it('o preço novo vale na hora, e o pedido antigo fica como foi cobrado', async () => {
+    const antes = (await l.compra()).pedido;
+    const { status, dados } = await guarda('placa-sonho', { par: 59.9, desconto: 10 });
+    expect(status).toBe(200);
+    expect(dados.precos.proprios).toEqual({ 'placa-sonho': { par: 59.9, desconto: 10 } });
+    // quem estava com o preço velho na tela é avisado, e recebe a tabela nova
+    const velho = await l.compra();
+    expect(velho).toMatchObject({ status: 409, dados: { codigo: 'preco', ajustes: dados } });
+    const { pedido } = await l.compra({ total: 107.91 });
+    expect(pedido.valores).toEqual({
+      produtos: 99.9,
+      desconto: 9.99,
+      frete: 18,
+      total: 107.91,
+      cada: [99.9],
+    });
+    expect((await l.cliente.pede('/api/pedidos/' + antes.codigo)).dados.valores).toEqual(antes.valores);
+  });
+
+  it('a página já nasce com os preços e mostra o menor ao Google', async () => {
+    await guarda('placa-sonho', { cola: 30, desconto: 50 });
+    const { texto } = await l.cliente.pede('/placa/sonho');
+    expect(texto).toContain('"lowPrice":15,');
+    const escrito = texto.match(/id="ajustes-da-loja">(.*?)<\/script>/)![1];
+    expect(JSON.parse(escrito)).toEqual((await l.cliente.pede('/api/ajustes')).dados);
+  });
+
+  it('sem o banco, a página abre e a compra não', async () => {
+    const antes = l.fora['banco.teste'];
+    l.fora['banco.teste'] = () => new Response('', { status: 503 });
+    const pagina = await l.cliente.pede('/placa/sonho');
+    const compra = await l.compra();
+    l.fora['banco.teste'] = antes;
+    expect(pagina.status).toBe(200);
+    expect(pagina.texto).not.toContain('id="ajustes-da-loja"');
+    expect(compra.status).toBeGreaterThanOrEqual(500);
+  });
+
+  it('material em falta não se vende, e volta a vender quando volta', async () => {
+    const { dados } = await guarda('falta-prata', {});
+    expect(dados.emFalta).toEqual(['prata']);
+    expect(await l.compra()).toMatchObject({ status: 409, dados: { codigo: 'material', ajustes: dados } });
+    // a mesma placa, sem o relevo, continua à venda
+    const lisa = await l.compra({ itens: [{ ...ITEM, efeito3d: false }], total: 73 });
+    expect(lisa.status).toBe(201);
+    await guarda('falta-prata', null);
+    expect((await l.compra()).status).toBe(201);
+  });
+
+  it('só o dono muda, e só o que faz sentido', async () => {
+    const oficina = await l.entra('oficina');
+    const corpo = { nome: 'placa-sonho', valor: { par: 1 } };
+    expect((await oficina.pede('/api/painel/ajustes', corpo)).status).toBe(403);
+    expect((await l.navegador().pede('/api/painel/ajustes', corpo)).status).toBe(401);
+    expect(await guarda('placa-sonho', { par: 0 })).toMatchObject({
+      status: 422,
+      dados: { erros: { par: expect.any(String) } },
+    });
+    expect((await guarda('placa-nada', { par: 9 })).status).toBe(404);
+    expect((await l.cliente.pede('/api/ajustes')).dados.precos.proprios).toEqual({});
   });
 });
 

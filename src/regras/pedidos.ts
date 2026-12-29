@@ -1,19 +1,53 @@
 import { ETAPAS, PASSOS_DO_CLIENTE } from '../dados/etapas-do-pedido';
-import { resumoDaSacola } from './preco';
+import { precoCheio, resumoDaSacola } from './preco';
+import { centavos } from './tabela-de-precos';
 import { arrumaCep, arrumaCpf, arrumaTelefone, cpfValido } from './documento';
-import type { Entrega, Envio, ItemDaSacola, Pagamento, Pedido } from '../tipos';
+import type {
+  Entrega,
+  Envio,
+  ItemDaSacola,
+  Pagamento,
+  Pedido,
+  TabelaDePrecos,
+  ValoresDoPedido,
+} from '../tipos';
 
 const UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
 
 const PRIMEIRO_NUMERO = 1001;
 
-const centavos = (valor: number) => Math.round(valor * 100) / 100;
+/**
+ * Os valores com o jeito de pagar escolhido. O desconto do Pix só existe no Pix, então trocar para cartão
+ * muda o total. A porcentagem é a do dia da compra, guardada no pedido.
+ */
+export function comPagamento(valores: ValoresDoPedido, pagamento: Pagamento): ValoresDoPedido {
+  const { descontoNoPix: _, ...resto } = valores;
+  const { produtos, desconto, frete, porcentoNoPix = 0 } = valores;
+  const noPix = pagamento == 'pix' ? centavos(((produtos - desconto) * porcentoNoPix) / 100) : 0;
+  return {
+    ...resto,
+    total: centavos(produtos - desconto - noPix + frete),
+    ...(noPix ? { descontoNoPix: noPix } : {}),
+  };
+}
 
-export function valoresDoPedido(itens: ItemDaSacola[], envio: Envio) {
-  const { total, valor } = resumoDaSacola(itens);
-  const produtos = centavos(total + valor);
-  const desconto = centavos(valor);
-  return { produtos, desconto, frete: envio.preco, total: centavos(produtos - desconto + envio.preco) };
+/** Guarda também o preço de cada item: a nota fiscal de um pedido não pode mudar quando a loja muda o preço. */
+export function valoresDoPedido(
+  itens: ItemDaSacola[],
+  envio: Envio,
+  tabela: TabelaDePrecos,
+  pagamento: Pagamento,
+): ValoresDoPedido {
+  const { produtos, valor } = resumoDaSacola(itens, tabela);
+  const valores = {
+    produtos,
+    desconto: valor,
+    frete: envio.preco,
+    total: 0,
+    cada: itens.map((item) => precoCheio(item, tabela)),
+    ...(tabela.pix ? { porcentoNoPix: tabela.pix } : {}),
+  };
+  return comPagamento(valores, pagamento);
 }
 
 /** O que falta ou está errado, por campo. Vazio = pode finalizar. */
@@ -60,6 +94,7 @@ export const quemRecebe = (entrega: Entrega) => entrega.recebe || entrega.nome;
 export function novoPedido(
   pedidos: Pedido[],
   dados: { itens: ItemDaSacola[]; entrega: Entrega; envio: Envio; pagamento: Pagamento },
+  tabela: TabelaDePrecos,
   em: number,
 ): Pedido {
   return {
@@ -67,7 +102,7 @@ export function novoPedido(
     numero: Math.max(PRIMEIRO_NUMERO - 1, ...pedidos.map((p) => p.numero)) + 1,
     itens: structuredClone(dados.itens),
     entrega: arrumaEntrega(dados.entrega),
-    valores: valoresDoPedido(dados.itens, dados.envio),
+    valores: valoresDoPedido(dados.itens, dados.envio, tabela, dados.pagamento),
     historico: [{ etapa: 'novo', em }],
     rastreio: '',
   };

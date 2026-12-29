@@ -9,11 +9,13 @@ import { RELEVOS } from '../dados/relevos';
 import { SENTIMENTOS } from '../dados/sentimentos';
 import { esqueceRelevo } from '../cena/relevo';
 import { descartaTudo, doSite, excluiPeca, mudaPeca, temMudancas } from '../estado/catalogo';
+import { relevoNaLoja } from '../estado/ajustes';
 import { todosOsPedidos } from '../estado/pedidos';
 import { pacoteParaPublicar } from '../pecas/publica';
 import { aVenda, temasDa } from '../regras/catalogo';
 import { mostraAviso } from './aviso';
 import { ligaMenuDoPainel, menuDoPainel } from './menu-do-painel';
+import { podeTerPreco, resumoDoPreco } from './precos';
 import type { Acabamento, Arte, Sentimento, Situacao } from '../tipos';
 
 const SITUACOES: [Situacao | 'todas', string][] = [
@@ -27,13 +29,13 @@ const SITUACOES: [Situacao | 'todas', string][] = [
 const vista = { situacao: 'no-ar' as Situacao | 'todas', busca: '' };
 
 const situacaoDe = (a: Arte) => a.situacao ?? 'no-ar';
-const semAcento = (t: string) =>
+export const semAcento = (t: string) =>
   t
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
-const miniatura = (a: Arte) =>
+export const miniatura = (a: Arte) =>
   `<span class="placa${a.deitada ? ' h' : ''}"><img src="${imagemDa(a)}" alt="" loading="lazy"></span>`;
 
 function sobre(a: Arte) {
@@ -42,7 +44,7 @@ function sobre(a: Arte) {
     temasDa(a)
       .map((t) => SENTIMENTOS[t][0])
       .join(' e '),
-    relevo ? 'relevo' : '',
+    relevo ? (relevoNaLoja(a.id) ? 'relevo' : 'relevo em falta') : '',
     a.deitada ? 'deitada' : '',
     a.real ? '' : 'arte de teste',
     doSite(a.id) ? '' : 'só neste aparelho',
@@ -202,7 +204,11 @@ export function mostraEdicao(corpo: HTMLElement, id: string) {
           .join('')}<small class="erro" id="erro-acabamento" hidden>Deixe ao menos um.</small></fieldset>`
       : '') +
     '<button class="cta" type="submit">Salvar</button></form>' +
-    '<div class="edicao-acoes"><h2>Situação</h2>' +
+    '<div class="edicao-acoes">' +
+    (podeTerPreco(id)
+      ? `<h2>Preço</h2><p>${resumoDoPreco({ id })}.</p><button class="leve" id="ver-preco">Mudar o preço desta peça</button>`
+      : '') +
+    '<h2 class="outra">Situação</h2>' +
     `<p>${{ 'no-ar': 'No ar: aparece na loja.', pausada: 'Pausada: não aparece na loja por enquanto.', arquivada: 'Arquivada: guardada fora da loja.' }[situacao]}</p>` +
     (kits.length
       ? `<p class="nota">Está no kit ${escapa(kits.join(' e '))}: fora do ar, o kit também sai da loja.</p>`
@@ -226,6 +232,8 @@ export function mostraEdicao(corpo: HTMLElement, id: string) {
   );
   const verNaLoja = corpo.querySelector<HTMLElement>('#ver-na-loja');
   if (verNaLoja) verNaLoja.onclick = () => vaiPara('placa-' + id);
+  const verPreco = corpo.querySelector<HTMLElement>('#ver-preco');
+  if (verPreco) verPreco.onclick = () => vaiPara('precos-placa-' + id);
   const excluir = corpo.querySelector<HTMLButtonElement>('#excluir');
   if (excluir)
     excluir.onclick = () =>

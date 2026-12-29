@@ -5,10 +5,16 @@ import { ehDono, quemEntrou, saiDoPainel } from '../estado/equipe';
 import { mostraAviso } from './aviso';
 
 /** As áreas do painel. Troca no lugar, para o voltar sair do painel de uma vez. A oficina só tem os pedidos. */
-export const menuDoPainel = (aqui: 'painel' | 'pecas' | 'equipe') => {
+export const menuDoPainel = (aqui: 'painel' | 'pecas' | 'precos' | 'materiais' | 'equipe') => {
   const areas = [
     ['painel', 'Pedidos'],
-    ...(ehDono() ? [['pecas', 'Peças']] : []),
+    ...(ehDono()
+      ? [
+          ['pecas', 'Peças'],
+          ['precos', 'Preços'],
+          ['materiais', 'Materiais'],
+        ]
+      : []),
     ...(ehDono() && quemEntrou() ? [['equipe', 'Equipe']] : []),
   ];
   const menu =
@@ -23,6 +29,10 @@ export const menuDoPainel = (aqui: 'painel' | 'pecas' | 'equipe') => {
 };
 
 export function ligaMenuDoPainel(corpo: HTMLElement) {
+  // no celular o menu rola de lado: a área aberta precisa estar à vista
+  const menu = corpo.querySelector<HTMLElement>('.pmenu');
+  const aqui = menu?.querySelector<HTMLElement>('[aria-pressed="true"]');
+  if (menu && aqui) menu.scrollLeft = aqui.offsetLeft - (menu.clientWidth - aqui.clientWidth) / 2;
   todos('[data-area]', corpo).forEach((b) => (b.onclick = () => vaiPara(b.dataset.area!, true)));
   todos('[data-sair]', corpo).forEach(
     (b) => (b.onclick = () => saiDoPainel().catch((erro) => mostraAviso(recadoDe(erro)))),

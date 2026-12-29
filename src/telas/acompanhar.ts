@@ -5,7 +5,7 @@ import { pede, recadoDe } from '../apoio/servidor';
 import { linkDeRastreio } from '../dados/envio';
 import { COM_SERVIDOR, EM_TESTE } from '../dados/modo';
 import { recebePedido } from '../estado/pedidos';
-import { estaPago, passosDoCliente, rastreioDoCliente } from '../regras/pedidos';
+import { comPagamento, estaPago, passosDoCliente, rastreioDoCliente } from '../regras/pedidos';
 import { escolhasDoItem } from '../regras/sacola';
 import { contasDoPedido, PAGAMENTOS } from './comprar';
 import { fotosDoItem, nomeDoItem, pintaRelevos, quandoFoi, versosDoItem } from './itens-do-pedido';
@@ -37,7 +37,7 @@ export function mostraAcompanhar(corpo: HTMLElement, pedido?: Pedido) {
     (COM_SERVIDOR ? '<button class="leve solto" id="copiar-link">Copiar o link deste pedido</button>' : '') +
     `</div><div class="fresumo"><h2>O que você escolheu</h2><ul class="fitens">${itens}</ul>` +
     `<p class="nota">Vai para ${escapa(cidade)}, ${escapa(uf)}. Envio ${escapa(pedido.envio.nome.toLowerCase())}, ` +
-    `${escapa(pedido.envio.prazo)}.</p><dl class="contas">${contasDoPedido(pedido.valores)}</dl></div>` +
+    `${escapa(pedido.envio.prazo)}.</p><dl class="contas" id="contas-do-pedido">${contasDoPedido(pedido.valores)}</dl></div>` +
     (EM_TESTE
       ? '<div class="recado inteira"><p><b>Só no teste:</b> veja este pedido do lado da oficina.</p>' +
         '<button class="leve" id="ver-no-painel">Abrir no painel</button></div>'
@@ -88,6 +88,7 @@ function antesDeFazer(pedido: Pedido) {
   if (pedido.situacao == 'cancelado')
     return diz('Este pedido foi cancelado', 'Nada foi cobrado. Se ainda quiser a placa, é só pedir de novo.');
   const recusado = estado == 'recusado';
+  const noPix = pedido.valores.porcentoNoPix;
   return (
     diz(
       recusado ? 'O pagamento não passou' : 'Falta só o pagamento',
@@ -97,7 +98,8 @@ function antesDeFazer(pedido: Pedido) {
     ) +
     '<div class="pagar" id="pagar-pedido"><div class="pmenu" role="group" aria-label="Como pagar">' +
     PAGAMENTOS.map(
-      (x) => `<button data-pagamento="${x.id}" aria-pressed="${x.id == pedido.pagamento}">${x.nome}</button>`,
+      (x) =>
+        `<button data-pagamento="${x.id}" aria-pressed="${x.id == pedido.pagamento}">${x.nome}${x.id == 'pix' && noPix ? `, ${noPix}% a menos` : ''}</button>`,
     ).join('') +
     '</div>' +
     (servico == 'teste'
@@ -131,10 +133,12 @@ function ligaPagamento(pedido: Pedido) {
     if (!botao) return;
     if (botao.dataset.pagamento) {
       pagamento = botao.dataset.pagamento as Pagamento;
+      $('contas-do-pedido').innerHTML = contasDoPedido(comPagamento(pedido.valores, pagamento));
       return todos('[data-pagamento]', lugar).forEach((x) => marca(x, 'aria-pressed', x == botao));
     }
     if (botao.dataset.teste) {
-      const novo = (await manda('pagar-teste', { estado: botao.dataset.teste })) as Pedido | undefined;
+      const novo = (await manda('pagar-teste', { estado: botao.dataset.teste, pagamento })) as
+        Pedido | undefined;
       if (novo) recebePedido(novo);
       return;
     }
