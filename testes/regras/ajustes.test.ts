@@ -4,7 +4,8 @@ import { RELEVOS } from '../../src/dados/relevos';
 import { confereMudanca, montaAjustes } from '../../src/regras/ajustes';
 import { ajustaAosMateriais, faltaNoItem, relevoDisponivel, semOMaterial } from '../../src/regras/materiais';
 import { sorteiaMural } from '../../src/regras/mural';
-import { placasDoItem } from '../../src/regras/producao';
+import { arquivosDoItem, placasDoItem } from '../../src/regras/producao';
+import { itemDaPeca } from '../../src/regras/sacola';
 import { leNumero } from '../../src/regras/tabela-de-precos';
 import type { Arte, Escolha } from '../../src/tipos';
 
@@ -116,6 +117,16 @@ describe('material em falta', () => {
     expect(relevoDisponivel(RELEVOS.coragem, ['dourado', 'prata', 'transparente', 'acetato'])).toBe(
       RELEVOS.coragem,
     );
+  });
+  it('relevo esperando aprovação não é oferecido, e o pedido antigo continua certo', () => {
+    for (const id of ['alma', 'coisas', 'preserve']) {
+      expect(relevoDisponivel(RELEVOS[id], []), id).toBeUndefined();
+      expect(ajustaAosMateriais(peca(id), []).efeito3d).toBe(false);
+      // o servidor refaz o item por aqui: pedir por fora da tela também não passa
+      expect(itemDaPeca(peca(id)).efeito3d).toBe(false);
+      expect(arquivosDoItem(peca(id))[0].arquivos[0].detalhe).toContain('relevo');
+    }
+    expect(itemDaPeca(peca('coragem')).efeito3d).toBe(true);
   });
   it('a placa abre com o que tem', () => {
     expect(ajustaAosMateriais(peca('somos', { acabamento: 'dourado' }), ['dourado'])).toMatchObject({

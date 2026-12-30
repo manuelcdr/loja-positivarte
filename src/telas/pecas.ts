@@ -44,7 +44,13 @@ function sobre(a: Arte) {
     temasDa(a)
       .map((t) => SENTIMENTOS[t][0])
       .join(' e '),
-    relevo ? (relevoNaLoja(a.id) ? 'relevo' : 'relevo em falta') : '',
+    !relevo
+      ? ''
+      : relevo.emEspera
+        ? 'relevo esperando aprovação'
+        : relevoNaLoja(a.id)
+          ? 'relevo'
+          : 'relevo em falta',
     a.deitada ? 'deitada' : '',
     a.real ? '' : 'arte de teste',
     doSite(a.id) ? '' : 'só neste aparelho',

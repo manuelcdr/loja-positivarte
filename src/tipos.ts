@@ -262,6 +262,8 @@ export interface Dobra {
 /** Detalhe recortado que flutua à frente da placa. Medidas em % da placa. */
 export interface Relevo {
   nome: string;
+  /** o dono ainda não aprovou: a loja não oferece, mas os pedidos já feitos com ele continuam certos */
+  emEspera?: boolean;
   /** sem material = recorte em MDF de 3 mm. fina = adesivado em acetato, de menos de 1 mm, com os mesmos calços. A receita de cada um: docs/materiais.md */
   material?: 'acrilico' | 'fina';
   /** como o detalhe pode vir nesta peça, com o acrílico e às vezes o MDF. O primeiro é o de fábrica; com um só, não há o que escolher */

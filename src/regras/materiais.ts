@@ -14,9 +14,13 @@ export function materialDo(relevo: Relevo, acabamento?: Acabamento): Material | 
   return acabamento ?? (relevo.material == 'fina' ? 'acetato' : undefined);
 }
 
+/** O relevo que a loja oferece, tendo ou não o material hoje. */
+export const aprovado = (relevo?: Relevo) => (relevo?.emEspera ? undefined : relevo);
+
 /** O relevo só com os acabamentos que dá para fazer agora, ou undefined se nenhum dá. */
 export function relevoDisponivel(relevo: Relevo | undefined, emFalta: readonly Material[]) {
-  if (!relevo || !emFalta.length) return relevo;
+  if (!relevo || relevo.emEspera) return undefined;
+  if (!emFalta.length) return relevo;
   const tem = (acabamento?: Acabamento) => {
     const material = materialDo(relevo, acabamento);
     return !material || !emFalta.includes(material);
@@ -37,11 +41,11 @@ export const faltaNoItem = (item: Escolha, emFalta: readonly Material[]) =>
 
 /** A escolha com o que existe agora: troca o acabamento que falta pelo seguinte da peça, ou desliga o efeito 3D. */
 export function ajustaAosMateriais<T extends Escolha>(escolha: T, emFalta: readonly Material[]): T {
-  if (!emFalta.length) return escolha;
   // no kit não se escolhe acabamento: ou dá para fazer todas as placas, ou o efeito não vai
   if (escolha.kit) return faltaNoItem(escolha, emFalta) ? { ...escolha, efeito3d: false } : escolha;
   const relevo = relevoDisponivel(RELEVOS[escolha.id], emFalta);
-  if (!relevo) return { ...escolha, efeito3d: false };
+  if (!relevo) return escolha.efeito3d ? { ...escolha, efeito3d: false } : escolha;
+  if (!emFalta.length) return escolha;
   return { ...escolha, acabamento: acabamentoNaPeca(relevo, escolha.acabamento) };
 }
 

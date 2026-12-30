@@ -107,3 +107,21 @@ test('material em falta desliga o efeito 3D sem mudar a altura do painel', async
   await page.goto('/#placa-sorrir');
   await expect(page.locator('#efeito-3d')).toBeEnabled();
 });
+
+test('relevo esperando aprovação: a placa abre sem o efeito 3D, e a sacola antiga perde ele', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const item = { id: 'alma', versao: 'cola', comFrase: false, frase: '', letra: 'mao', caixa: false };
+    localStorage.setItem('pos-sacola', JSON.stringify([{ ...item, efeito3d: true, quantidade: 1 }]));
+  });
+  await page.goto('/#placa-coragem');
+  await expect(page.locator('#efeito-3d')).toBeVisible();
+  await page.goto('/#placa-alma');
+  await expect(page.locator('#efeito-3d')).toBeHidden();
+  await page.goto('/');
+  await page.locator('#abrir-sacola').click();
+  await expect(page.locator('#itens')).toContainText('Alma se desenvolve');
+  await expect(page.locator('#itens')).not.toContainText('efeito 3D');
+  await expect(page.locator('#pagar')).toBeEnabled();
+});

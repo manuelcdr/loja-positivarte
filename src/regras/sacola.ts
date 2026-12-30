@@ -18,7 +18,7 @@ export function itemDaPeca(escolha: Escolha): Escolha {
     frase: comFrase && !escolha.kit ? escolha.frase.trim() : '',
     letra: escolha.letra,
     caixa: escolha.caixa,
-    efeito3d: escolha.efeito3d && artes.every((id) => id in RELEVOS),
+    efeito3d: escolha.efeito3d && artes.every((id) => RELEVOS[id] && !RELEVOS[id].emEspera),
   };
   if (!escolha.kit) {
     const acabamento = item.efeito3d && acabamentoNaPeca(RELEVOS[item.id], escolha.acabamento);

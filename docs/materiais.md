@@ -60,7 +60,9 @@ A arte impressa e colada no MDF de 3 mm, depois cortada na laser.
 - **Corte:** sem o `contorno`, a oficina não corta. As peças antigas não tinham: `ferramentas/pecas/contorno.mjs` tira
   do recorte da tela (`--conferir` mostra antes). Com ele, a peça entra em `PLACAS_COM_ARQUIVOS` e o painel deixa
   marcar também acrílico adesivado, prata e dourado. Faça só nas de relevo aprovado: `alma`, `coisas` e `preserve`
-  esperam a aprovação do dono.
+  esperam a aprovação do dono, e por isso têm `emEspera` em `relevos.json`: a loja não oferece o efeito 3D delas.
+  Aprovou? Tire a linha, e faça o corte. `coragem` e os quatro reinos (`el-*`) têm o corte, mas
+  por decisão do dono saem só em MDF por enquanto: não ofereça acrílico nelas sem ele pedir.
 - **Não faça:** detalhe fino ou delicado. Isso é acetato. Na dúvida, pergunte.
 
 ## Acetato adesivado

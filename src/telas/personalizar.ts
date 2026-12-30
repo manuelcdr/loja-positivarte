@@ -26,7 +26,7 @@ import { SENTIMENTOS } from '../dados/sentimentos';
 import { cena } from '../estado/cena';
 import { atual, kitAberto, loja } from '../estado/loja';
 import { emFalta, precos, relevoNaLoja } from '../estado/ajustes';
-import { faltaNoItem } from '../regras/materiais';
+import { aprovado, faltaNoItem } from '../regras/materiais';
 import { precoCheio, precoComDesconto, precosDa, quantasFrases, quantasPlacas, reais } from '../regras/preco';
 import { voltaParaGaleria } from './abrir';
 import { cartaoDoKit } from './cartoes';
@@ -65,8 +65,8 @@ export function atualizaPainel() {
   if (paredeLisa) $('placas-juntas').prepend(paredeLisa);
   mostraPlacasDoKit();
   const relevo = kit
-    ? kit.artes.every((i) => RELEVOS[i]) && ({ nome: 'As ' + placas } as Relevo)
-    : RELEVOS[arte.id];
+    ? kit.artes.every((i) => aprovado(RELEVOS[i])) && ({ nome: 'As ' + placas } as Relevo)
+    : aprovado(RELEVOS[arte.id]);
   tela.classList.toggle('tem3d', !!relevo);
   // em falta: o botão fica, desligado, para o painel não mudar de altura e a pessoa saber que ela tem o efeito
   const tem = kit ? !faltaNoItem({ ...atual(), efeito3d: true }, emFalta()) && relevo : relevoNaLoja(arte.id);
