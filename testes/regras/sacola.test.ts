@@ -65,7 +65,7 @@ describe('itens iguais', () => {
   it('peça de um acabamento só vai sempre com ele', () => {
     const luz = { ...placa, id: 'sorrir', efeito3d: true };
     expect(itemDaPeca(luz).acabamento).toBe('dourado');
-    expect(itemDaPeca({ ...luz, acabamento: 'prata' }).acabamento).toBe('dourado');
+    expect(itemDaPeca({ ...luz, acabamento: 'transparente' }).acabamento).toBe('dourado');
   });
   it('o infinito pode ser de MDF, prata ou dourado, e a sacola antiga vale como MDF', () => {
     const infinito = { ...placa, id: 'somos', efeito3d: true };
@@ -74,10 +74,9 @@ describe('itens iguais', () => {
     expect(juntaItem(sacola, itemDaPeca(infinito))).toHaveLength(1);
     expect(juntaItem(sacola, itemDaPeca({ ...infinito, acabamento: 'dourado' }))).toHaveLength(2);
   });
-  it('só leva o acabamento quem tem o que escolher', () => {
+  it('só leva o acabamento quem tem o efeito 3D', () => {
     const prata = { ...placa, acabamento: 'prata' as const };
     expect(itemDaPeca({ ...prata, id: 'deus' })).not.toHaveProperty('acabamento');
-    expect(itemDaPeca({ ...prata, efeito3d: true })).not.toHaveProperty('acabamento');
   });
   it('ficam separados se mudar a frase, a versão ou o efeito 3D', () => {
     let sacola = juntaItem([], itemDaPeca(placa));

@@ -1,4 +1,4 @@
-import { aoMudarAjustes, emFalta } from './estado/ajustes';
+import { aoMudarAjustes, ajustesDeAgora } from './estado/ajustes';
 import { aoMudarCatalogo, carregaImagensDoAparelho } from './estado/catalogo';
 import { buscaMeusPedidos, temPedidos } from './estado/pedidos';
 import { aVenda } from './regras/catalogo';
@@ -126,11 +126,12 @@ aoMudarCatalogo(() => {
   mostraGaleria();
 });
 
-// preço novo ou material em falta: a loja atrás do painel se redesenha, e o mural não mostra o que não se vende
-let faltava = String(emFalta());
+// preço novo, material em falta ou opção do relevo: a loja atrás do painel se redesenha, e o mural não mostra o que não se vende
+const oferta = () => JSON.stringify([ajustesDeAgora().emFalta, ajustesDeAgora().relevos]);
+let antes = oferta();
 aoMudarAjustes(() => {
-  if (faltava != String(emFalta())) sorteiaDeNovo();
-  faltava = String(emFalta());
+  if (antes != oferta()) sorteiaDeNovo();
+  antes = oferta();
   mostraGaleria();
 });
 

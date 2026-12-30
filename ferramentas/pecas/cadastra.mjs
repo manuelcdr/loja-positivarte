@@ -26,8 +26,8 @@ const { values: opcoes } = parseArgs({
     frase: { type: 'string' },
     sentimento: { type: 'string' },
     detalhe: { type: 'string' },
-    acrilico: { type: 'string' },
-    acetato: { type: 'boolean' },
+    jeitos: { type: 'string' },
+    esperando: { type: 'boolean' },
     teste: { type: 'boolean' },
     pausada: { type: 'boolean' },
     pacote: { type: 'string' },
@@ -90,8 +90,7 @@ function pedido() {
   const [sentimento, ...tambem] = (opcoes.sentimento ?? '').split(',').map((s) => s.trim());
   if (!opcoes.arte || !opcoes.frase || !opcoes.sentimento)
     para('Para uma peça nova: --arte, --frase e --sentimento (' + SENTIMENTOS.join(', ') + ').');
-  if (opcoes.acrilico && (opcoes.acetato || opcoes.aberta))
-    para('O relevo é de acrílico ou de acetato, não dos dois.');
+  if (opcoes.jeitos && opcoes.aberta) para('A peça dobrada só sai em acetato: tire --jeitos.');
   const arquivos = {};
   for (const nome of ORIGINAIS)
     if (opcoes[nome]) {
@@ -105,11 +104,11 @@ function pedido() {
         frase: opcoes.frase.trim(),
         sentimento,
         tambem,
-        chapaFina: opcoes.acetato,
+        emEspera: opcoes.esperando,
         real: !opcoes.teste,
         situacao: opcoes.pausada ? 'pausada' : undefined,
         nomeDoDetalhe: opcoes.detalhe,
-        acabamentos: opcoes.acrilico?.split(',').map((a) => a.trim()),
+        acabamentos: opcoes.jeitos?.split(',').map((a) => a.trim()),
         arquivos,
       },
     ],
@@ -143,9 +142,10 @@ async function noNavegador({ peca, usados }) {
   const pronta = await processaPeca({
     ...blobs,
     nomeDoDetalhe: peca.nomeDoDetalhe,
-    acabamentos: peca.acabamentos,
-    chapaFina: peca.chapaFina,
+    // pacote de antes das opções por peça: o acetato vinha à parte
+    acabamentos: peca.acabamentos ?? (peca.chapaFina && !blobs.aberta ? ['acetato'] : undefined),
   });
+  if (peca.emEspera && pronta.relevo) pronta.relevo.emEspera = true;
   const emTexto = (blob) =>
     new Promise((certo) => {
       const leitor = new FileReader();
@@ -202,7 +202,7 @@ async function cadastra({ pecas, mudancas }) {
     if (peca.id && !ID.test(peca.id)) para('Id estranho no pacote: ' + peca.id);
     if (!peca.arquivos.arte) para('Falta a arte de “' + peca.frase + '”.');
     for (const a of peca.acabamentos ?? [])
-      if (!['mdf', 'adesivado', 'transparente', 'prata', 'dourado'].includes(a))
+      if (!['mdf', 'acetato', 'adesivado', 'transparente', 'prata', 'dourado'].includes(a))
         para('Acabamento desconhecido: ' + a);
   }
   const prontas = [];

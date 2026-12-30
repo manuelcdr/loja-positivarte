@@ -375,8 +375,7 @@
 .edicao,
 .nova,
 .edicao form,
-#do-relevo,
-#do-acrilico {
+#do-relevo {
   grid-template-columns: minmax(0, 1fr);
 }
 .edicao .campo,
@@ -415,10 +414,72 @@
   border-color: #a3271b;
   color: #a3271b;
 }
-#do-relevo:not([hidden]),
-#do-acrilico:not([hidden]) {
+#do-relevo:not([hidden]) {
   display: grid;
   gap: 16px;
+}
+/* o relevo da peça: arquivos, opções e aprovação */
+.quadro-relevo .padrao {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin-bottom: 10px;
+}
+.padrao b {
+  padding: 3px 12px;
+  border-radius: 14px;
+  background: #dfeee3;
+  color: #1d4a2c;
+  font-size: 15px;
+}
+.padrao.fora b {
+  background: #f9e2b8;
+  color: #5c3c05;
+}
+.arquivos-do-relevo {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.arquivos-do-relevo li {
+  display: grid;
+  padding: 8px 10px;
+  border: 1.5px dashed #9a8f7a;
+  border-radius: 12px;
+  font-size: 15px;
+}
+.arquivos-do-relevo li.tem {
+  border: 1.5px solid var(--indigo);
+}
+.arquivos-do-relevo span {
+  font-size: 14px;
+  color: var(--suave);
+}
+.quadro-relevo .pergunta {
+  margin: 14px 0 8px;
+  font-weight: 600;
+}
+.jeito:has(:disabled) {
+  background: none;
+  cursor: default;
+}
+.quadro-relevo .campo {
+  margin: 12px 0;
+}
+.mais-arquivos summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mais-arquivos[open] {
+  display: grid;
+  gap: 16px;
+}
+#previa .quadro-relevo {
+  margin: 14px 0;
 }
 #previa {
   max-width: 640px;
@@ -721,4 +782,16 @@
   flex: none;
   display: grid;
   gap: 6px;
+}
+
+/* sem a seta, a linha parece só um título */
+.mais-arquivos summary::after {
+  content: '+';
+  margin-left: 8px;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.mais-arquivos[open] summary::after {
+  content: '\2212';
 }

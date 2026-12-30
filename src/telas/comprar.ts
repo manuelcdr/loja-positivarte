@@ -5,11 +5,10 @@ import { COM_SERVIDOR, EM_TESTE } from '../dados/modo';
 import { ENTREGA_DE_EXEMPLO } from '../dados/pedidos-de-exemplo';
 import { loja, trocaSacola } from '../estado/loja';
 import { minhaConta, trocaConta } from '../estado/conta';
-import { emFalta, precos, trocaAjustes } from '../estado/ajustes';
+import { itemEmFalta, precos, trocaAjustes } from '../estado/ajustes';
 import { procuraCupom } from '../estado/cupons';
 import { enderecoDoPedido, recebePedido, todosOsPedidos, trocaPedidos } from '../estado/pedidos';
 import { tabelaDeFrete } from '../regras/frete';
-import { faltaNoItem } from '../regras/materiais';
 import { arrumaEntrega, confereEntrega, novoPedido, valoresDoPedido } from '../regras/pedidos';
 import { contaDoCupom, jaUsou, oQueOCupomDa, pedidosComCupom, RECADOS_DO_CUPOM } from '../regras/cupons';
 import { precoCheio, reais } from '../regras/preco';
@@ -305,8 +304,7 @@ async function finaliza() {
   const entrega = entregaDeAgora();
   escreveEm('erro-da-compra', '');
   if (mostraErros(confereEntrega(entrega))) return;
-  if (loja.sacola.some((item) => faltaNoItem(item, emFalta())))
-    return escreveEm('erro-da-compra', FALTA_MATERIAL);
+  if (loja.sacola.some(itemEmFalta)) return escreveEm('erro-da-compra', FALTA_MATERIAL);
   if (!rascunho.cupom && $<HTMLInputElement>('cupom').value.trim()) {
     $('cupom').focus();
     return escreveEm('erro-da-compra', 'Toque em Usar para o cupom valer, ou apague o código.');

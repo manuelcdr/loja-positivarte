@@ -37,7 +37,7 @@ export const versosDoItem = (item: ItemDaSacola) =>
 const prontas = new Map<string, Promise<string | null>>();
 
 async function pinta(id: string, acabamento?: Acabamento) {
-  const folhas = await carregaRelevo(id);
+  const folhas = await carregaRelevo(id, acabamento);
   if (!folhas) return null;
   const arquivo = await new Promise<Blob | null>((r) =>
     pintaRelevoPlano(id, folhas, folhas[4].naturalWidth, acabamento).toBlob(r, 'image/jpeg', 0.9),

@@ -4,6 +4,7 @@ import { arquivoDaArte, arteDe, imagemDa } from '../dados/artes';
 import { A4, PLACA, SANGRIA, SUPORTE_DE_PAREDE } from '../dados/moldes';
 import { RELEVOS } from '../dados/relevos';
 import { arquivosDoItem, placasDoItem, type IdDoArquivo } from '../regras/producao';
+import { impresso } from '../regras/relevo';
 import { escolhasDoItem } from '../regras/sacola';
 import { quemRecebe } from '../regras/pedidos';
 import { criaDxf } from './dxf';
@@ -223,7 +224,7 @@ async function pranchaDosSuportes(): Promise<Prancha> {
 /** Uma folha para acompanhar a peça na bancada: a foto, as escolhas e a lista do que fazer. */
 async function pranchaDaFicha(pedido: Pedido, item: ItemDaSacola, id: string): Promise<Prancha> {
   const placa = placasDoItem(item).find((x) => x.id == id)!;
-  const folhas = item.efeito3d && (await carregaRelevo(id));
+  const folhas = item.efeito3d && (await carregaRelevo(id, placa.acabamento));
   const arte = await carregaImagem(imagemDa(arteDe(id)));
   let foto = document.createElement('canvas');
   if (folhas) foto = pintaRelevoPlano(id, folhas, arte.naturalWidth, placa.acabamento);
@@ -306,7 +307,7 @@ async function monta(pedido: Pedido, item: ItemDaSacola, id: string): Promise<Ar
   const comRelevo = item.efeito3d && id in RELEVOS;
   // o relevo impresso (MDF, acetato, acrílico adesivado) sai aqui; o acrílico gravado tem um arquivo só dele
   const onde =
-    comRelevo && (!acabamento || acabamento == 'mdf' || acabamento == 'adesivado') && RELEVOS[id].contorno
+    acabamento && impresso(acabamento) && RELEVOS[id].contorno
       ? lugarDoRelevo(RELEVOS[id], acabamento)
       : undefined;
   const lugar = onde?.junto ? LUGAR_COM_RELEVO : LUGAR_NA_A4;

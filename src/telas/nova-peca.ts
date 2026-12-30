@@ -1,15 +1,16 @@
 // Cadastrar uma peça: escolher os arquivos, montar a prévia e salvar.
 import { $, escapa, todos, um } from '../apoio/dom';
 import { vaiPara } from '../apoio/endereco';
-import { ACABAMENTOS } from '../dados/acabamentos';
 import { ARTES } from '../dados/artes';
 import { guardaPeca } from '../estado/catalogo';
 import { processaPeca, type Entrada, type PecaPronta } from '../pecas/processa';
 import { folhaDoOriginal, ORIGINAIS } from '../pecas/publica';
 import { idDaFrase } from '../regras/catalogo';
+import { jeitosDe } from '../regras/relevo';
 import { mostraAviso } from './aviso';
 import { camposDeTema, temasEscolhidos } from './pecas';
-import type { Acabamento, Arte, Relevo } from '../tipos';
+import { escolhidoDe, leQuadroDoRelevo, ligaQuadroDoRelevo, quadroDoRelevo } from './relevo-da-peca';
+import type { Arte, Relevo } from '../tipos';
 
 const campoDeArquivo = (nome: string, titulo: string, dica: string) =>
   `<label class="campo arquivo"><span>${titulo}</span><input type="file" name="${nome}" accept="image/png,image/jpeg,image/webp"><small class="nota">${dica}</small></label>`;
@@ -39,6 +40,13 @@ function previa(pronta: PecaPronta, enderecos: Record<string, string>, relevo?: 
   );
 }
 
+/** O relevo com o que foi marcado no quadro. Nesta hora ainda é o cadastro: vale também para o kit e a oficina. */
+const comEscolhas = (relevo: Relevo, { acabamentos, aprovado }: ReturnType<typeof escolhidoDe>): Relevo => ({
+  ...relevo,
+  ...(String(acabamentos) == String(jeitosDe(relevo)) ? {} : { acabamentos }),
+  ...(aprovado ? {} : { emEspera: true }),
+});
+
 export function mostraNovaPeca(corpo: HTMLElement) {
   corpo.innerHTML =
     '<form id="form-nova" class="nova" novalidate>' +
@@ -53,34 +61,24 @@ export function mostraNovaPeca(corpo: HTMLElement) {
     ) +
     '<div id="do-relevo" hidden>' +
     '<label class="campo"><span>Nome do detalhe</span><input name="nomeDoDetalhe" maxlength="20" placeholder="Sol, Lua, Coração"></label>' +
-    '<fieldset><legend>Material do relevo</legend>' +
-    '<label class="opcao"><input type="radio" name="material" value="mdf" checked><span>MDF adesivado<small>Cortado junto com a frente</small></span></label>' +
-    '<label class="opcao"><input type="radio" name="material" value="fina"><span>Acetato adesivado<small>Fino e flexível, para detalhe pequeno, delicado ou dobrado</small></span></label>' +
-    '<label class="opcao"><input type="radio" name="material" value="acrilico"><span>Acrílico<small>Chapa separada, com o corte em contorno</small></span></label></fieldset>' +
-    '<div id="da-fina" hidden>' +
-    campoDeArquivo(
-      'aberta',
-      'Relevo aberto, para dobrar (se tiver)',
-      'PNG transparente com a peça aberta e de frente, como uma borboleta de asas abertas. Ela é impressa assim e dobrada no meio.',
-    ) +
-    '</div>' +
-    '<div id="do-acrilico" hidden><fieldset><legend>Acabamentos</legend>' +
-    ACABAMENTOS.map(
-      (a) =>
-        `<label class="guardar"><input type="checkbox" name="acabamento" value="${a.id}" ${a.id == 'prata' ? 'checked' : ''}>${a.id == 'mdf' ? 'Também em MDF' : a.nome}</label>`,
-    ).join('') +
-    '</fieldset>' +
     campoDeArquivo(
       'gravacao',
-      'Gravação no acrílico (se tiver)',
-      'PNG transparente, do mesmo tamanho, só com os traços que o laser grava.',
+      'Gravação (se tiver)',
+      'PNG com fundo transparente, do mesmo tamanho, só com os traços que o laser grava no acrílico.',
     ) +
-    '</div>' +
+    '<details class="mais-arquivos"><summary>Mais arquivos, se precisar</summary>' +
     campoDeArquivo(
       'fundo',
-      'Arte sem o detalhe (opcional)',
-      'Sem ela, o site preenche o lugar. Fica bom em fundo liso.',
+      'Arte sem o detalhe',
+      'Sem ela, o site preenche o lugar. Fica bom em fundo liso; em aquarela, mande.',
     ) +
+    campoDeArquivo(
+      'aberta',
+      'Relevo aberto, para dobrar',
+      'Só para peça fora do padrão, como a borboleta: ela aberta e de frente, com fundo transparente.',
+    ) +
+    '</details>' +
+    '<p class="nota">O corte eu faço sozinho, a partir do relevo. Depois da prévia você escolhe de que ele pode ser.</p>' +
     '</div>' +
     '<p class="erro" id="erro-nova" role="alert" hidden></p>' +
     '<button class="cta" type="submit" id="montar">Montar prévia</button></form>' +
@@ -102,11 +100,7 @@ export function mostraNovaPeca(corpo: HTMLElement) {
     $('montar').textContent = 'Montar prévia';
   };
   form.oninput = () => {
-    const material = new FormData(form).get('material');
-    const acrilico = material == 'acrilico';
-    $('da-fina').hidden = material != 'fina';
     $('do-relevo').hidden = !arquivo('relevo');
-    $('do-acrilico').hidden = !acrilico;
     avisa('');
     // o que está na prévia já não é o que está no formulário
     if (!$('previa').hidden) desfazPrevia();
@@ -119,22 +113,13 @@ export function mostraNovaPeca(corpo: HTMLElement) {
     if (!arte) return avisa('Escolha o arquivo da arte.');
     if (!frase) return avisa('Escreva a frase da arte.');
     const relevo = arquivo('relevo');
-    let acabamentos: Acabamento[] | undefined;
-    if (relevo && dados.get('material') == 'acrilico') {
-      acabamentos = dados.getAll('acabamento') as Acabamento[];
-      if (!acabamentos.some((a) => a != 'mdf')) return avisa('Escolha ao menos um acabamento de acrílico.');
-      // o primeiro é o que a loja mostra: o MDF fica por último
-      acabamentos.sort((a, b) => +(a == 'mdf') - +(b == 'mdf'));
-    }
     const entrada: Entrada = {
       arte,
       relevo,
       fundo: relevo && arquivo('fundo'),
-      gravacao: acabamentos && arquivo('gravacao'),
+      gravacao: relevo && arquivo('gravacao'),
       nomeDoDetalhe: String(dados.get('nomeDoDetalhe') ?? ''),
-      acabamentos,
-      chapaFina: dados.get('material') == 'fina',
-      aberta: relevo && dados.get('material') == 'fina' ? arquivo('aberta') : undefined,
+      aberta: relevo && arquivo('aberta'),
     };
     const botao = $<HTMLButtonElement>('montar');
     avisa('');
@@ -171,13 +156,17 @@ export function mostraNovaPeca(corpo: HTMLElement) {
         : '') +
       `<div class="figuras">${previa(pronta, enderecos, pronta.relevo)}</div>` +
       (pronta.relevo
-        ? '<p class="nota">A linha rosa é o corte. O relevo novo precisa de um corte de teste na laser antes de vender.</p>'
+        ? '<p class="nota">A linha rosa é o corte. O relevo novo precisa de um corte de teste na laser antes de vender.</p>' +
+          quadroDoRelevo(pronta.relevo, escolhidoDe(pronta.relevo))
         : '') +
       '<div class="fila-conta"><button class="cta" id="salvar-no-ar">Salvar no ar</button>' +
       '<button class="leve" id="salvar-pausada">Salvar pausada</button></div>';
     caixa.hidden = false;
     caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (pronta.relevo) ligaQuadroDoRelevo(caixa);
     const salva = async (pausada: boolean) => {
+      const escolhido = pronta.relevo && leQuadroDoRelevo(caixa);
+      if (escolhido === null) return;
       const botoes = todos<HTMLButtonElement>('button', caixa);
       botoes.forEach((b) => (b.disabled = true));
       const arte: Arte = {
@@ -197,7 +186,10 @@ export function mostraNovaPeca(corpo: HTMLElement) {
         ORIGINAIS.flatMap((nome) => (entrada[nome] ? [[folhaDoOriginal(nome), entrada[nome]!]] : [])),
       );
       try {
-        await guardaPeca(arte, pronta.relevo, { ...pronta.imagens, ...originais });
+        await guardaPeca(arte, pronta.relevo && comEscolhas(pronta.relevo, escolhido!), {
+          ...pronta.imagens,
+          ...originais,
+        });
       } catch {
         // o erro do navegador vem em inglês: diz o que dá para fazer
         botoes.forEach((b) => (b.disabled = false));

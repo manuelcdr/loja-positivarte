@@ -6,23 +6,49 @@ registre a decisão neste arquivo.
 
 Os números moram no código. Aqui está o porquê deles e o lugar onde mudar. Mudou um, mude o outro.
 
+## A regra dos arquivos
+
+Combinada com o dono. Vale igual para o painel e para a conversa.
+
+1. **Todo relevo tem corte, sempre.** Veio só a imagem? O cadastro faz o corte sozinho, a partir dela.
+2. **Só corte, sem imagem, também é um relevo:** acrílico transparente ou espelhado, com ou sem gravação. O envio do corte
+   (DXF ou SVG) ainda não está pronto: até lá, a forma entra como PNG.
+3. **Os arquivos se conversam.** Arte, relevo, gravação e corte têm o mesmo tamanho e já vêm no lugar certo.
+   Arrastar o relevo na tela é uma possibilidade combinada para depois, nunca uma obrigação.
+4. **Os arquivos dizem o que é possível; o dono marca o que a loja oferece**, na tela da peça. Nada de escolher material no
+   cadastro: as imagens servem para todos.
+
+| Opção | Usa a imagem | Corte | Gravação |
+| --- | --- | --- | --- |
+| MDF, acetato e acrílico **adesivados** | sim | só o de fora | nunca, mesmo que a peça tenha |
+| Acrílico **espelhado** | não | de fora e de dentro | se tiver |
+| Acrílico **transparente** | não | de fora e de dentro | precisa: sem ela, quase some |
+
+5. **Fora do padrão** é a peça que não cabe nessa tabela, como a borboleta, que se dobra. A tela dela diz o que tem de
+   especial, as opções ficam travadas, e o dono explica o que quer na conversa. No código, `dobra` ou `foraDoPadrao`.
+6. **Sem aprovação, a loja não oferece.** É a caixa "Relevo aprovado", na tela da peça. Sem corte, não dá para aprovar.
+
+Onde fica: as regras, em `src/regras/relevo.ts`; a tela, em `src/telas/relevo-da-peca.ts`. O que o dono marca é um ajuste da
+loja (`relevo-<id>`, junto dos preços, no banco), e **não muda o cadastro**: pedidos feitos e kits seguem o cadastro ou o
+que está escrito no item. Até 4 opções por peça, porque mais amostras não cabem no celular.
+
+MDF sem imagem, com laminação (preta, branca, amadeirada), é uma possibilidade que o dono citou. Não há nenhum caso
+ainda: só faça quando ele pedir.
+
 ## Escolha o material
 
-| Material | Quando usar | Como cadastrar | Peça modelo |
+| Material | Quando usar | `--jeitos` | Peça modelo |
 | --- | --- | --- | --- |
-| MDF adesivado | O comum. Forma cheia, sem partes finas: sol, coração, casinha | sem opção nenhuma | `coragem`, `mare` |
-| Acetato adesivado | Detalhe pequeno, delicado ou fino: ave, flor, ramo | `--acetato` | `vida-vem-ondas` |
-| Acetato dobrado | O mesmo, com movimento: asas que levantam | `--aberta aberta.png` | `sentindo-que-encontra` |
-| Acrílico adesivado | Forma simples com a arte colorida, borda de vidro | `--acrilico adesivado` | `intencao-pura-cura` |
-| Acrílico transparente gravado | A arte do detalhe funciona só em traços | `--acrilico transparente --gravacao g.png` | `deus` |
-| Acrílico espelhado prata ou dourado, gravado | O mesmo, com brilho | `--acrilico prata,dourado --gravacao g.png` | `deus`, `sonho` |
-| Acrílico espelhado sem gravação | A silhueta já diz tudo: lua, palavra | `--acrilico dourado` | `sorrir`, `luz` |
+| MDF adesivado | O comum. Forma cheia, sem partes finas: sol, coração, casinha | `mdf` (ou nada) | `coragem`, `mare` |
+| Acetato adesivado | Detalhe pequeno, delicado ou fino: ave, flor, ramo | `acetato` | `vida-vem-ondas` |
+| Acetato dobrado | O mesmo, com movimento: asas que levantam | nenhum: `--aberta aberta.png` | `sentindo-que-encontra` |
+| Acrílico adesivado | Forma simples com a arte colorida, borda de vidro | `adesivado` | `intencao-pura-cura` |
+| Acrílico transparente gravado | A arte do detalhe funciona só em traços | `transparente` e `--gravacao g.png` | `deus` |
+| Acrílico espelhado prata ou dourado, gravado | O mesmo, com brilho | `prata,dourado` e `--gravacao g.png` | `deus`, `sonho` |
+| Acrílico espelhado sem gravação | A silhueta já diz tudo: lua, palavra | `dourado` | `sorrir`, `luz` |
 
-Uma peça pode ter vários acabamentos de acrílico, e também `mdf`. **O primeiro da lista é o que a loja mostra.**
-Acabou um material? O dono desliga em `#materiais`, e a loja para de oferecer (`src/regras/materiais.ts`). Material
-novo entra também em `src/dados/materiais.ts`.
-
-Todos custam o mesmo. Acetato não se mistura com os outros na mesma peça.
+**O primeiro da lista é o que a loja mostra.** Acabou um material? O dono desliga em `#materiais`, e a loja para de
+oferecer (`src/regras/materiais.ts`). Material novo entra também em `src/dados/materiais.ts`. Todos custam o mesmo.
 
 ## O que vale para todos
 
@@ -38,10 +64,10 @@ Todos custam o mesmo. Acetato não se mistura com os outros na mesma peça.
   | --- | --- |
   | `<id>.webp` | a arte inteira, na loja |
   | `-b` | a base, sem o detalhe |
-  | `-m` | o recorte. No acrílico gravado, **só a gravação**. No dobrado, as asas |
+  | `-m` | o recorte. Na peça gravada, **só a gravação**: a forma dos adesivados vem do corte. No dobrado, as asas |
   | `-c` | só no dobrado: o corpo, que fica reto |
   | `-s` | a sombra do sol |
-  | `-e` | só em quem pode ser transparente: a sombra cheia, para os acabamentos que tampam a luz |
+  | `-e` | só em quem pode ser transparente (`vidro`): a sombra cheia, para os acabamentos que tampam a luz |
   | `-a` | o escurinho de contato |
   | `-alta.jpg`, `-alta-b.jpg` | para imprimir, com e sem o detalhe, e para ver de perto na tela. Arte menor que 1800 x 2550 passa antes por `npm run amplia` |
 
@@ -54,20 +80,20 @@ Todos custam o mesmo. Acetato não se mistura com os outros na mesma peça.
 A arte impressa e colada no MDF de 3 mm, depois cortada na laser.
 
 - **Tela:** lateral marrom em 7 folhas encostadas, de 6 a 9 mm, e a arte com o perolado por cima.
-- **Sombra:** cheia e macia (borrão 4,2, força 0,5). Contato mais forte (17 e 0,34).
+- **Sombra:** cheia e macia (borrão 3 a 4, força 0,5). Contato mais forte (17 e 0,34).
 - **Oficina:** o detalhe vai na **mesma folha A4 e no mesmo corte da frente**, embaixo da placa. Se não couber, o
   programa gira; se ainda não couber, ganha folha própria.
 - **Corte:** sem o `contorno`, a oficina não corta. As peças antigas não tinham: `ferramentas/pecas/contorno.mjs` tira
-  do recorte da tela (`--conferir` mostra antes). Com ele, a peça entra em `PLACAS_COM_ARQUIVOS` e o painel deixa
-  marcar também acrílico adesivado, prata e dourado. Faça só nas de relevo aprovado: `alma`, `coisas` e `preserve`
-  esperam a aprovação do dono, e por isso têm `emEspera` em `relevos.json`: a loja não oferece o efeito 3D delas.
-  Aprovou? Tire a linha, e faça o corte. `coragem` e os quatro reinos (`el-*`) têm o corte, mas
-  por decisão do dono saem só em MDF por enquanto: não ofereça acrílico nelas sem ele pedir.
+  do recorte da tela (`--conferir` mostra antes). Com ele, a peça entra em `PLACAS_COM_ARQUIVOS` e as outras opções se abrem
+  no painel. Faça só nas de relevo aprovado: `alma`, `coisas` e `preserve` esperam a aprovação do dono, e por isso têm
+  `emEspera` em `relevos.json`. Quando ele quiser aprovar, faça o corte, e ele marca no painel. `coragem` e os quatro
+  reinos (`el-*`) saem só em MDF por decisão dele: quem marca outra opção é ele.
 - **Não faça:** detalhe fino ou delicado. Isso é acetato. Na dúvida, pergunte.
 
 ## Acetato adesivado
 
-A arte impressa e colada numa folha de acetato, fina e flexível. No código, `material: 'fina'`.
+A arte impressa e colada numa folha de acetato, fina e flexível. No código, a opção `acetato`; as peças antigas têm
+`material: 'fina'`.
 
 - **Tela:** quase sem lateral, em tom de papel (não marrom). A frente fica a 6,5 mm.
 - **Sombra:** a mesma do MDF, um pouco mais perto, porque a peça é mais fina.
@@ -99,7 +125,8 @@ Chapa de 3 mm cortada em contorno, com a borda à vista.
   fixo: com ele, a borda some nas peças pequenas.
 - A lateral são **9 folhas** de 6 a 8,8 mm, em faixas claras e escuras (`BORDAS`, em `src/cena/relevo.ts`), escura no
   fundo, com uma quina e um **fio de luz** de 0,16 mm em cima.
-- Contato quase nenhum (borrão 12, força 0,05): acrílico não encarde a placa em volta.
+- Contato quase nenhum: acrílico não encarde a placa em volta. As peças novas têm um `-a` só, o do MDF, e a loja usa ele a
+  15% no acrílico (`forcaDoContato`, em `src/cena/relevo-plano.ts`).
 - **Contorno liso.** Imagem gerada costuma vir com a borda serrilhada, e isso aparece no corte. Passe antes:
   `python3 ferramentas/pecas/alisa.py relevo.png arte.png relevo-liso.png`
 
@@ -151,7 +178,7 @@ PNG transparente, do mesmo tamanho da arte, **só com os traços**. Muitas vezes
 
 ## Material ou acabamento novo
 
-`src/tipos.ts` e `src/dados/acabamentos.ts`; as duas receitas de tela e o CSS; a amostra em `src/estilo/etapas.css`; as
-sombras em `src/pecas/processa.ts`; `src/regras/producao.ts` e `src/producao/`; o painel (`src/telas/nova-peca.ts`) e a
+`src/tipos.ts`, `src/dados/acabamentos.ts` e `src/regras/relevo.ts`; as duas receitas de tela e o CSS; a amostra em `src/estilo/etapas.css`; as
+sombras em `src/pecas/processa.ts`; `src/regras/producao.ts` e `src/producao/`; o painel (`src/telas/relevo-da-peca.ts`) e a
 lista em `ferramentas/pecas/cadastra.mjs`; um capítulo aqui, com a peça modelo. `testes/regras/dados.test.ts` falha
 se um acabamento ficar fora deste guia.

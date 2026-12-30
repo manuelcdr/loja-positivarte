@@ -10,6 +10,9 @@ oficina), a peça modelo para comparar e a lista do que conferir. Siga o padrão
 combine com a pessoa e registre no mesmo arquivo.
 
 O trabalho pesado é do programa `ferramentas/pecas/cadastra.mjs`, que usa o mesmo processamento do painel.
+**O roteiro é o mesmo da tela "Nova peça" do painel.** A pessoa só manda as imagens; o corte sai sozinho e o relevo entra
+em MDF, se ela não disser outra coisa. As opções ela marca depois, na tela da peça. Só pergunte sobre material quando a peça
+foge do padrão (veja "A regra dos arquivos", no guia).
 Aqui o seu papel é pedir o que falta, conferir o resultado com o olho e só publicar com o "pode" da pessoa.
 
 ## O que pedir
@@ -19,12 +22,12 @@ Aqui o seu papel é pedir o que falta, conferir o resultado com o olho e só pub
 | Arte | A5 em pé ou deitada, sem o corte. Ideal 1800 x 2550 (ou 2550 x 1800). Mínimo 640 x 908 |
 | Relevo, se tiver | PNG transparente, **do mesmo tamanho da arte**, só o detalhe no lugar dele |
 | Arte sem o detalhe | Opcional. Sem ela o programa preenche o buraco, o que pode marcar em aquarela |
-| Relevo aberto | Só para peça dobrada à mão, como borboleta: PNG transparente, qualquer tamanho, asas abertas, de frente e simétrica |
-| Gravação | Só no acrílico gravado: PNG transparente, mesmo tamanho, só os traços |
+| Relevo aberto | Só para peça fora do padrão, dobrada à mão, como borboleta: PNG transparente, qualquer tamanho, asas abertas, de frente e simétrica |
+| Gravação, se tiver | PNG transparente, mesmo tamanho, só os traços. Só os acrílicos espelhado e transparente usam |
 
 E também: a frase (com acentos), os temas (`calma`, `fe`, `coragem`, `alegria`, `natureza`, `amor`:
 um ou mais, o primeiro dá a cor da parede), o nome
-do detalhe (Sol, Lua...) e o material do relevo. Pergunte só o que não der para deduzir. Confira o português da
+do detalhe (Sol, Lua...). Pergunte só o que não der para deduzir. Confira o português da
 frase e avise se parecer errada, sem corrigir por conta própria.
 
 **Arte pequena** (a do ChatGPT vem com uns 1050 de largura): amplie antes, veja "Ampliar".
@@ -39,15 +42,14 @@ frase e avise se parecer errada, sem corrigir por conta própria.
      --detalhe Sol --conferir pasta-temporaria
    ```
 
-   Mais de um tema: `--sentimento calma,fe`. O material do relevo muda o comando:
+   Mais de um tema: `--sentimento calma,fe`. Sem mais nada, o relevo é de MDF. O que muda:
 
-   | Relevo | Opções |
+   | Pedido | Opção |
    | --- | --- |
-   | MDF adesivado | nenhuma |
-   | Acetato adesivado, fino e flexível | `--acetato` |
-   | Acetato dobrado, como asas | `--aberta aberta.png`. O relevo mostra a peça como fica na arte; a aberta é o que se imprime |
-   | Acrílico | `--acrilico` com `adesivado`, `transparente`, `prata`, `dourado`, um ou mais, e `mdf` se também vier em MDF. O primeiro é o que a loja mostra |
-   | Acrílico gravado | as do acrílico, mais `--gravacao g.png` |
+   | Outro material, ou mais de um | `--jeitos dourado,mdf`: `mdf`, `acetato`, `adesivado`, `transparente`, `prata`, `dourado`, até 4. O primeiro é o que a loja mostra |
+   | Tem gravação | `--gravacao g.png`. O `transparente` só existe com ela |
+   | Fora do padrão: peça dobrada, como asas | `--aberta aberta.png`, sem `--jeitos`. O relevo mostra a peça como fica na arte; a aberta é o que se imprime |
+   | Relevo ainda sem aprovação | `--esperando`: a peça entra, e a loja só oferece o efeito 3D quando o dono aprovar no painel |
 
    Outras opções: `--fundo` (a arte sem o detalhe), `--teste` (arte que não é final), `--pausada`.
 
@@ -91,7 +93,9 @@ npm run amplia -- arte.png fundo.png                                # antes de c
 
 - Pausar, arquivar ou editar: em `src/dados/catalogo.json`, dentro de `mudancas`, por id. Exemplo:
   `"mudancas": { "sonho": { "situacao": "pausada" } }`. Campos: `frase`, `sentimento`, `tambem`, `real`, `situacao`
-  (`no-ar`, `pausada`, `arquivada`), `acabamentos`.
+  (`no-ar`, `pausada`, `arquivada`).
+- **Opções e aprovação do relevo não se mudam aqui.** São um ajuste da loja: na tela da peça, no painel, em "Relevo". Pedidos
+  e kits continuam pelo cadastro.
 - Remover de vez: `node ferramentas/pecas/cadastra.mjs --remover <id>`. Só para as cadastradas por aqui ou pelo
   painel. É uma ação sem volta: confirme antes. Para as antigas, prefira arquivar.
 

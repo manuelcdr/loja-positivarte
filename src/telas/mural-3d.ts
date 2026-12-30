@@ -38,7 +38,7 @@ async function pinta(id: string, mural: Mural) {
   const chave = chaveDe(id, mural);
   if (pedidas.has(chave)) return;
   pedidas.add(chave);
-  const folhas = await carregaRelevo(id);
+  const folhas = await carregaRelevo(id, mural.com3d.get(id));
   if (!folhas) return void pedidas.delete(chave);
   fila = fila.then(async () => {
     await galeriaParada();

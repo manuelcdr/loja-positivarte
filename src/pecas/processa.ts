@@ -16,6 +16,7 @@ import {
   type Mapa,
 } from '../regras/recorte';
 import { ajustaDobra, engrossa, FOLGA_DA_SOMBRA, separaCorpo } from '../regras/dobra';
+import { oQueFalta } from '../regras/relevo';
 import { calcosEmPorCento } from '../cena/dobra';
 import type { Acabamento, Relevo } from '../tipos';
 
@@ -25,13 +26,11 @@ export interface Entrada {
   relevo?: Blob;
   /** a arte sem o detalhe. Sem ele, o buraco é preenchido com as cores de volta */
   fundo?: Blob;
-  /** só no acrílico: os traços gravados a laser, do mesmo tamanho da arte */
+  /** só para os de acrílico: os traços gravados a laser, do mesmo tamanho da arte */
   gravacao?: Blob;
   nomeDoDetalhe?: string;
-  /** sem nada = relevo em MDF */
+  /** de que ele vem, com o primeiro da loja na frente. Sem nada = MDF. As imagens servem para qualquer um */
   acabamentos?: Acabamento[];
-  /** adesivado no acetato, de menos de 1 mm e flexível, em vez de MDF */
-  chapaFina?: boolean;
   /** a mesma peça do relevo, aberta e de frente: é impressa assim e dobrada depois. Só no acetato */
   aberta?: Blob;
 }
@@ -149,9 +148,8 @@ async function fazRelevo(
   if (camada.parte > 0.6)
     pronta.avisos.push('O detalhe cobre quase a placa toda. O efeito fica melhor num pedaço menor.');
   const forma = limpaRecorte(camada.mapa);
-  const acrilico = !!entrada.acabamentos?.some((a) => a != 'mdf');
   const riscos =
-    acrilico && entrada.gravacao
+    entrada.gravacao && !entrada.aberta
       ? (await mapaDaCamada(entrada.gravacao, 'A gravação', arte, tamanho)).mapa
       : undefined;
   if (riscos && gravacaoPertoDoCorte(forma, riscos, (FOLGA_DA_GRAVACAO * W * K) / larguraMm))
@@ -169,7 +167,8 @@ async function fazRelevo(
   pincel.drawImage(pinta(marca), 0, 0, m.width, m.height);
   pronta.imagens['-m'] = await grava(m, 'image/webp', 0.8);
 
-  const { base, furo } = await baseSemDetalhe(entrada, loja, reduz(riscos ?? forma, K));
+  // o detalhe inteiro sai da base, também no gravado: de lado, ele apareceria embaixo do relevo
+  const { base, furo } = await baseSemDetalhe(entrada, loja, reduz(forma, K));
   pronta.imagens['-b'] = await grava(base);
   if (pronta.alta) {
     const alta = await abre(pronta.imagens['-alta'], 'A arte');
@@ -205,22 +204,22 @@ async function fazRelevo(
     p.drawImage(grande, 0, 0, folha.width, folha.height);
     return grava(folha, 'image/webp', menor < 1 ? 0.7 : 0.85);
   };
-  if (acrilico) {
-    // a receita está em docs/materiais.md. Traço fino pede a imagem inteira
-    const gravados =
-      riscos && recorta(reduz(riscos, K), X0 - folga, Y0 - folga, X1 - X0 + 2 * folga, Y1 - Y0 + 2 * folga);
-    const soEspelhado = !entrada.acabamentos!.includes('transparente');
-    // espelhado ou adesivado, não passa luz nenhuma
-    const cheia = await sombra(area, 3, 0.5, 1);
-    pronta.imagens['-a'] = await sombra(area, 12, 0.05);
-    pronta.imagens['-s'] = soEspelhado
-      ? cheia
-      : await sombra(luzNoTransparente(area, W / larguraMm, gravados), 1.5, 1, 1);
-    if (!soEspelhado) pronta.imagens['-e'] = cheia;
-  } else {
-    pronta.imagens['-a'] = await sombra(area, 17, 0.34);
-    pronta.imagens['-s'] = await sombra(area, 4.2, 0.5);
-  }
+  // as sombras servem para qualquer material (docs/materiais.md): a cheia, para quem tampa a luz, e a do
+  // transparente, que só existe com a gravação. O contato é o do MDF; no acrílico a loja usa ele mais fraco
+  pronta.imagens['-a'] = await sombra(area, 17, 0.34);
+  // traço fino e borda de acrílico pedem a imagem inteira
+  const cheia = await sombra(area, 3, 0.5, 1);
+  if (riscos) {
+    const gravados = recorta(
+      reduz(riscos, K),
+      X0 - folga,
+      Y0 - folga,
+      X1 - X0 + 2 * folga,
+      Y1 - Y0 + 2 * folga,
+    );
+    pronta.imagens['-s'] = await sombra(luzNoTransparente(area, W / larguraMm, gravados), 1.5, 1, 1);
+    pronta.imagens['-e'] = cheia;
+  } else pronta.imagens['-s'] = cheia;
 
   const porCento = (parte: number, todo: number) => +((parte / todo) * 100).toFixed(2);
   const relevo: Relevo = {
@@ -236,12 +235,15 @@ async function fazRelevo(
     fatias: fatiasDoRecorte(forma, K, larguraMm),
     contorno: { quadro: `0 0 ${x1 - x0} ${y1 - y0}`, pecas: contornoDoRecorte(cortado) },
   };
-  if (acrilico) {
-    relevo.material = 'acrilico';
+  if (riscos) relevo.gravado = relevo.vidro = true;
+  if (entrada.aberta) {
+    relevo.material = 'fina';
+    await fazDobra(entrada.aberta, forma, relevo, pronta);
+  } else if (entrada.acabamentos?.length && String(entrada.acabamentos) != 'mdf') {
+    const falta = entrada.acabamentos.find((a) => oQueFalta(relevo, a));
+    if (falta) throw new Error('O acrílico transparente precisa da gravação: sem ela, quase some na placa.');
     relevo.acabamentos = entrada.acabamentos;
-    if (riscos) relevo.gravado = true;
-  } else if (entrada.chapaFina || entrada.aberta) relevo.material = 'fina';
-  if (entrada.aberta && !acrilico) await fazDobra(entrada.aberta, forma, relevo, pronta);
+  }
   pronta.relevo = relevo;
 }
 

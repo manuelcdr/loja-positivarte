@@ -71,7 +71,7 @@ test('cadastra uma peça com relevo, vê na loja, pausa, arquiva e exclui', asyn
 
   await page.goto('/#pecas-editar-dia-novo');
   await page.locator('[name="frase"]').fill('Dia novo, de novo');
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await page.getByRole('button', { name: 'Salvar a peça' }).click();
   await page.getByRole('button', { name: 'Arquivar' }).click();
   await expect(page.locator('.edicao-acoes')).toContainText('Arquivada');
 
@@ -120,14 +120,17 @@ test('a peça em dois temas e de acetato guarda as duas escolhas', async ({ page
   await page.locator('[name="arte"]').setInputFiles(arte);
   await page.locator('[name="frase"]').fill('Dia novo');
   await page.locator('[name="relevo"]').setInputFiles(relevo);
-  await page.getByText('Acetato adesivado').click();
   await page.locator('[name="tambem"][value="fe"]').check();
   await page.getByRole('button', { name: 'Montar prévia' }).click();
+  // o corte já vem pronto, e as opções aparecem junto da prévia
+  await expect(page.locator('#previa .arquivos-do-relevo')).toContainText('CorteTem');
+  await page.locator('#previa [value=acetato]').check();
+  await page.locator('#previa input[value=mdf]').uncheck();
   await page.getByRole('button', { name: 'Salvar no ar' }).click();
   await expect(page.locator('.edicao-peca')).toContainText('Calma e Fé');
   await expect(page.locator('[name="tambem"][value="fe"]')).toBeChecked();
   const guardado = await page.evaluate(() => JSON.parse(localStorage.getItem('pos-catalogo')!));
-  expect(guardado.pecas[0].relevo.material).toBe('fina');
+  expect(guardado.pecas[0].relevo.acabamentos).toEqual(['acetato']);
   await page.goto('/');
   for (const tema of ['calma', 'fe', 'amor']) {
     await page.locator(`#sentimentos [data-s="${tema}"]`).click();
@@ -178,10 +181,12 @@ test('a borboleta aberta vira uma peça dobrada, com as asas levantadas', async 
   await page.locator('[name="frase"]').fill('Voa');
   await page.locator('[name="relevo"]').setInputFiles(arquivo('relevo.png', relevo));
   await expect(page.locator('[name="aberta"]')).toBeHidden();
-  await page.getByText('Acetato adesivado').click();
+  await page.getByText('Mais arquivos, se precisar').click();
   await page.locator('[name="aberta"]').setInputFiles(arquivo('aberta.png', aberta));
   await page.getByRole('button', { name: 'Montar prévia' }).click();
   await expect(page.locator('.figuras figure')).toHaveCount(3);
+  await expect(page.locator('#previa .padrao')).toContainText('Fora do padrão');
+  await expect(page.locator('#previa [name=acabamento]')).toBeDisabled();
   await page.getByRole('button', { name: 'Salvar no ar' }).click();
   await expect(page.locator('#folha-titulo')).toHaveText('Editar peça');
   const guardado = await page.evaluate(() => JSON.parse(localStorage.getItem('pos-catalogo')!));
@@ -211,26 +216,55 @@ test('o pacote para publicar leva os originais', async ({ page }) => {
     expect(zip).toContain(nome);
 });
 
-test('o relevo de MDF com o corte pronto pode ganhar o espelhado, e voltar', async ({ page }) => {
+test('o relevo ganha outras opções no painel, e a loja passa a oferecer', async ({ page }) => {
   await page.goto('/#pecas-editar-coragem');
-  const jeito = (id: string) => page.locator(`[name=acabamento][value=${id}]`);
+  const jeito = (id: string) => page.locator(`#form-relevo input[value=${id}]`);
+  const salva = page.getByRole('button', { name: 'Salvar o relevo' });
+  await expect(page.locator('.padrao')).toHaveText('Padrão');
   await expect(jeito('mdf')).toBeChecked();
-  await expect(jeito('prata')).not.toBeChecked();
-  await expect(jeito('transparente')).toHaveCount(0);
-  await jeito('prata').check();
-  await page.locator('#form-peca .cta').click();
+  await expect(jeito('transparente')).toBeDisabled();
+  await expect(page.locator('[name=primeiro]')).toBeHidden();
+  for (const id of ['acetato', 'adesivado', 'prata', 'dourado']) await jeito(id).check();
+  await salva.click();
+  await expect(page.locator('#erro-relevo')).toContainText('até 4');
+  await jeito('adesivado').uncheck();
+  await page.locator('[name=primeiro]').selectOption('dourado');
+  await salva.click();
+  await expect(page.locator('#aviso-texto')).toContainText('Salvo');
+
   await page.goto('/#placa-coragem');
   await page.locator('#efeito-3d').click();
-  await page.locator('[data-acabamento="prata"]').click();
-  await expect(page.locator('#efeito-3d-nome')).toHaveText('Espelhado prata');
+  await expect(page.locator('#efeito-3d-nome')).toHaveText('Dourado');
   await expect(page.locator('#placa .espelho')).toBeVisible();
+  await page.locator('[data-acabamento=acetato]').click();
+  await expect(page.locator('#placa .so-acetato.impresso').first()).toBeVisible();
+  await expect(page.locator('#placa .espelho')).toBeHidden();
+  await expect(page.locator('#placa .so-mdf').first()).toBeHidden();
+  await page.locator('#adicionar-ja').click();
+  await page.locator('#abrir-sacola').click();
+  await expect(page.locator('#itens')).toContainText('com efeito 3D em acetato');
+
+  // a opção saiu: quem já estava com ela na sacola fica sabendo
   await page.goto('/#pecas-editar-coragem');
-  await jeito('prata').uncheck();
-  await page.locator('#form-peca .cta').click();
+  await page.reload();
+  for (const id of ['acetato', 'prata', 'dourado']) await jeito(id).uncheck();
+  await salva.click();
   await page.goto('/#placa-coragem');
   await expect(page.locator('#acabamentos')).toBeHidden();
-  // sem o corte, não há o que escolher
+  await page.goto('/');
+  await page.locator('#abrir-sacola').click();
+  await expect(page.locator('#itens')).toContainText('em falta');
+});
+
+test('sem aprovação a loja não oferece, e sem o corte não dá para aprovar', async ({ page }) => {
   await page.goto('/#pecas-editar-alma');
-  await expect(page.locator('#form-peca')).toBeVisible();
-  await expect(page.locator('[name=acabamento]')).toHaveCount(0);
+  await expect(page.locator('#form-relevo [name=aprovado]')).toBeDisabled();
+  await expect(page.locator('.arquivos-do-relevo')).toContainText('CorteFalta');
+  await page.goto('/#pecas-editar-sorrir');
+  await page.locator('#form-relevo [name=aprovado]').uncheck();
+  await page.getByRole('button', { name: 'Salvar o relevo' }).click();
+  await expect(page.locator('.edicao-peca')).toContainText('esperando aprovação');
+  await page.goto('/#placa-sorrir');
+  await expect(page.locator('#placa .frente img')).toBeVisible();
+  await expect(page.locator('#efeito-3d')).toBeHidden();
 });

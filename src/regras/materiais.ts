@@ -1,60 +1,65 @@
-import { acabamentoNaPeca } from '../dados/acabamentos';
 import { RELEVOS } from '../dados/relevos';
-import { placasDoItem } from './producao';
-import type { Acabamento, Escolha, Material, Relevo } from '../tipos';
+import { acabamentoDoPedido, feitoDe, jeitosDe, relevoOferecido } from './relevo';
+import type { Acabamento, Ajustes, Escolha, Material, Relevo } from '../tipos';
+import { kitDe } from '../dados/kits';
 
-// Faltar um material só mexe no que a loja oferece. O cadastro da peça fica inteiro: os pedidos já feitos
-// continuam aparecendo para a oficina no material em que foram comprados.
+// Faltar um material, ou desmarcar uma opção no painel, só mexe no que a loja oferece. O cadastro da peça fica
+// inteiro: os pedidos já feitos continuam aparecendo para a oficina no material em que foram comprados.
 
-/** O que a oficina precisa ter para fazer este relevo. undefined = MDF, que sempre tem. */
-export function materialDo(relevo: Relevo, acabamento?: Acabamento): Material | undefined {
-  if (acabamento == 'mdf') return undefined;
+/** O que decide o que a loja oferece. */
+export type Ofertas = Pick<Ajustes, 'emFalta' | 'relevos'>;
+
+/** O que a oficina precisa ter para fazer assim. undefined = MDF, que sempre tem. */
+export const materialDo = (acabamento: Acabamento): Material | undefined =>
   // o adesivado é o acrílico transparente com a arte colada por cima
-  if (acabamento == 'adesivado') return 'transparente';
-  return acabamento ?? (relevo.material == 'fina' ? 'acetato' : undefined);
-}
+  acabamento == 'mdf' ? undefined : acabamento == 'adesivado' ? 'transparente' : acabamento;
 
-/** O relevo que a loja oferece, tendo ou não o material hoje. */
-export const aprovado = (relevo?: Relevo) => (relevo?.emEspera ? undefined : relevo);
+const temMaterial = (acabamento: Acabamento, emFalta: readonly Material[]) =>
+  !emFalta.includes(materialDo(acabamento)!);
 
 /** O relevo só com os acabamentos que dá para fazer agora, ou undefined se nenhum dá. */
 export function relevoDisponivel(relevo: Relevo | undefined, emFalta: readonly Material[]) {
-  if (!relevo || relevo.emEspera) return undefined;
-  if (!emFalta.length) return relevo;
-  const tem = (acabamento?: Acabamento) => {
-    const material = materialDo(relevo, acabamento);
-    return !material || !emFalta.includes(material);
-  };
-  if (!relevo.acabamentos) return tem() ? relevo : undefined;
-  const acabamentos = relevo.acabamentos.filter(tem);
-  if (acabamentos.length == relevo.acabamentos.length) return relevo;
+  if (!relevo) return undefined;
+  const jeitos = jeitosDe(relevo);
+  const acabamentos = jeitos.filter((a) => temMaterial(a, emFalta));
+  if (acabamentos.length == jeitos.length) return relevo;
   return acabamentos.length ? { ...relevo, acabamentos } : undefined;
 }
 
-/** O material que falta para fazer este item como ele foi escolhido. */
-export const faltaNoItem = (item: Escolha, emFalta: readonly Material[]) =>
-  !item.efeito3d
-    ? undefined
-    : placasDoItem(item)
-        .map(({ id, acabamento }) => RELEVOS[id] && materialDo(RELEVOS[id], acabamento))
-        .find((material) => material && emFalta.includes(material));
+/** O relevo que a loja oferece agora: aprovado, com as opções do painel e o material que tem. */
+export const relevoDaLoja = (id: string, { emFalta, relevos }: Ofertas) =>
+  relevoDisponivel(relevoOferecido(RELEVOS[id], relevos[id]), emFalta);
 
-/** A escolha com o que existe agora: troca o acabamento que falta pelo seguinte da peça, ou desliga o efeito 3D. */
-export function ajustaAosMateriais<T extends Escolha>(escolha: T, emFalta: readonly Material[]): T {
-  // no kit não se escolhe acabamento: ou dá para fazer todas as placas, ou o efeito não vai
-  if (escolha.kit) return faltaNoItem(escolha, emFalta) ? { ...escolha, efeito3d: false } : escolha;
-  const relevo = relevoDisponivel(RELEVOS[escolha.id], emFalta);
+/** O efeito 3D foi escolhido de um jeito que a loja não oferece agora: acabou, saiu ou não foi aprovado. */
+export function faltaNoItem(item: Escolha, ofertas: Ofertas) {
+  if (!item.efeito3d) return false;
+  // no kit não se escolhe: cada relevo vai como foi cadastrado, ou o efeito não vai em nenhum
+  if (item.kit)
+    return kitDe(item.kit).artes.some(
+      (id) =>
+        !relevoOferecido(RELEVOS[id], ofertas.relevos[id]) ||
+        !temMaterial(feitoDe(RELEVOS[id]), ofertas.emFalta),
+    );
+  const relevo = relevoDaLoja(item.id, ofertas);
+  return !relevo || !jeitosDe(relevo).includes(acabamentoDoPedido(RELEVOS[item.id], item.acabamento));
+}
+
+/** A escolha com o que existe agora: troca o acabamento que falta pelo primeiro da peça, ou desliga o efeito 3D. */
+export function ajustaAosMateriais<T extends Escolha>(escolha: T, ofertas: Ofertas): T {
+  if (escolha.kit) return faltaNoItem(escolha, ofertas) ? { ...escolha, efeito3d: false } : escolha;
+  const relevo = relevoDaLoja(escolha.id, ofertas);
   if (!relevo) return escolha.efeito3d ? { ...escolha, efeito3d: false } : escolha;
-  if (!emFalta.length) return escolha;
-  return { ...escolha, acabamento: acabamentoNaPeca(relevo, escolha.acabamento) };
+  const jeitos = jeitosDe(relevo);
+  return { ...escolha, acabamento: jeitos.find((a) => a == escolha.acabamento) ?? jeitos[0] };
 }
 
 /** O que muda na loja sem este material: quem fica sem efeito 3D e quem só perde uma opção. */
-export function semOMaterial(material: Material, ids: readonly string[]) {
+export function semOMaterial(material: Material, ids: readonly string[], relevos: Ajustes['relevos']) {
+  const oferecido = (id: string) => relevoOferecido(RELEVOS[id], relevos[id]);
   const usam = ids.filter((id) => {
-    const relevo = RELEVOS[id];
-    return relevo && (relevo.acabamentos ?? [undefined]).some((a) => materialDo(relevo, a) == material);
+    const relevo = oferecido(id);
+    return relevo && jeitosDe(relevo).some((a) => materialDo(a) == material);
   });
-  const semEfeito = usam.filter((id) => !relevoDisponivel(RELEVOS[id], [material]));
+  const semEfeito = usam.filter((id) => !relevoDisponivel(oferecido(id), [material]));
   return { usam, semEfeito, semOpcao: usam.filter((id) => !semEfeito.includes(id)) };
 }

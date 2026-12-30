@@ -2,12 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { PRECOS_DE_FABRICA } from '../../src/dados/precos';
 import { RELEVOS } from '../../src/dados/relevos';
 import { confereMudanca, montaAjustes } from '../../src/regras/ajustes';
-import { ajustaAosMateriais, faltaNoItem, relevoDisponivel, semOMaterial } from '../../src/regras/materiais';
+import {
+  ajustaAosMateriais,
+  faltaNoItem,
+  relevoDaLoja,
+  relevoDisponivel,
+  semOMaterial,
+} from '../../src/regras/materiais';
 import { sorteiaMural } from '../../src/regras/mural';
 import { arquivosDoItem, placasDoItem } from '../../src/regras/producao';
 import { itemDaPeca } from '../../src/regras/sacola';
 import { leNumero } from '../../src/regras/tabela-de-precos';
-import type { Arte, Escolha } from '../../src/tipos';
+import type { Ajustes, Arte, Escolha, Material } from '../../src/tipos';
 
 const { padrao, faixas } = PRECOS_DE_FABRICA;
 const errosDe = (nome: string, valor: unknown) => Object.keys(confereMudanca(nome, valor)!.erros);
@@ -20,7 +26,7 @@ it('lê o número como a pessoa escreve', () => {
 
 describe('o que o painel pode guardar', () => {
   it('sem nada guardado, valem os preços de fábrica', () => {
-    expect(montaAjustes({})).toEqual({ precos: PRECOS_DE_FABRICA, emFalta: [] });
+    expect(montaAjustes({})).toEqual({ precos: PRECOS_DE_FABRICA, emFalta: [], relevos: {} });
   });
   it('o padrão precisa de todos os preços, e a placa não pode sair de graça', () => {
     expect(errosDe('padrao', { ...padrao, faixas })).toEqual([]);
@@ -89,18 +95,20 @@ describe('o que o painel pode guardar', () => {
   });
 });
 
+const oferta = (emFalta: Material[] = [], relevos: Ajustes['relevos'] = {}) => ({ emFalta, relevos });
+const peca = (id: string, mudancas: Partial<Escolha> = {}) =>
+  ({
+    id,
+    versao: 'par',
+    comFrase: false,
+    frase: '',
+    letra: 'mao',
+    caixa: false,
+    efeito3d: true,
+    ...mudancas,
+  }) as Escolha;
+
 describe('material em falta', () => {
-  const peca = (id: string, mudancas: Partial<Escolha> = {}) =>
-    ({
-      id,
-      versao: 'par',
-      comFrase: false,
-      frase: '',
-      letra: 'mao',
-      caixa: false,
-      efeito3d: true,
-      ...mudancas,
-    }) as Escolha;
   it('some só a opção daquele material', () => {
     expect(relevoDisponivel(RELEVOS.somos, ['prata'])!.acabamentos).toEqual(['mdf', 'dourado']);
     expect(relevoDisponivel(RELEVOS.sorrir, ['prata'])).toBe(RELEVOS.sorrir);
@@ -120,26 +128,26 @@ describe('material em falta', () => {
   });
   it('relevo esperando aprovação não é oferecido, e o pedido antigo continua certo', () => {
     for (const id of ['alma', 'coisas', 'preserve']) {
-      expect(relevoDisponivel(RELEVOS[id], []), id).toBeUndefined();
-      expect(ajustaAosMateriais(peca(id), []).efeito3d).toBe(false);
-      // o servidor refaz o item por aqui: pedir por fora da tela também não passa
-      expect(itemDaPeca(peca(id)).efeito3d).toBe(false);
+      expect(relevoDaLoja(id, oferta()), id).toBeUndefined();
+      expect(ajustaAosMateriais(peca(id), oferta()).efeito3d).toBe(false);
+      // o servidor confere por aqui: pedir por fora da tela também não passa
+      expect(faltaNoItem(itemDaPeca(peca(id)), oferta())).toBe(true);
       expect(arquivosDoItem(peca(id))[0].arquivos[0].detalhe).toContain('relevo');
     }
-    expect(itemDaPeca(peca('coragem')).efeito3d).toBe(true);
+    expect(faltaNoItem(itemDaPeca(peca('coragem')), oferta())).toBe(false);
   });
   it('a placa abre com o que tem', () => {
-    expect(ajustaAosMateriais(peca('somos', { acabamento: 'dourado' }), ['dourado'])).toMatchObject({
+    expect(ajustaAosMateriais(peca('somos', { acabamento: 'dourado' }), oferta(['dourado']))).toMatchObject({
       efeito3d: true,
       acabamento: 'mdf',
     });
-    expect(ajustaAosMateriais(peca('sorrir'), ['dourado']).efeito3d).toBe(false);
-    expect(ajustaAosMateriais(peca('sorrir'), ['prata']).efeito3d).toBe(true);
+    expect(ajustaAosMateriais(peca('sorrir'), oferta(['dourado'])).efeito3d).toBe(false);
+    expect(ajustaAosMateriais(peca('sorrir'), oferta(['prata'])).efeito3d).toBe(true);
   });
   it('a sacola percebe, e o pedido já feito continua no material dele', () => {
     const luz = peca('sorrir', { acabamento: 'dourado' });
-    expect(faltaNoItem(luz, ['dourado'])).toBe('dourado');
-    expect(faltaNoItem({ ...luz, efeito3d: false }, ['dourado'])).toBeUndefined();
+    expect(faltaNoItem(luz, oferta(['dourado']))).toBe(true);
+    expect(faltaNoItem({ ...luz, efeito3d: false }, oferta(['dourado']))).toBe(false);
     expect(placasDoItem(luz)[0].acabamento).toBe('dourado');
   });
   it('o mural não mostra o que não dá para comprar', () => {
@@ -151,8 +159,72 @@ describe('material em falta', () => {
       expect([...sorteiaMural(artes, relevos).com3d.values()]).not.toContain('dourado');
   });
   it('conta quem fica sem efeito e quem só perde uma opção', () => {
-    const { semEfeito, semOpcao } = semOMaterial('dourado', Object.keys(RELEVOS));
+    const { semEfeito, semOpcao } = semOMaterial('dourado', Object.keys(RELEVOS), {});
     expect(semEfeito).toContain('sorrir');
     expect(semOpcao).toContain('somos');
+  });
+});
+
+describe('as opções do relevo, no painel', () => {
+  const guarda = (id: string, valor: unknown) => confereMudanca('relevo-' + id, valor)!;
+  const ligada = (id: string, valor: object) => montaAjustes({ ['relevo-' + id]: valor });
+  it('igual ao cadastro não guarda nada', () => {
+    expect(guarda('coragem', { acabamentos: ['mdf'], aprovado: true })).toEqual({ valor: null, erros: {} });
+    expect(guarda('coragem', null)).toEqual({ valor: null, erros: {} });
+  });
+  it('só aceita o que os arquivos da peça permitem, e até 4', () => {
+    expect(guarda('coragem', { acabamentos: ['dourado', 'mdf'] }).valor).toEqual({
+      acabamentos: ['dourado', 'mdf'],
+    });
+    for (const ruim of [
+      [],
+      ['ouro'],
+      ['transparente'],
+      ['mdf', 'mdf'],
+      ['mdf', 'acetato', 'adesivado', 'prata', 'dourado'],
+      'mdf',
+    ])
+      expect(guarda('coragem', { acabamentos: ruim }).erros, String(ruim)).toHaveProperty('acabamentos');
+    expect(guarda('sentindo-que-encontra', { acabamentos: ['mdf'] }).erros).toHaveProperty('acabamentos');
+    expect(confereMudanca('relevo-nada', { aprovado: true })).toBeNull();
+    expect(confereMudanca('relevo-constructor', { aprovado: true })).toBeNull();
+  });
+  it('sem o corte não se aprova, porque a oficina não faria', () => {
+    expect(guarda('alma', { aprovado: true }).erros).toHaveProperty('aprovado');
+    expect(relevoDaLoja('alma', ligada('alma', { aprovado: true }))).toBeUndefined();
+  });
+  it('a loja passa a oferecer, na ordem escolhida', () => {
+    const ajustes = ligada('coragem', { acabamentos: ['dourado', 'mdf'] });
+    expect(relevoDaLoja('coragem', ajustes)!.acabamentos).toEqual(['dourado', 'mdf']);
+    expect(ajustaAosMateriais(peca('coragem'), ajustes).acabamento).toBe('dourado');
+    expect(faltaNoItem(peca('coragem', { acabamento: 'dourado' }), ajustes)).toBe(false);
+    expect(faltaNoItem(peca('coragem', { acabamento: 'dourado' }), oferta())).toBe(true);
+    expect(faltaNoItem(peca('coragem', { acabamento: 'prata' }), ajustes)).toBe(true);
+  });
+  it('desaprovar tira o efeito, também do kit', () => {
+    const ajustes = ligada('el-sol', { aprovado: false });
+    const kit = peca('el-sol', { kit: 'elementos', frases: {} });
+    expect(faltaNoItem(peca('el-sol'), ajustes)).toBe(true);
+    expect(faltaNoItem(kit, ajustes)).toBe(true);
+    expect(faltaNoItem(kit, oferta())).toBe(false);
+  });
+  it('mudar o painel não muda o pedido que já foi feito, nem o do kit', () => {
+    // comprado em dourado, e depois a opção saiu
+    expect(placasDoItem(peca('coragem', { acabamento: 'dourado' }))[0].acabamento).toBe('dourado');
+    // de antes de existir a escolha
+    expect(placasDoItem(peca('coragem'))[0].acabamento).toBe('mdf');
+    expect(placasDoItem(peca('el-sol', { kit: 'elementos', frases: {} }))[0].acabamento).toBe('mdf');
+  });
+  it('cada material pede os arquivos certos da oficina', () => {
+    const nomes = (acabamento: Escolha['acabamento']) =>
+      arquivosDoItem(peca('coragem', { acabamento, versao: 'cola' }))[0].arquivos.map((x) => x.nome);
+    expect(nomes('mdf')).toEqual(['Impressão A4', 'Corte da frente']);
+    expect(nomes('acetato')).toEqual([
+      'Impressão A4',
+      'Impressão do relevo',
+      'Corte da frente',
+      'Corte do relevo',
+    ]);
+    expect(nomes('dourado')).toEqual(['Impressão A4', 'Corte da frente', 'Relevo em acrílico']);
   });
 });

@@ -3,9 +3,8 @@ import { vaiPara } from '../apoio/endereco';
 import { arteDe, imagemDa } from '../dados/artes';
 import { kitDe } from '../dados/kits';
 import { aoMudar, atual, loja, trocaSacola } from '../estado/loja';
-import { aoMudarAjustes, emFalta, precos } from '../estado/ajustes';
+import { aoMudarAjustes, itemEmFalta, precos } from '../estado/ajustes';
 import { aoMudarPedidos, enderecoDoPedido, meusPedidos } from '../estado/pedidos';
-import { faltaNoItem } from '../regras/materiais';
 import {
   avisoDeDesconto,
   descontoDa,
@@ -128,7 +127,7 @@ function linhaDaSacola(item: ItemDaSacola, i: number, resumo: ReturnType<typeof 
   const desconto = descontoDa(item, resumo.placas, precos());
   const doItem =
     (resumo.desconto == null && desconto ? `<p>${desconto}% de desconto nesta</p>` : '') +
-    (faltaNoItem(item, emFalta())
+    (itemEmFalta(item)
       ? '<p class="erro">Este relevo está em falta. Edite para escolher outro ou seguir sem ele.</p>'
       : '');
   return (
@@ -156,7 +155,7 @@ function linhaDoPedido() {
 
 function mostraSacola() {
   const resumo = resumoDaSacola(loja.sacola, precos());
-  const falta = loja.sacola.some((item) => faltaNoItem(item, emFalta()));
+  const falta = loja.sacola.some(itemEmFalta);
   $<HTMLButtonElement>('pagar').disabled = falta;
   $('nota-pagamento').textContent = falta
     ? 'Edite ou tire a placa com o relevo em falta para finalizar.'

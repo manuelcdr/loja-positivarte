@@ -1237,6 +1237,7 @@
     "tintaDaGravacao": "#3f4c59"
   },
   "deus": {
+    "vidro": true,
     "nome": "Faixas",
     "material": "acrilico",
     "acabamentos": ["transparente", "prata", "dourado"],
@@ -1316,6 +1317,7 @@
     "dobra": { "centro": [62.41, 59.54], "largura": 66.56, "altura": 41.38, "giro": -24.91, "angulo": 27 }
   },
   "intencao-pura-cura": {
+    "vidro": true,
     "nome": "Gota",
     "lugar": [35.08, 37.33, 29.77, 34.75],
     "sombra": [25.62, 30.73, 48.59, 48.02],

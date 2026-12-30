@@ -1,3 +1,5 @@
+import { relevoNaCena } from '../estado/ajustes';
+import { jeitosDe } from '../regras/relevo';
 import { $, escapa } from '../apoio/dom';
 import { montaCenario } from './cenario';
 import { alvo, pose, velocidade } from './movimento';
@@ -5,7 +7,6 @@ import { adiantaArteGrande } from './nitidez';
 import { carregaRelevo, htmlDoRelevo, levantaRelevo } from './relevo';
 import { desenhaVerso } from './verso';
 import { arteDe, imagemDa } from '../dados/artes';
-import { RELEVOS } from '../dados/relevos';
 import { atual, loja } from '../estado/loja';
 
 /** sombra, lados, topo, rampa e ponta */
@@ -24,7 +25,7 @@ const PLANOS_DO_MIOLO = [
 export function montaPlaca() {
   const arte = arteDe(atual().id);
   const milimetro = 1 / (arte.deitada ? 210 : 148);
-  const relevo = RELEVOS[arte.id];
+  const relevo = relevoNaCena(arte.id, !!atual().kit);
   const meiaEspessura = ((atual().versao == 'par' ? 9 : 3) * milimetro) / 2;
   const camadas = atual().versao == 'par' ? 8 : 3;
   let html = '';
@@ -58,7 +59,7 @@ export function montaPlaca() {
   pose.relevo = alvo.relevo = 0;
   velocidade.relevo = 0;
   if (relevo)
-    carregaRelevo(arte.id).then(() => {
+    carregaRelevo(arte.id, ...jeitosDe(relevo)).then(() => {
       if (loja.peca?.id == arte.id && atual().efeito3d) levantaRelevo(true);
     });
   adiantaArteGrande();

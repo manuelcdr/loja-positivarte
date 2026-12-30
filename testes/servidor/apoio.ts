@@ -89,7 +89,7 @@ export const ITEM = {
   letra: 'mao',
   caixa: false,
   efeito3d: true,
-  acabamento: 'dourado',
+  acabamento: 'prata',
   quantidade: 1,
 };
 

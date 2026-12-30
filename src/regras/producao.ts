@@ -1,9 +1,10 @@
-import { acabamentoDe, acabamentoNaPeca } from '../dados/acabamentos';
+import { acabamentoDe } from '../dados/acabamentos';
 import { arteDe } from '../dados/artes';
 import { kitDe } from '../dados/kits';
 import { PLACAS_COM_ARQUIVOS } from '../dados/moldes';
 import { RELEVOS } from '../dados/relevos';
 import { lugarDoRelevo } from '../producao/relevo-mdf';
+import { acabamentoDoPedido, impresso } from './relevo';
 import type { Escolha } from '../tipos';
 
 export type IdDoArquivo =
@@ -26,8 +27,11 @@ export function placasDoItem(item: Escolha) {
   return (item.kit ? kitDe(item.kit).artes : [item.id]).map((id) => ({
     id,
     frase: item.comFrase ? ((item.kit ? item.frases?.[id] : item.frase) ?? '').trim() : '',
-    /** undefined = sem relevo ou com o relevo em MDF que não tem opção */
-    acabamento: item.efeito3d ? acabamentoNaPeca(RELEVOS[id], item.acabamento) : undefined,
+    /** undefined = sem relevo */
+    acabamento:
+      item.efeito3d && RELEVOS[id]
+        ? acabamentoDoPedido(RELEVOS[id], item.kit ? undefined : item.acabamento)
+        : undefined,
   }));
 }
 
@@ -40,15 +44,15 @@ export function arquivosDoItem(item: Escolha) {
   return placasDoItem(item).map(({ id, frase, acabamento }) => {
     const relevo = item.efeito3d ? RELEVOS[id] : undefined;
     const adesivado = acabamento == 'adesivado';
-    const deAcrilico = !!acabamento && acabamento != 'mdf' && !adesivado;
-    const fina = relevo?.material == 'fina';
+    const soCorte = !!acabamento && !impresso(acabamento);
+    const fina = acabamento == 'acetato';
     const arquivos: ArquivoDeProducao[] = [
       {
         id: 'impressao',
         nome: 'Impressão A4',
         detalhe:
           (relevo
-            ? deAcrilico
+            ? soCorte
               ? 'Imagem da frente, sem o detalhe em relevo'
               : 'Imagem da frente e o relevo'
             : 'Imagem da frente') + ', com linhas guias',
@@ -56,11 +60,11 @@ export function arquivosDoItem(item: Escolha) {
       {
         id: 'frente',
         nome: 'Corte da frente',
-        detalhe: `MDF 3 mm${relevo && !deAcrilico ? ', com o relevo junto' : ''}, com as mesmas linhas guias`,
+        detalhe: `MDF 3 mm${relevo && !soCorte ? ', com o relevo junto' : ''}, com as mesmas linhas guias`,
       },
     ];
     // o detalhe de outro material, ou grande demais para dividir a folha com a placa, ganha a folha e o corte dele
-    if (relevo && !deAcrilico && relevo.contorno && !lugarDoRelevo(relevo, acabamento).junto) {
+    if (relevo && !soCorte && relevo.contorno && !lugarDoRelevo(relevo, acabamento).junto) {
       arquivos.splice(1, 0, {
         id: 'relevoImpresso',
         nome: 'Impressão do relevo',
@@ -79,7 +83,7 @@ export function arquivosDoItem(item: Escolha) {
       arquivos[0].detalhe = 'Imagem da frente, sem o detalhe em relevo, com linhas guias';
       arquivos[2].detalhe = 'MDF 3 mm, com as mesmas linhas guias';
     }
-    if (relevo && deAcrilico)
+    if (relevo && soCorte)
       arquivos.push({
         id: 'relevo',
         nome: 'Relevo em acrílico',

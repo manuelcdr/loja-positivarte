@@ -48,8 +48,8 @@ export interface Kit {
 
 /** par = com os suportes, fica na mesa e na parede. cola = fininha, só com fita. */
 export type Versao = 'par' | 'cola';
-/** de que é feito o detalhe do efeito 3D, nas peças em que ele pode ser de acrílico */
-export type Acabamento = 'mdf' | 'adesivado' | 'transparente' | 'prata' | 'dourado';
+/** de que é feito o detalhe do efeito 3D */
+export type Acabamento = 'mdf' | 'acetato' | 'adesivado' | 'transparente' | 'prata' | 'dourado';
 export type Letra = 'mao' | 'del';
 export type Vista = 'kit' | 'mesa' | 'parede' | 'verso' | 'caixa';
 /** Cenários em que a placa pode estar. O verso não é um cenário: ele acontece na mesa ou na parede. */
@@ -65,7 +65,7 @@ export interface Escolha {
   letra: Letra;
   caixa: boolean;
   efeito3d: boolean;
-  /** só nas peças em que o efeito 3D pode ser de acrílico */
+  /** de que é o relevo. Itens antigos podem não ter: valem como a peça foi cadastrada */
   acabamento?: Acabamento;
   kit?: string;
   /** frases do kit, uma por placa */
@@ -110,10 +110,19 @@ export interface TabelaDePrecos {
 /** O que a oficina pode não ter. O MDF não entra: sem ele não há placa. */
 export type Material = 'dourado' | 'prata' | 'transparente' | 'acetato';
 
+/** O que o dono escolheu para o relevo de uma peça. O que falta vale como no cadastro. */
+export interface AjusteDoRelevo {
+  /** o primeiro é o que a loja mostra */
+  acabamentos?: Acabamento[];
+  aprovado?: boolean;
+}
+
 /** O que o dono muda no painel, sem mexer no código. */
 export interface Ajustes {
   precos: TabelaDePrecos;
   emFalta: Material[];
+  /** pelo id da peça */
+  relevos: Record<string, AjusteDoRelevo>;
 }
 
 export interface Cupom {
@@ -266,12 +275,16 @@ export interface Relevo {
   emEspera?: boolean;
   /** sem material = recorte em MDF de 3 mm. fina = adesivado em acetato, de menos de 1 mm, com os mesmos calços. A receita de cada um: docs/materiais.md */
   material?: 'acrilico' | 'fina';
-  /** como o detalhe pode vir nesta peça, com o acrílico e às vezes o MDF. O primeiro é o de fábrica; com um só, não há o que escolher */
+  /** como o detalhe vem, de cadastro. O primeiro é o que a loja mostra. Sem eles, vem só no material. O painel muda por cima */
   acabamentos?: Acabamento[];
   /** acrílico gravado: o recorte é a gravação a laser, e não a forma da chapa */
   gravado?: boolean;
   /** cor da gravação. Sem ela, é branca e fosca; escura = o laser tirou o espelho do fundo, e aparece a sombra de trás */
   tintaDaGravacao?: string;
+  /** gravado e com a sombra do transparente (-s) separada da cheia (-e): pode vir transparente */
+  vidro?: boolean;
+  /** o que ela tem de especial, quando foge da receita. As opções ficam travadas */
+  foraDoPadrao?: string;
   /** só no acetato. O contorno passa a ser o da peça aberta; -m são as asas e -c o corpo */
   dobra?: Dobra;
   /** o corte: viewBox e um path por peça solta, com os furos dela */

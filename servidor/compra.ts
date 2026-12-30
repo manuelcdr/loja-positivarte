@@ -78,7 +78,7 @@ export async function criaPedido(a: Ambiente, corpo: Corpo, quem: string, site: 
     ajustesDaLoja(a),
     corpo.cupom ? cupomDaCompra(a, corpo.cupom) : null,
   ]);
-  if (itens.some((item) => faltaNoItem(item, ajustes.emFalta)))
+  if (itens.some((item) => faltaNoItem(item, ajustes)))
     return json(
       {
         recado: 'O relevo de uma das placas acabou de ficar em falta. Edite ou tire essa placa na sacola.',

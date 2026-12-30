@@ -1,3 +1,5 @@
+import { relevoNaCena } from '../estado/ajustes';
+import { feitoDe } from '../regras/relevo';
 import { $, palco, todos, um } from '../apoio/dom';
 import { desenhaGiro } from './giro';
 import { pose } from './movimento';
@@ -7,7 +9,6 @@ import { alturaDoRelevo } from './relevo-plano';
 import { olhaKitDeLado } from './visao';
 import { preparaGiroSeguinte } from './zoom';
 import { arteDe, imagemDa, arquivoDaArte } from '../dados/artes';
-import { RELEVOS } from '../dados/relevos';
 import { cena, cenarioAtual } from '../estado/cena';
 import { atual, kitAberto, loja } from '../estado/loja';
 import type { TelaPintada } from './tinta';
@@ -46,7 +47,7 @@ export function montaKit3D() {
   pintaParedeLisa();
   todos('.placa', junta).forEach((placa, j) => {
     const arte = arteDe(kit.artes[j]);
-    const relevo = RELEVOS[arte.id];
+    const relevo = relevoNaCena(arte.id, true);
     const folhas = atual().efeito3d && relevo && folhasProntas[arte.id];
     const milimetro = 1 / 148;
     const meiaEspessura = ((atual().versao == 'par' ? 9 : 3) * milimetro) / 2;
@@ -70,8 +71,8 @@ export function montaKit3D() {
     if (folhas) {
       pintaRelevo(arte.id, folhas, corpo);
       const sombra = um<HTMLCanvasElement>('.cs', corpo);
-      const alto = alturaDoRelevo(relevo);
-      desenhaSombraDoRelevo(sombra, folhas, relevo, 0.861 * alto, 0.693 * alto, 1, 1, 1.48);
+      const alto = alturaDoRelevo(feitoDe(relevo!));
+      desenhaSombraDoRelevo(sombra, folhas, relevo!, 0.861 * alto, 0.693 * alto, 1, 1, 1.48);
     }
   });
   if (!cena.quadro) olhaKitDeLado(cenarioAtual());

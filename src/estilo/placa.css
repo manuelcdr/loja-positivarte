@@ -178,10 +178,10 @@
 /* as folhas da borda se encostam e viram uma lateral maciça, escura embaixo e com um fio de luz em cima */
 .quina,
 [data-acrilico='transparente'] .espelho,
-[data-acrilico='adesivado'] .obj > :is(.espelho, .gravada, .gravada + .es) {
+[data-acrilico='adesivado'] .obj > :is(.espelho, .gravada, .riscos) {
   visibility: hidden;
 }
-.tela:not([data-acrilico='mdf']) .obj:not(.plana) > .quina {
+.tela:not([data-acrilico='mdf'], [data-acrilico='acetato']) .obj:not(.plana) > .quina {
   visibility: visible;
 }
 [data-acrilico='prata'] .obj > .borda {
@@ -220,15 +220,17 @@
   inset: 0;
   opacity: calc(1 - var(--re, 0));
 }
-/* a peça que pode ser de MDF ou de acrílico tem as duas pilhas: só a escolhida aparece */
-[data-acrilico='mdf'] .so-acrilico,
+/* a peça tem uma pilha para cada material que a loja oferece: só a escolhida aparece. No kit, vazio, há uma só */
+:is([data-acrilico='mdf'], [data-acrilico='acetato']) .so-acrilico,
+[data-acrilico='mdf'] .so-acetato,
+[data-acrilico='acetato'] .so-mdf,
 :is(
     [data-acrilico='prata'],
     [data-acrilico='dourado'],
     [data-acrilico='transparente'],
     [data-acrilico='adesivado']
   )
-  .so-mdf,
+  :is(.so-mdf, .so-acetato),
 .tela:not([data-acrilico='adesivado']) .so-adesivo {
   display: none;
 }
@@ -238,7 +240,7 @@
   stroke: #ffffff99;
 }
 /* o recorte de MDF já cobre a arte no lugar dela: ela some logo, para não sobrar uma lua atrás da outra */
-:is([data-acrilico='mdf'], [data-acrilico='adesivado']) .impressa {
+:is([data-acrilico='mdf'], [data-acrilico='acetato'], [data-acrilico='adesivado']) .impressa {
   opacity: calc(1 - var(--re, 0) * 12);
 }
 .obj:has(> .asa) .impressa {

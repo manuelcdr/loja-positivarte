@@ -1,13 +1,17 @@
-import { acabamentoDe, acabamentoNaPeca } from '../dados/acabamentos';
+import { acabamentoDe } from '../dados/acabamentos';
 import { kitDe } from '../dados/kits';
 import { RELEVOS } from '../dados/relevos';
 import { quantasFrases } from './preco';
+import { acabamentoDoPedido } from './relevo';
 import type { Escolha, ItemDaSacola } from '../tipos';
 
 /** Mais que isso não cabe no verso. É o mesmo limite do campo, no index.html. */
 export const MAIOR_FRASE = 90;
 
-/** O que vai para a sacola: só o que vale para o pedido, sem frase vazia nem efeito 3D em placa que não tem. */
+/**
+ * O que vai para a sacola: só o que vale para o pedido, sem frase vazia nem efeito 3D em placa que não tem.
+ * Se a loja oferece este relevo hoje, quem diz é faltaNoItem, com os ajustes do painel.
+ */
 export function itemDaPeca(escolha: Escolha): Escolha {
   const artes = escolha.kit ? kitDe(escolha.kit).artes : [escolha.id];
   const comFrase = quantasFrases(escolha) > 0;
@@ -18,11 +22,11 @@ export function itemDaPeca(escolha: Escolha): Escolha {
     frase: comFrase && !escolha.kit ? escolha.frase.trim() : '',
     letra: escolha.letra,
     caixa: escolha.caixa,
-    efeito3d: escolha.efeito3d && artes.every((id) => RELEVOS[id] && !RELEVOS[id].emEspera),
+    efeito3d: escolha.efeito3d && artes.every((id) => !!RELEVOS[id]),
   };
   if (!escolha.kit) {
-    const acabamento = item.efeito3d && acabamentoNaPeca(RELEVOS[item.id], escolha.acabamento);
-    if (acabamento) item.acabamento = acabamento;
+    // sempre por escrito: o que a loja mostra primeiro pode mudar, e o pedido não
+    if (item.efeito3d) item.acabamento = acabamentoDoPedido(RELEVOS[item.id], escolha.acabamento);
     return item;
   }
   // na ordem das placas do kit, não na ordem em que a pessoa escreveu
@@ -38,9 +42,11 @@ export function escolhasDoItem(item: Escolha) {
   const material =
     item.acabamento == 'mdf'
       ? ' em MDF'
-      : item.acabamento
-        ? ' em acrílico ' + acabamentoDe(item.acabamento).nome.toLowerCase()
-        : '';
+      : item.acabamento == 'acetato'
+        ? ' em acetato'
+        : item.acabamento
+          ? ' em acrílico ' + acabamentoDe(item.acabamento).nome.toLowerCase()
+          : '';
   return (
     (item.kit ? kitDe(item.kit).artes.length + ' placas. ' : '') +
     (item.versao == 'par' ? 'Mesa e parede' : 'Só colar') +
@@ -50,8 +56,9 @@ export function escolhasDoItem(item: Escolha) {
   );
 }
 
-/** Sacolas de antes desta escolha não têm acabamento: valem como o de fábrica da peça. */
-const acabamentoDoItem = (item: Escolha) => acabamentoNaPeca(RELEVOS[item.id], item.acabamento);
+/** Sacolas de antes desta escolha não têm acabamento: valem como a peça foi cadastrada. */
+const acabamentoDoItem = (item: Escolha) =>
+  item.efeito3d && RELEVOS[item.id] ? acabamentoDoPedido(RELEVOS[item.id], item.acabamento) : undefined;
 
 /** Dois itens iguais em tudo, menos na quantidade. Sacolas antigas podem não ter o campo do efeito 3D. */
 function mesmoItem(a: Escolha, b: Escolha) {

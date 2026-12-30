@@ -14,7 +14,6 @@ describe('a compra', () => {
     expect(status).toBe(201);
     expect(pedido).toMatchObject({ numero: 1001, situacao: 'aguardando', valores: { total: 98, frete: 18 } });
     expect(pedido.codigo).toMatch(/^[0-9a-f]{64}$/);
-    // a peça não vem em dourado: vale o acabamento que ela tem
     expect(pedido.itens[0].acabamento).toBe('prata');
     const visto = JSON.stringify((await l.cliente.pede('/api/pedidos/' + pedido.codigo)).dados);
     for (const segredo of ['Rua', 'exemplo.com', '111.444', '00000-000', 'Ana Exemplo'])
@@ -293,6 +292,22 @@ describe('preços e materiais do painel', () => {
     expect(lisa.status).toBe(201);
     await guarda('falta-prata', null);
     expect((await l.compra()).status).toBe(201);
+  });
+
+  it('a opção de relevo marcada no painel passa a valer na compra, e só ela', async () => {
+    const dourada = { itens: [{ ...ITEM, acabamento: 'dourado' }] };
+    expect(await l.compra(dourada)).toMatchObject({ status: 409, dados: { codigo: 'material' } });
+    const { dados } = await guarda('relevo-sonho', { acabamentos: ['prata', 'dourado'] });
+    expect(dados.relevos).toEqual({ sonho: { acabamentos: ['prata', 'dourado'] } });
+    const feita = await l.compra(dourada);
+    expect(feita.status).toBe(201);
+    expect(feita.dados.pedido.itens[0].acabamento).toBe('dourado');
+    await guarda('relevo-sonho', null);
+    expect((await l.compra(dourada)).status).toBe(409);
+    // relevo que o dono ainda não aprovou não se vende nem por fora da tela
+    const alma = await l.compra({ itens: [{ ...ITEM, id: 'alma', acabamento: 'mdf' }] });
+    expect(alma).toMatchObject({ status: 409, dados: { codigo: 'material' } });
+    expect((await guarda('relevo-alma', { aprovado: true })).status).toBe(422);
   });
 
   it('só o dono muda, e só o que faz sentido', async () => {

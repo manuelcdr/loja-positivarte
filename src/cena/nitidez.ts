@@ -4,6 +4,8 @@ import { pose } from './movimento';
 import { pintaPerolado, pintaRelevo } from './relevo';
 import { arquivoDaArte, arteDe, imagemDa } from '../dados/artes';
 import { RELEVOS } from '../dados/relevos';
+import { relevoNaCena } from '../estado/ajustes';
+import { impresso, jeitosDe } from '../regras/relevo';
 import { cena } from '../estado/cena';
 import { atual, loja } from '../estado/loja';
 import { larguraNitida } from '../regras/nitidez';
@@ -124,8 +126,7 @@ const imagemDaLoja = async (id: string) => {
 };
 
 /** O acrílico só espelhado ou gravado não mostra a arte: não há o que repintar nele. */
-const mostraArte = (id: string) =>
-  RELEVOS[id].material != 'acrilico' || RELEVOS[id].acabamentos!.some((a) => a == 'mdf' || a == 'adesivado');
+const mostraArte = (id: string) => jeitosDe(relevoNaCena(id, !!atual().kit)!).some(impresso);
 
 /** De longe, mais pontos que a tela só serrilham: volta a pintura comum. */
 function volta(folha: FolhaNitida, id: string) {

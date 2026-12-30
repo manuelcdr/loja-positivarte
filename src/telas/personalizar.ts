@@ -16,17 +16,16 @@ import { montaPlaca } from '../cena/placa';
 import { levantaRelevo, relevoNoKitPlano } from '../cena/relevo';
 import { desenhaVerso } from '../cena/verso';
 import { aproximaVerso, mostraVista, vistaBase } from '../cena/vistas';
-import { ACABAMENTOS, acabamentoNaPeca, aceitaMdf, nomeNoPainel } from '../dados/acabamentos';
+import { ACABAMENTOS, acabamentoNaPeca, nomeNoPainel } from '../dados/acabamentos';
 import { arteDe, imagemDa } from '../dados/artes';
 import { SUGESTOES } from '../dados/frases';
 import { KITS } from '../dados/kits';
 import { COM_SERVIDOR } from '../dados/modo';
-import { RELEVOS } from '../dados/relevos';
 import { SENTIMENTOS } from '../dados/sentimentos';
 import { cena } from '../estado/cena';
 import { atual, kitAberto, loja } from '../estado/loja';
-import { emFalta, precos, relevoNaLoja } from '../estado/ajustes';
-import { aprovado, faltaNoItem } from '../regras/materiais';
+import { itemEmFalta, precos, relevoAprovado, relevoNaLoja } from '../estado/ajustes';
+import { impresso, jeitosDe } from '../regras/relevo';
 import { precoCheio, precoComDesconto, precosDa, quantasFrases, quantasPlacas, reais } from '../regras/preco';
 import { voltaParaGaleria } from './abrir';
 import { cartaoDoKit } from './cartoes';
@@ -65,21 +64,21 @@ export function atualizaPainel() {
   if (paredeLisa) $('placas-juntas').prepend(paredeLisa);
   mostraPlacasDoKit();
   const relevo = kit
-    ? kit.artes.every((i) => aprovado(RELEVOS[i])) && ({ nome: 'As ' + placas } as Relevo)
-    : aprovado(RELEVOS[arte.id]);
+    ? kit.artes.every(relevoAprovado) && ({ nome: 'As ' + placas } as Relevo)
+    : relevoAprovado(arte.id);
   tela.classList.toggle('tem3d', !!relevo);
   // em falta: o botão fica, desligado, para o painel não mudar de altura e a pessoa saber que ela tem o efeito
-  const tem = kit ? !faltaNoItem({ ...atual(), efeito3d: true }, emFalta()) && relevo : relevoNaLoja(arte.id);
+  const tem = kit ? !itemEmFalta({ ...atual(), efeito3d: true }) && relevo : relevoNaLoja(arte.id);
   $<HTMLButtonElement>('efeito-3d').disabled = !tem;
-  mostraAcabamentos(tem || undefined);
+  mostraAcabamentos(kit ? undefined : tem || undefined);
   if (kit && atual().efeito3d) relevoNoKitPlano(kit);
   if (relevo) {
     marca($('efeito-3d'), 'aria-checked', !!atual().efeito3d);
     $('efeito-3d-nome').textContent = !tem
       ? 'Em falta por enquanto'
       : tem.acabamentos && (atual().efeito3d || tem.acabamentos.length == 1)
-        ? nomeNoPainel(acabamentoNaPeca(tem, atual().acabamento)!, tem.acabamentos.length)
-        : tem.nome + (aceitaMdf(tem) ? ' em relevo' : ' em acrílico');
+        ? nomeNoPainel(acabamentoNaPeca(tem, atual().acabamento), tem.acabamentos.length)
+        : tem.nome + (kit || jeitosDe(tem).some(impresso) ? ' em relevo' : ' em acrílico');
     $('preco-3d').textContent = tem ? mais(preco.efeito3d) : '';
   }
   mostraDiferenciais();
@@ -107,7 +106,7 @@ export function atualizaPainel() {
 
 /** As amostras do que a peça aceita entram no lugar do preço quando o efeito liga: o painel não muda de altura. */
 function mostraAcabamentos(relevo?: Relevo) {
-  const id = acabamentoNaPeca(relevo, atual().acabamento) ?? '';
+  const id = relevo ? acabamentoNaPeca(relevo, atual().acabamento) : '';
   const temEscolha = (relevo?.acabamentos?.length ?? 0) > 1;
   tela.classList.toggle('acrilico', temEscolha);
   tela.classList.toggle('muitos', (relevo?.acabamentos?.length ?? 0) > 3);

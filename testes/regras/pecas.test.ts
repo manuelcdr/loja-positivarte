@@ -2,15 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { A4, PLACA } from '../../src/dados/moldes';
 import { pontosDoCaminho } from '../../src/producao/tracos';
 import { corteDoRelevo, lugarDoRelevo, SOBRA_DO_RELEVO } from '../../src/producao/relevo-mdf';
-import {
-  aVenda,
-  idDaFrase,
-  jeitosDoRelevo,
-  montaCatalogo,
-  mudaAcabamentos,
-  podeVirEm,
-  temasDa,
-} from '../../src/regras/catalogo';
+import { aVenda, idDaFrase, montaCatalogo, mudaAcabamentos, temasDa } from '../../src/regras/catalogo';
+import { RELEVOS } from '../../src/dados/relevos';
+import { foraDoPadrao, jeitosPossiveis, oQueFalta } from '../../src/regras/relevo';
 import { arquivosDoItem } from '../../src/regras/producao';
 import {
   calcosDoRecorte,
@@ -40,29 +34,34 @@ describe('catálogo com mudanças', () => {
     ]);
     expect(base[0].frase).toBe('Mar');
   });
-  it('só muda acabamento de relevo que já tem opção', () => {
-    const relevos = mudaAcabamentos(
-      { a: { acabamentos: ['prata'] } as Relevo, b: {} as Relevo },
-      { pecas: [], mudancas: { a: { acabamentos: ['dourado'] }, b: { acabamentos: ['dourado'] } } },
-    );
-    expect(relevos.a.acabamentos).toEqual(['dourado']);
-    expect(relevos.b.acabamentos).toBeUndefined();
-  });
-  it('o MDF com o corte pronto aceita acrílico, e sem ele não', () => {
-    const contorno = { quadro: '0 0 1 1', pecas: ['M0 0L1 0L1 1Z'] };
-    const muda = (relevo: Partial<Relevo>, acabamentos: Acabamento[]) =>
-      mudaAcabamentos({ a: relevo as Relevo }, { pecas: [], mudancas: { a: { acabamentos } } }).a;
-    expect(muda({ contorno }, ['mdf', 'prata'])).toMatchObject({
-      material: 'acrilico',
-      acabamentos: ['mdf', 'prata'],
-    });
+  const contorno = { quadro: '0 0 1 1', pecas: ['M0 0L1 0L1 1Z'] };
+  const muda = (relevo: Partial<Relevo>, acabamentos: Acabamento[]) =>
+    mudaAcabamentos({ a: relevo as Relevo }, { pecas: [], mudancas: { a: { acabamentos } } }).a;
+  it('com o corte, o relevo pode vir em outros materiais; sem ele, só como foi cadastrado', () => {
+    expect(muda({ contorno }, ['mdf', 'prata'])).toEqual({ contorno, acabamentos: ['mdf', 'prata'] });
     expect(muda({ contorno }, ['mdf'])).toEqual({ contorno });
-    expect(muda({ contorno, material: 'fina' }, ['prata'])).toEqual({ contorno, material: 'fina' });
-    expect(jeitosDoRelevo({} as Relevo)).toBeUndefined();
-    expect(jeitosDoRelevo({ contorno } as Relevo)).toEqual(['mdf']);
-    // sem a gravação e a sombra dele, o transparente deixaria a peça sem efeito nenhum
-    expect(podeVirEm({ contorno } as Relevo, 'transparente')).toBe(false);
-    expect(podeVirEm({ contorno, gravado: true } as Relevo, 'mdf')).toBe(false);
+    expect(muda({}, ['prata'])).toEqual({});
+    expect(jeitosPossiveis({} as Relevo)).toEqual(['mdf']);
+    expect(jeitosPossiveis({ contorno } as Relevo)).toEqual([
+      'mdf',
+      'acetato',
+      'adesivado',
+      'prata',
+      'dourado',
+    ]);
+    expect(jeitosPossiveis({ contorno, material: 'fina' } as Relevo)).toContain('mdf');
+  });
+  it('o transparente precisa da gravação e da sombra dele', () => {
+    expect(oQueFalta({ contorno } as Relevo, 'transparente')).toBe('gravacao');
+    expect(oQueFalta({ contorno, gravado: true } as Relevo, 'transparente')).toBe('luz');
+    expect(oQueFalta({ contorno, gravado: true, vidro: true } as Relevo, 'transparente')).toBeUndefined();
+    expect(oQueFalta({} as Relevo, 'prata')).toBe('corte');
+  });
+  it('peça fora do padrão não troca de material', () => {
+    const borboleta = RELEVOS['sentindo-que-encontra'];
+    expect(foraDoPadrao(borboleta)).toBeTruthy();
+    expect(jeitosPossiveis(borboleta)).toEqual(['acetato']);
+    expect(foraDoPadrao(RELEVOS.coragem)).toBeFalsy();
   });
   it('o tema principal vem primeiro e não se repete', () => {
     expect(temasDa(arte)).toEqual(['calma']);

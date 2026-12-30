@@ -38,6 +38,8 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
 - `src/regras/cupons.ts` as regras do cupom: um por compra, nunca sobre a caixa nem em peça com desconto 0. Sem `soma`, vale o
   maior. O limite de usos e o "uma vez por pessoa" quem decide é o banco, em `loja_cria_pedido`. O cupom não vai escrito na
   página: a loja só pergunta pelo código que a pessoa escreveu
+- `src/regras/relevo.ts` de que cada relevo pode ser feito, pelos arquivos que a peça tem. O dono marca o que a loja oferece e
+  aprova na tela da peça; fica nos ajustes, e o cadastro não muda. A regra está em `docs/materiais.md`: siga também na conversa
 - `src/regras/materiais.ts` tem ou não tem. Só mexe no que a loja oferece: na loja use `relevoNaLoja`, e na oficina e nos
   pedidos, `RELEVOS`, para o que já foi vendido continuar no material certo
 - `src/estado/loja.ts` o que o cliente escolheu. A sacola e as favoritas só mudam por `trocaSacola` e
@@ -113,6 +115,7 @@ Ainda têm nomes curtos. As que mais aparecem:
 | `perto`, `longe`, `olhando`, `arrasta`, `pinca`, `fixo` | no palco: zoom, ângulo de lado, dedo, kit parado em 3D |
 | `amb`, `im`, `somb`, `liso`, `lisok` | cenário, foto dele, sombra viva, parede lisa, parede lisa do kit |
 | `cam`, `mi`, `pl`, `rl`, `rf`, `cs` | camada, miolo, folha de luz, relevo, frente e sombra do relevo |
+| `so-mdf`, `so-acetato`, `so-acrilico`, `so-adesivo` | a pilha de cada material do relevo: só a escolhida aparece |
 | `sp`, `supar` | suporte de mesa, suporte de parede |
 | `ic`, `ln`, `cta` | botão redondo, ícone de linha, botão principal |
 
@@ -132,6 +135,7 @@ Ainda têm nomes curtos. As que mais aparecem:
 - Moldes definitivos, linhas guias iguais às da oficina e os arquivos das outras placas. O relevo em MDF só tem o
   corte em contorno nas cadastradas pela skill ou pelo painel, em `coragem` e nos quatro reinos (`el-*`). Placas deitadas não têm molde
 - Enquanto for protótipo, a arte em alta das peças novas vai junto no repositório, que é público. Moldes finais não
+- Enviar o corte pronto (DXF ou SVG), com ou sem imagem, e poder arrastar o relevo para o lugar
 - Publicar pelo painel sem intermediário depende do servidor: hoje ele gera um pacote para a skill
 - Artes finais (as com `real: false` são de teste) e os preços e descontos definitivos, no painel
 - Medidas reais dos suportes e o modelo atual do verso, também o das horizontais

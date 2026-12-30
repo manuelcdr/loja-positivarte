@@ -4,10 +4,11 @@ import './catalogo';
 import { COM_SERVIDOR } from '../dados/modo';
 import { RELEVOS } from '../dados/relevos';
 import { montaAjustes, type Linhas } from '../regras/ajustes';
-import { relevoDisponivel } from '../regras/materiais';
-import type { Ajustes } from '../tipos';
+import { faltaNoItem, relevoDaLoja } from '../regras/materiais';
+import { feitoDe, relevoOferecido } from '../regras/relevo';
+import type { Ajustes, Escolha, Relevo } from '../tipos';
 
-// Os preços e os materiais em falta, como o dono deixou no painel. Com servidor, já vêm escritos na página:
+// Os preços, os materiais em falta e as opções dos relevos, como o dono deixou no painel. Com servidor, já vêm escritos na página:
 // a loja nunca mostra um preço e troca por outro. Na compra, quem manda é o banco. No protótipo, só este aparelho.
 
 const daPagina = () => {
@@ -31,8 +32,16 @@ let ajustes = inicial ?? montaAjustes({});
 
 export const precos = () => ajustes.precos;
 export const emFalta = () => ajustes.emFalta;
+export const ajustesDeAgora = () => ajustes;
 /** O relevo como a loja pode oferecer agora. Para a oficina e os pedidos já feitos, use RELEVOS. */
-export const relevoNaLoja = (id: string) => relevoDisponivel(RELEVOS[id], ajustes.emFalta);
+export const relevoNaLoja = (id: string) => relevoDaLoja(id, ajustes);
+/** O mesmo, sem contar o material que falta hoje. */
+export const relevoAprovado = (id: string) => relevoOferecido(RELEVOS[id], ajustes.relevos[id]);
+export const itemEmFalta = (item: Escolha) => faltaNoItem(item, ajustes);
+/** O relevo que a cena monta. No kit, cada um vai como foi cadastrado, e não como a loja mostra sozinho. */
+export const relevoNaCena = (id: string, noKit: boolean): Relevo | undefined =>
+  RELEVOS[id] &&
+  (noKit ? { ...RELEVOS[id], acabamentos: [feitoDe(RELEVOS[id])] } : (relevoNaLoja(id) ?? RELEVOS[id]));
 
 const ouvintes: (() => void)[] = [];
 export const aoMudarAjustes = (ouvinte: () => void) => ouvintes.push(ouvinte);

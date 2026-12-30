@@ -3,7 +3,7 @@ import { escapa, tocado, um } from '../apoio/dom';
 import { recadoDe } from '../apoio/servidor';
 import { ARTES, arteDe } from '../dados/artes';
 import { MATERIAIS } from '../dados/materiais';
-import { emFalta } from '../estado/ajustes';
+import { ajustesDeAgora, emFalta } from '../estado/ajustes';
 import { guardaAjuste } from '../estado/equipe';
 import { linhaDoMaterial } from '../regras/ajustes';
 import { aVenda } from '../regras/catalogo';
@@ -19,6 +19,7 @@ function linha({ id, nome, uso }: (typeof MATERIAIS)[number]) {
   const { usam, semEfeito, semOpcao } = semOMaterial(
     id,
     ARTES.filter(aVenda).map((a) => a.id),
+    ajustesDeAgora().relevos,
   );
   const efeito = [
     semEfeito.length ? `${pecas(semEfeito.length)} sem efeito 3D` : '',

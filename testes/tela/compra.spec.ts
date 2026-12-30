@@ -55,7 +55,9 @@ test('uma sacola guardada pela versão antiga da loja é aproveitada', async ({ 
   await abreLoja(page);
   await expect(page.locator('#total-na-sacola')).toHaveText('2');
   await page.locator('#abrir-sacola').click();
-  await expect(page.locator('#itens')).toContainText('Mesa e parede, com efeito 3D, com caixa de presente');
+  await expect(page.locator('#itens')).toContainText(
+    'Mesa e parede, com efeito 3D em MDF, com caixa de presente',
+  );
   await expect(page.locator('#itens')).toContainText('No verso: “Oi”');
   await expect(page.locator('#total-sacola')).toHaveText('R$\u00a0210');
 });

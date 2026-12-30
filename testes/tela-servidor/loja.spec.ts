@@ -279,3 +279,29 @@ test('o link da placa abre a placa, e o de um pedido que não existe explica', a
   await page.goto('/#trocas');
   await expect(page.locator('#folha-titulo')).toHaveText('Trocas e devoluções');
 });
+
+test('o dono marca outra opção de relevo, e o cliente já pode comprar assim', async ({ page, browser }) => {
+  const dono = await entra(browser, 'dono');
+  await dono.goto('/#pecas-editar-coragem');
+  await dono.locator('#form-relevo input[value=dourado]').check();
+  await dono.getByRole('button', { name: 'Salvar o relevo' }).click();
+  await expect(dono.locator('#aviso-texto')).toHaveText('Salvo. Já vale na loja');
+
+  await abreLoja(page);
+  await page.goto('/#placa-coragem');
+  await page.locator('#efeito-3d').click();
+  await page.locator('[data-acabamento=dourado]').click();
+  await page.locator('#adicionar-ja').click();
+  await page.locator('#abrir-sacola').click();
+  await page.locator('#pagar').click();
+  await page.locator('#preencher').click();
+  await page.locator('#finalizar').click();
+  await expect(page.locator('#folha-corpo')).toContainText('acrílico espelhado dourado');
+  await expect(page).toHaveURL(/#pedido/);
+
+  await dono.locator('#form-relevo input[value=dourado]').uncheck();
+  await dono.getByRole('button', { name: 'Salvar o relevo' }).click();
+  await page.goto('/#placa-coragem');
+  await page.reload();
+  await expect(page.locator('#acabamentos')).toBeHidden();
+});

@@ -4,6 +4,7 @@ import { ARTES, arquivoDaArte, existeArte, imagemDa } from '../../src/dados/arte
 import { ACABAMENTOS } from '../../src/dados/acabamentos';
 import { KITS } from '../../src/dados/kits';
 import { RELEVOS } from '../../src/dados/relevos';
+import { oQueFalta } from '../../src/regras/relevo';
 
 // pega o erro mais comum ao cadastrar uma peça: esquecer um arquivo ou repetir um id
 describe('catálogo', () => {
@@ -16,7 +17,7 @@ describe('catálogo', () => {
     expect(existsSync(`public/cartoes/${arte.id}.jpg`), 'cartão de ' + arte.id).toBe(true);
   });
   it.each(Object.keys(RELEVOS))('relevo de %s tem todas as folhas', (id) => {
-    const doEspelho = RELEVOS[id].acabamentos?.includes('transparente') ? ['-e'] : [];
+    const doEspelho = RELEVOS[id].vidro ? ['-e'] : [];
     const daDobra = RELEVOS[id].dobra ? ['-c'] : [];
     for (const folha of ['-b', '-m', '-s', '-a', ...doEspelho, ...daDobra])
       expect(existsSync(`public/artes/${id}${folha}.webp`)).toBe(true);
@@ -38,19 +39,19 @@ describe('catálogo', () => {
     for (const [id, relevo] of Object.entries(RELEVOS)) {
       const { material, acabamentos, gravado, dobra, contorno } = relevo;
       const deAcrilico = material == 'acrilico';
-      // acabamento é escolha do acrílico; MDF e acetato não têm
-      expect(!!acabamentos, id).toBe(deAcrilico);
-      for (const a of acabamentos ?? [])
+      for (const a of acabamentos ?? []) {
         expect(
           ACABAMENTOS.map((x) => x.id),
           id,
         ).toContain(a);
+        expect(oQueFalta({ ...relevo, acabamentos: undefined }, a), id).toBeUndefined();
+      }
       if (deAcrilico)
         expect(
           acabamentos!.some((a) => a != 'mdf'),
           id,
         ).toBe(true);
-      if (gravado) expect(deAcrilico, id).toBe(true);
+      if (gravado) expect(contorno, id).toBeTruthy();
       if (dobra) expect(material, id).toBe('fina');
       if (material) expect(contorno, id).toBeTruthy();
     }

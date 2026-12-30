@@ -7,7 +7,11 @@ const semDesenhos = {
   setup(montagem) {
     montagem.onLoad({ filter: /relevos\.json$/ }, ({ path }) => {
       const relevos = Object.entries(JSON.parse(readFileSync(path, 'utf8')));
-      const so = relevos.map(([id, { material, acabamentos }]) => [id, { material, acabamentos }]);
+      // fica o que decide o que a loja oferece; de desenhos grandes, só que eles existem
+      const so = relevos.map(([id, { contorno, dobra, lugar, sombra, calcos, fatias, ...resto }]) => [
+        id,
+        { ...resto, ...(contorno && { contorno: {} }), ...(dobra && { dobra: {} }) },
+      ]);
       return { contents: JSON.stringify(Object.fromEntries(so)), loader: 'json' };
     });
   },

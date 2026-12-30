@@ -2,7 +2,9 @@ import { guardaMemoria, leMemoria } from '../apoio/memoria';
 import './catalogo';
 import { arteDe, existeArte } from '../dados/artes';
 import { aVenda } from '../regras/catalogo';
-import { ajustaAosMateriais } from '../regras/materiais';
+import { relevoAprovado } from './ajustes';
+import { RELEVOS } from '../dados/relevos';
+import { acabamentoDoPedido } from '../regras/relevo';
 import { existeKit, kitDe } from '../dados/kits';
 import { leSacolaAntiga } from './sacola-antiga';
 import type { Filtro, ItemDaSacola, PecaAberta } from '../tipos';
@@ -17,7 +19,12 @@ function leSacola() {
         (!i.kit || existeKit(i.kit)) &&
         (i.kit ? kitDe(i.kit).artes : [i.id]).every((id) => aVenda(arteDe(id))),
     )
-    .map((i) => ajustaAosMateriais(i, [])); // o relevo que deixou de ser oferecido sai do item
+    .map((i) => {
+      if (!i.efeito3d) return i;
+      // o relevo que deixou de ser oferecido sai do item
+      if (!(i.kit ? kitDe(i.kit).artes : [i.id]).every(relevoAprovado)) return { ...i, efeito3d: false };
+      return i.kit ? i : { ...i, acabamento: acabamentoDoPedido(RELEVOS[i.id], i.acabamento) };
+    });
 }
 
 /** O estado da loja. Tudo o que o cliente escolheu está aqui, e as telas são desenhadas a partir disto. */

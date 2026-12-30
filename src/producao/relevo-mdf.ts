@@ -3,6 +3,7 @@
 import { A4, PLACA } from '../dados/moldes';
 import { pontosDoCaminho } from './tracos';
 import { LUGAR_NA_A4 } from './moldes';
+import { feitoDe } from '../regras/relevo';
 import type { Acabamento, Ponto, Relevo } from '../tipos';
 
 /** Quanto a imagem do detalhe passa do corte. */
@@ -31,7 +32,7 @@ export function lugarDoRelevo(relevo: Relevo, acabamento?: Acabamento): LugarDoR
   const altura = relevo.dobra?.altura ?? (relevo.lugar[3] / 100) * PLACA.altura;
   const s = 2 * SOBRA_DO_RELEVO;
   const cabe = (l: number, a: number) => l + s <= PLACA.largura && a + s <= FAIXA.pe - FAIXA.topo;
-  const mesmaChapa = relevo.material != 'fina' && acabamento != 'adesivado';
+  const mesmaChapa = feitoDe(relevo, acabamento) == 'mdf';
   const girado = mesmaChapa && !cabe(largura, altura) && cabe(altura, largura);
   const junto = girado || (mesmaChapa && cabe(largura, altura));
   const [l, a] = girado ? [altura, largura] : [largura, altura];

@@ -4,8 +4,7 @@ import { vaiPara } from '../apoio/endereco';
 import { ARTES, arteDe } from '../dados/artes';
 import { KITS, kitDe } from '../dados/kits';
 import { COM_SERVIDOR } from '../dados/modo';
-import { RELEVOS } from '../dados/relevos';
-import { precos } from '../estado/ajustes';
+import { precos, relevoAprovado } from '../estado/ajustes';
 import { doSite } from '../estado/catalogo';
 import { guardaAjuste } from '../estado/equipe';
 import { confereMudanca } from '../regras/ajustes';
@@ -21,7 +20,6 @@ import { mostraAviso } from './aviso';
 import { enquantoManda } from './entrar';
 import { ligaMenuDoPainel, menuDoPainel } from './menu-do-painel';
 import { miniatura, semAcento } from './pecas';
-import { aprovado } from '../regras/materiais';
 import type { Escolha, PrecoProprio, Precos, TabelaDePrecos } from '../tipos';
 
 type Peca = Pick<Escolha, 'id' | 'kit'>;
@@ -214,7 +212,7 @@ export function mostraPrecoDaPeca(corpo: HTMLElement, endereco: string) {
   const artes = kit?.artes ?? [peca.id];
   const proprio = precos().proprios[endereco] ?? {};
   const padrao = precosPadraoDa(peca, precos());
-  const partes = ORDEM.filter((parte) => parte != 'efeito3d' || artes.every((id) => aprovado(RELEVOS[id])));
+  const partes = ORDEM.filter((parte) => parte != 'efeito3d' || artes.every(relevoAprovado));
   corpo.innerHTML =
     `<div class="edicao"><div class="edicao-peca">${miniatura(arteDe(peca.id))}<h2>${escapa(nomeDa(peca))}</h2></div>` +
     '<form id="form-precos" novalidate>' +

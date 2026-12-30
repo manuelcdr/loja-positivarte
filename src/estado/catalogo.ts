@@ -2,8 +2,8 @@ import { guardaMemoria, leMemoria } from '../apoio/memoria';
 import { ARTES, ENDERECOS } from '../dados/artes';
 import { RELEVOS } from '../dados/relevos';
 import { apagaImagem, guardaImagem, leImagem } from '../pecas/deposito';
-import { jeitosDoRelevo, mudaAcabamentos, montaCatalogo } from '../regras/catalogo';
-import type { Arte, MudancaNaPeca, Relevo } from '../tipos';
+import { mudaAcabamentos, montaCatalogo } from '../regras/catalogo';
+import type { AjusteDoRelevo, Arte, MudancaNaPeca, Relevo } from '../tipos';
 
 // O que foi cadastrado e editado neste aparelho, por cima do catálogo do site. No lugar disto entra o
 // banco de dados. As fichas ficam no localStorage, para já valerem quando a sacola e os pedidos são lidos;
@@ -28,9 +28,6 @@ const guardado = leMemoria<Guardado>('catalogo', { pecas: [], mudancas: {} });
 
 export const mudancasDoAparelho = () => guardado.mudancas;
 export const pecasDoAparelho = () => guardado.pecas.filter((p) => !doSite(p.arte.id));
-/** O relevo como foi cadastrado, sem as escolhas da edição. */
-export const relevoDeFabrica = (id: string): Relevo | undefined =>
-  RELEVOS_DO_SITE[id] ?? guardado.pecas.find((p) => p.arte.id == id)?.relevo;
 export const doSite = (id: string) => DO_SITE.some((a) => a.id == id);
 
 /** Refaz o catálogo no mesmo lugar: quem já importou ARTES e RELEVOS enxerga o resultado. */
@@ -53,11 +50,13 @@ function soltaPublicadas() {
   for (const [id, mudanca] of Object.entries(guardado.mudancas)) {
     const noSite = DO_SITE.find((a) => a.id == id);
     if (!noSite) continue;
+    // nas peças do site, as opções do relevo agora são um ajuste da loja, e não deste aparelho
+    if (mudanca.acabamentos) {
+      delete mudanca.acabamentos;
+      mudou = true;
+    }
     const igual = Object.entries(mudanca).every(([campo, valor]) => {
-      const la =
-        campo == 'acabamentos'
-          ? jeitosDoRelevo(RELEVOS_DO_SITE[id])
-          : (noSite[campo as keyof Arte] ?? { situacao: 'no-ar', tambem: [] }[campo]);
+      const la = noSite[campo as keyof Arte] ?? { situacao: 'no-ar', tambem: [] }[campo];
       return JSON.stringify(valor) == JSON.stringify(la);
     });
     if (igual) {
@@ -107,6 +106,20 @@ export async function guardaPeca(arte: Arte, relevo: Relevo | undefined, imagens
     guardado.pecas.pop();
     throw erro;
   }
+}
+
+/** As opções do relevo de uma peça que ainda só existe aqui. Nas do site, elas são um ajuste da loja. */
+export function mudaRelevo(id: string, { acabamentos, aprovado }: AjusteDoRelevo) {
+  const peca = guardado.pecas.find((p) => p.arte.id == id);
+  if (!peca?.relevo) return;
+  const { emEspera: _, ...relevo } = peca.relevo;
+  peca.relevo = {
+    ...relevo,
+    ...(acabamentos ? { acabamentos } : {}),
+    ...(aprovado ? {} : { emEspera: true }),
+  };
+  delete guardado.mudancas[id]?.acabamentos;
+  grava();
 }
 
 /** Junta a mudança com as anteriores da peça. */
