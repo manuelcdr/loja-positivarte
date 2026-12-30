@@ -9,5 +9,8 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
 /girok/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+# A IA que escolhe o relevo na arte: só o painel baixa. Mudou o arquivo, muda VERSAO em src/pecas/olho.ts
+/ia/*
+  Cache-Control: public, max-age=31536000, immutable
 /*
   X-Content-Type-Options: nosniff

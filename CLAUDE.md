@@ -28,7 +28,10 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
   do relevo (`recorte.ts`). Funções puras, sem tela, sempre com teste
 - `src/pecas/` monta uma peça nova: `processa.ts` faz todas as imagens a partir da arte e do relevo. O painel e a
   skill usam o mesmo arquivo, para o resultado ser igual
-- `src/estado/catalogo.ts` o que foi cadastrado e mudado no painel, só no aparelho (imagens no IndexedDB)
+- `src/telas/escolher-relevo.ts` a tela em que o dono toca num elemento da arte e ele vira relevo. `src/pecas/olho.ts` roda a IA
+  (`public/ia`, só no aparelho de quem usa), `src/regras/selecao.ts` faz o contorno, e `src/pecas/escolhe.ts` é o mesmo sem tela,
+  para a skill. O teste de uma peça do site é uma peça escondida (`Arte.testeDe`, `ehTeste`), que nunca aparece no mural
+- `src/estado/catalogo.ts` o que foi cadastrado, mudado e testado no painel, só no aparelho (imagens no IndexedDB)
 - `src/dados/diferenciais.ts` os textos de "Feita para durar", na tela da placa. Os cartões do mural ficam em
   `src/telas/enfeites.ts` e nunca saem dois diferenciais seguidos
 - `src/regras/ajustes.ts` o que o dono muda no painel, uma linha por assunto: preço padrão, preço de uma peça, material que

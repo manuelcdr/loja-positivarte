@@ -1,5 +1,5 @@
 // Cadastrar uma peça: escolher os arquivos, montar a prévia e salvar.
-import { $, escapa, todos, um } from '../apoio/dom';
+import { $, escapa, escreveEm, todos, um } from '../apoio/dom';
 import { vaiPara } from '../apoio/endereco';
 import { ARTES } from '../dados/artes';
 import { guardaPeca } from '../estado/catalogo';
@@ -8,37 +8,19 @@ import { folhaDoOriginal, ORIGINAIS } from '../pecas/publica';
 import { idDaFrase } from '../regras/catalogo';
 import { jeitosDe } from '../regras/relevo';
 import { mostraAviso } from './aviso';
+import { escolheRelevo } from './escolher-relevo';
 import { camposDeTema, temasEscolhidos } from './pecas';
-import { escolhidoDe, leQuadroDoRelevo, ligaQuadroDoRelevo, quadroDoRelevo } from './relevo-da-peca';
+import {
+  escolhidoDe,
+  figurasDaPeca,
+  leQuadroDoRelevo,
+  ligaQuadroDoRelevo,
+  quadroDoRelevo,
+} from './relevo-da-peca';
 import type { Arte, Relevo } from '../tipos';
 
 const campoDeArquivo = (nome: string, titulo: string, dica: string) =>
   `<label class="campo arquivo"><span>${titulo}</span><input type="file" name="${nome}" accept="image/png,image/jpeg,image/webp"><small class="nota">${dica}</small></label>`;
-
-/** A arte sem o detalhe e o caminho do corte por cima da arte: o que precisa ser conferido. */
-function previa(pronta: PecaPronta, enderecos: Record<string, string>, relevo?: Relevo) {
-  const [w, h] = pronta.deitada ? [908, 640] : [640, 908];
-  const figura = (dentro: string, legenda: string) =>
-    `<figure><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${legenda}">${dentro}</svg><figcaption>${legenda}</figcaption></figure>`;
-  const foto = (folha: string) => `<image href="${enderecos[folha]}" width="${w}" height="${h}"/>`;
-  if (!relevo) return figura(foto(''), 'Na loja');
-  if (relevo.dobra) {
-    const [, , l, a] = relevo.contorno!.quadro.split(' ').map(Number);
-    const aberta =
-      `<figure class="aberta"><svg viewBox="0 0 ${l} ${a}" role="img" aria-label="A peça aberta, com o corte">` +
-      ['-m', '-c'].map((f) => `<image href="${enderecos[f]}" width="${l}" height="${a}"/>`).join('') +
-      `<path d="${relevo.contorno!.pecas.join('')}" fill="none" stroke="#e0007a" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>` +
-      `<figcaption>Aberta, ${Math.round(relevo.dobra.largura)} x ${Math.round(relevo.dobra.altura)} mm, com o corte</figcaption></figure>`;
-    return figura(foto(''), 'Na loja, sem o efeito') + figura(foto('-b'), 'A base, sem o detalhe') + aberta;
-  }
-  const [x, y, l, a] = relevo.lugar.map((n, i) => (n / 100) * (i % 2 ? h : w));
-  const corte =
-    `<svg x="${x}" y="${y}" width="${l}" height="${a}" viewBox="${relevo.contorno!.quadro}" preserveAspectRatio="none">` +
-    `<path d="${relevo.contorno!.pecas.join('')}" fill="none" stroke="#e0007a" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
-  return (
-    figura(foto('') + corte, 'Onde o relevo vai ser cortado') + figura(foto('-b'), 'A base, sem o detalhe')
-  );
-}
 
 /** O relevo com o que foi marcado no quadro. Nesta hora ainda é o cadastro: vale também para o kit e a oficina. */
 const comEscolhas = (relevo: Relevo, { acabamentos, aprovado }: ReturnType<typeof escolhidoDe>): Relevo => ({
@@ -59,6 +41,8 @@ export function mostraNovaPeca(corpo: HTMLElement) {
       'Relevo (se tiver)',
       'PNG com fundo transparente, do mesmo tamanho da arte, só com o detalhe no lugar dele.',
     ) +
+    '<div class="ou-escolher"><button type="button" class="leve" id="escolher-na-arte" disabled>Escolher o relevo na arte</button>' +
+    '<small class="nota" id="sobre-a-escolha"></small></div>' +
     '<div id="do-relevo" hidden>' +
     '<label class="campo"><span>Nome do detalhe</span><input name="nomeDoDetalhe" maxlength="20" placeholder="Sol, Lua, Coração"></label>' +
     campoDeArquivo(
@@ -99,7 +83,49 @@ export function mostraNovaPeca(corpo: HTMLElement) {
     $('previa').innerHTML = '';
     $('montar').textContent = 'Montar prévia';
   };
+  /** o relevo que saiu da seleção, e a arte de onde ele veio */
+  let escolhido: { relevo: File; arte: File } | undefined;
+  const poeRelevo = (relevo?: File) => {
+    const caixa = new DataTransfer();
+    if (relevo) caixa.items.add(relevo);
+    um<HTMLInputElement>('[name="relevo"]', form).files = caixa.files;
+  };
+  const acertaEscolha = () => {
+    // outra arte: o que foi recortado da anterior não serve
+    if (escolhido && arquivo('relevo') == escolhido.relevo && arquivo('arte') != escolhido.arte) poeRelevo();
+    const usa = !!escolhido && arquivo('relevo') == escolhido.relevo;
+    $<HTMLButtonElement>('escolher-na-arte').disabled = !arquivo('arte');
+    escreveEm('escolher-na-arte', usa ? 'Mudar o que escolhi' : 'Escolher o relevo na arte');
+    escreveEm(
+      'sobre-a-escolha',
+      usa
+        ? 'O relevo é o que você escolheu na arte.'
+        : arquivo('arte')
+          ? 'Não tem o PNG? Toque no elemento e o site recorta.'
+          : 'Não tem o PNG? Escolha a arte primeiro, lá em cima.',
+    );
+  };
+  $('escolher-na-arte').onclick = async () => {
+    const arte = arquivo('arte')!;
+    const botao = $<HTMLButtonElement>('escolher-na-arte');
+    botao.disabled = true;
+    avisa('');
+    try {
+      const png = await escolheRelevo([arte.name, arte.size, arte.lastModified].join(), arte);
+      if (png) {
+        poeRelevo(new File([png], 'escolhido-na-arte.png', { type: 'image/png' }));
+        // o navegador pode guardar uma cópia do arquivo: é a do campo que se compara
+        escolhido = { relevo: arquivo('relevo')!, arte };
+        form.dispatchEvent(new Event('input'));
+      }
+    } catch (x) {
+      avisa((x as Error).message);
+    }
+    acertaEscolha();
+  };
+  acertaEscolha();
   form.oninput = () => {
+    acertaEscolha();
     $('do-relevo').hidden = !arquivo('relevo');
     avisa('');
     // o que está na prévia já não é o que está no formulário
@@ -154,7 +180,7 @@ export function mostraNovaPeca(corpo: HTMLElement) {
       (avisos.length
         ? `<ul class="recado avisos">${avisos.map((a) => `<li>${escapa(a)}</li>`).join('')}</ul>`
         : '') +
-      `<div class="figuras">${previa(pronta, enderecos, pronta.relevo)}</div>` +
+      `<div class="figuras">${figurasDaPeca(pronta.deitada, (folha) => enderecos[folha], pronta.relevo)}</div>` +
       (pronta.relevo
         ? '<p class="nota">A linha rosa é o corte. O relevo novo precisa de um corte de teste na laser antes de vender.</p>' +
           quadroDoRelevo(pronta.relevo, escolhidoDe(pronta.relevo))

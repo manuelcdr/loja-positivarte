@@ -33,6 +33,7 @@ import { mostraDiferenciais } from './diferenciais';
 import { manda } from './compartilha';
 import { marcaEtapa, vaiParaEtapa } from './etapas';
 import { alternaFavorita } from './galeria';
+import { mostraMateriaisDoTeste } from './teste-de-relevo';
 import type { Acabamento, Relevo, Versao, Vista } from '../tipos';
 
 export function atualizaPainel() {
@@ -82,6 +83,7 @@ export function atualizaPainel() {
     $('preco-3d').textContent = tem ? mais(preco.efeito3d) : '';
   }
   mostraDiferenciais();
+  mostraMateriaisDoTeste(escolheAcabamento);
   marca($('versao-par'), 'aria-checked', comSuporte);
   marca($('versao-cola'), 'aria-checked', !comSuporte);
   $('preco-par').textContent = reais(preco.par) + (kit ? ` as ${placas}` : '');

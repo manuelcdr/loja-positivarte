@@ -15,8 +15,9 @@ import {
   reduz,
   type Mapa,
 } from '../regras/recorte';
-import { ajustaDobra, engrossa, FOLGA_DA_SOMBRA, separaCorpo } from '../regras/dobra';
+import { ajustaDobra, engrossa, FOLGA_DA_SOMBRA, partesFinas, separaCorpo } from '../regras/dobra';
 import { oQueFalta } from '../regras/relevo';
+import { MAIS_FINO, SEMPRE_CORTA } from '../regras/selecao';
 import { calcosEmPorCento } from '../cena/dobra';
 import type { Acabamento, Relevo } from '../tipos';
 
@@ -45,7 +46,7 @@ export interface PecaPronta {
 }
 
 /** Tamanho das imagens da loja, em pé. Deitada é o contrário. */
-const LOJA = [640, 908];
+export const LOJA = [640, 908];
 /** 148 mm a 300 pontos por polegada: acima disso a impressora não aproveita. */
 const MAIOR_ALTA = 1748;
 /** Qualidade do JPG de impressão. A loja também baixa esse arquivo, para ver de perto: acima disso só pesa mais. */
@@ -53,7 +54,7 @@ const NA_ALTA = 0.86;
 /** Em mm, entre a gravação e o corte. */
 const FOLGA_DA_GRAVACAO = 0.8;
 /** Pontos do recorte para cada ponto da imagem da loja. */
-const K = 2;
+export const K = 2;
 
 async function abre(arquivo: Blob, nome: string) {
   try {
@@ -147,12 +148,16 @@ async function fazRelevo(
   const camada = await mapaDaCamada(entrada.relevo!, 'O relevo', arte, tamanho);
   if (camada.parte > 0.6)
     pronta.avisos.push('O detalhe cobre quase a placa toda. O efeito fica melhor num pedaço menor.');
-  const forma = limpaRecorte(camada.mapa);
+  const porMm = (W * K) / larguraMm;
+  const forma = limpaRecorte(camada.mapa, SEMPRE_CORTA * porMm ** 2);
+  // a peça dobrada é cortada aberta, e lá as partes finas já engrossam
+  if (!entrada.aberta && partesFinas(forma, MAIS_FINO * porMm).achou)
+    pronta.avisos.push(`O relevo tem partes com menos de ${MAIS_FINO} mm: podem quebrar no corte.`);
   const riscos =
     entrada.gravacao && !entrada.aberta
       ? (await mapaDaCamada(entrada.gravacao, 'A gravação', arte, tamanho)).mapa
       : undefined;
-  if (riscos && gravacaoPertoDoCorte(forma, riscos, (FOLGA_DA_GRAVACAO * W * K) / larguraMm))
+  if (riscos && gravacaoPertoDoCorte(forma, riscos, FOLGA_DA_GRAVACAO * porMm))
     pronta.avisos.push(
       `A gravação chega a menos de ${FOLGA_DA_GRAVACAO.toLocaleString('pt-BR')} mm do corte.`,
     );
@@ -247,8 +252,6 @@ async function fazRelevo(
   pronta.relevo = relevo;
 }
 
-/** Em mm: menos que isso o acetato quebra no corte ou no dedo. */
-const MAIS_FINO = 1;
 /** Lado maior das imagens da peça aberta. Dá mais de 300 pontos por polegada até 7 cm. */
 const LADO_DA_ABERTA = 860;
 

@@ -1,9 +1,10 @@
 import { guardaMemoria, leMemoria } from '../apoio/memoria';
-import { ARTES, ENDERECOS } from '../dados/artes';
+import { ARTES, arquivoDaArte, arteDe, ENDERECOS, existeArte, TESTES } from '../dados/artes';
 import { RELEVOS } from '../dados/relevos';
 import { apagaImagem, guardaImagem, leImagem } from '../pecas/deposito';
 import { mudaAcabamentos, montaCatalogo } from '../regras/catalogo';
-import type { AjusteDoRelevo, Arte, MudancaNaPeca, Relevo } from '../tipos';
+import { jeitosPossiveis } from '../regras/relevo';
+import type { AjusteDoRelevo, Arte, MudancaNaPeca, Relevo, TesteDeRelevo } from '../tipos';
 
 // O que foi cadastrado e editado neste aparelho, por cima do catálogo do site. No lugar disto entra o
 // banco de dados. As fichas ficam no localStorage, para já valerem quando a sacola e os pedidos são lidos;
@@ -19,6 +20,7 @@ export interface PecaDoAparelho {
 interface Guardado {
   pecas: PecaDoAparelho[];
   mudancas: Record<string, MudancaNaPeca>;
+  testes?: TesteDeRelevo[];
 }
 
 const DO_SITE = ARTES.map((a) => ({ ...a }));
@@ -38,7 +40,26 @@ function aplica() {
   Object.assign(RELEVOS, RELEVOS_DO_SITE);
   for (const { arte, relevo } of pecasDoAparelho()) if (relevo) RELEVOS[arte.id] = relevo;
   mudaAcabamentos(RELEVOS, catalogo);
+  TESTES.length = 0;
+  for (const { id, de, relevo } of testes()) {
+    if (!ARTES.some((a) => a.id == de)) continue;
+    // para experimentar, tudo o que os arquivos permitem
+    RELEVOS[id] = { ...relevo, acabamentos: jeitosPossiveis(relevo) };
+    TESTES.push({ ...arteDe(de), id, testeDe: de, situacao: undefined });
+  }
 }
+
+const testes = () => guardado.testes ?? [];
+export const testeDoAparelho = (id: string) => testes().find((t) => t.id == id);
+export const testesDa = (id: string) => testes().filter((t) => t.de == id);
+export const testesQueVao = () => testes().filter((t) => t.vai && existeArte(t.id));
+
+const apagaFolhas = async (id: string, folhas: string[]) => {
+  for (const folha of folhas) {
+    delete ENDERECOS[id + folha];
+    await apagaImagem(id + folha).catch(() => {});
+  }
+};
 
 /** Depois que uma peça entra no site, a cópia deste aparelho sobra: sai ela e sai a mudança que já vale. */
 function soltaPublicadas() {
@@ -64,6 +85,15 @@ function soltaPublicadas() {
       mudou = true;
     }
   }
+  // o relevo escolhido num teste já é o do site: o teste cumpriu o papel dele
+  const chegou = (t: TesteDeRelevo) =>
+    t.vai && RELEVOS_DO_SITE[t.de]?.lugar.every((n, i) => Math.abs(n - t.relevo.lugar[i]) < 0.3);
+  const chegaram = testes().filter(chegou);
+  if (chegaram.length) {
+    guardado.testes = testes().filter((t) => !chegaram.includes(t));
+    for (const { id, folhas } of chegaram) void apagaFolhas(id, folhas);
+    mudou = true;
+  }
   if (mudou) guardaMemoria('catalogo', guardado);
 }
 
@@ -80,6 +110,20 @@ export async function carregaImagensDoAparelho() {
       const imagem = await leImagem(chave).catch(() => undefined);
       if (imagem) ENDERECOS[chave] = URL.createObjectURL(imagem);
     }
+  for (const { id, de, folhas } of testes()) {
+    if (!existeArte(id)) continue;
+    for (const folha of folhas) {
+      if (ENDERECOS[id + folha] || folha.startsWith('-original')) continue;
+      const imagem = await leImagem(id + folha).catch(() => undefined);
+      if (imagem) ENDERECOS[id + folha] = URL.createObjectURL(imagem);
+    }
+    usaArteDa(id, de);
+  }
+}
+
+/** O teste não guarda a arte: é a mesma da peça. */
+function usaArteDa(id: string, de: string) {
+  for (const folha of ['', '-alta']) ENDERECOS[id + folha] = arquivoDaArte(de, folha);
 }
 
 const ouvintes: (() => void)[] = [];
@@ -128,30 +172,97 @@ export function mudaPeca(id: string, mudanca: MudancaNaPeca) {
   grava();
 }
 
-export const temMudancas = () => pecasDoAparelho().length > 0 || Object.keys(guardado.mudancas).length > 0;
+/** Guarda um teste novo, ou refaz o que já existe com esse id. Devolve o id. */
+export async function guardaTeste(
+  de: string,
+  { relevo, avisos, imagens }: { relevo: Relevo; avisos: string[]; imagens: Record<string, Blob> },
+  refaz?: string,
+) {
+  const antes = refaz ? testeDoAparelho(refaz) : undefined;
+  const ultimo = Math.max(0, ...testesDa(de).map((t) => Number(t.id.split('-').at(-1))));
+  const id = antes?.id ?? `${de}-teste-${ultimo + 1}`;
+  if (antes) await apagaFolhas(id, antes.folhas);
+  for (const [folha, imagem] of Object.entries(imagens)) {
+    await guardaImagem(id + folha, imagem);
+    ENDERECOS[id + folha] = URL.createObjectURL(imagem);
+  }
+  usaArteDa(id, de);
+  const novo: TesteDeRelevo = {
+    id,
+    de,
+    relevo: { ...relevo, nome: antes?.relevo.nome ?? relevo.nome },
+    folhas: Object.keys(imagens),
+    avisos,
+    acabamentos: antes?.acabamentos ?? ['mdf'],
+    ...(antes?.vai ? { vai: true } : {}),
+  };
+  const outros = testes();
+  guardado.testes = antes ? outros.map((t) => (t == antes ? novo : t)) : [...outros, novo];
+  try {
+    grava();
+  } catch (erro) {
+    guardado.testes = outros;
+    throw erro;
+  }
+  return id;
+}
+
+/** O nome e os materiais do teste, e se é ele que vai para a loja. De cada peça só vai um. */
+export function mudaTeste(id: string, { nome, ...muda }: Partial<TesteDeRelevo> & { nome?: string }) {
+  const teste = testeDoAparelho(id)!;
+  if (muda.vai) for (const outro of testesDa(teste.de)) delete outro.vai;
+  Object.assign(teste, muda);
+  if (nome) teste.relevo.nome = nome;
+  grava();
+}
+
+export async function excluiTeste(id: string) {
+  const teste = testeDoAparelho(id);
+  if (!teste) return;
+  guardado.testes = testes().filter((t) => t != teste);
+  grava();
+  await apagaFolhas(id, [...teste.folhas, '', '-alta']);
+}
+
+/** A peça ainda só existe aqui: o relevo do teste já fica sendo o dela. */
+export async function usaTesteNaPeca(id: string) {
+  const teste = testeDoAparelho(id)!;
+  const peca = guardado.pecas.find((p) => p.arte.id == teste.de)!;
+  const doRelevo = (folha: string) => !['', '-alta', '-original'].includes(folha);
+  await apagaFolhas(peca.arte.id, peca.folhas.filter(doRelevo));
+  for (const folha of teste.folhas) {
+    const imagem = await leImagem(id + folha);
+    if (!imagem) continue;
+    await guardaImagem(peca.arte.id + folha, imagem);
+    ENDERECOS[peca.arte.id + folha] = URL.createObjectURL(imagem);
+  }
+  peca.folhas = [...peca.folhas.filter((f) => !doRelevo(f)), ...teste.folhas];
+  peca.relevo = { ...teste.relevo, acabamentos: teste.acabamentos };
+  delete guardado.mudancas[teste.de]?.acabamentos;
+  await excluiTeste(id);
+}
+
+export const temMudancas = () =>
+  pecasDoAparelho().length > 0 || Object.keys(guardado.mudancas).length > 0 || testesQueVao().length > 0;
 
 /** Volta o catálogo deste aparelho ao do site. */
 export async function descartaTudo() {
-  const pecas = guardado.pecas;
+  const some = [...guardado.pecas.map(({ arte, folhas }) => ({ id: arte.id, folhas })), ...testes()];
   guardado.pecas = [];
   guardado.mudancas = {};
+  guardado.testes = [];
   grava();
-  for (const { arte, folhas } of pecas)
-    for (const folha of folhas) {
-      delete ENDERECOS[arte.id + folha];
-      await apagaImagem(arte.id + folha).catch(() => {});
-    }
+  for (const { id, folhas } of some) await apagaFolhas(id, folhas);
 }
 
 /** Só as peças cadastradas neste aparelho podem sumir de vez. As do site se arquivam. */
 export async function excluiPeca(id: string) {
   const peca = guardado.pecas.find((p) => p.arte.id == id);
   if (!peca || doSite(id)) return;
+  const dela = testesDa(id);
   guardado.pecas = guardado.pecas.filter((p) => p != peca);
+  guardado.testes = testes().filter((t) => t.de != id);
   delete guardado.mudancas[id];
   grava();
-  for (const folha of peca.folhas) {
-    delete ENDERECOS[id + folha];
-    await apagaImagem(id + folha).catch(() => {});
-  }
+  for (const { id: qual, folhas } of [{ id, folhas: peca.folhas }, ...dela]) await apagaFolhas(qual, folhas);
 }

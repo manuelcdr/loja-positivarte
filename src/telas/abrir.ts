@@ -1,4 +1,5 @@
 import { $, campoDaFrase, menosMovimento, pausa, tela, todos } from '../apoio/dom';
+import { volta } from '../apoio/endereco';
 import { cenarioDe } from '../cena/cenario';
 import { adiantaFotos } from '../cena/fotos';
 import { alvo, aplicaPose, vaiParaPose } from '../cena/movimento';
@@ -8,7 +9,7 @@ import { ARTES, arteDe, existeArte } from '../dados/artes';
 import { existeKit, kitDe } from '../dados/kits';
 import { cena, cenarioAtual } from '../estado/cena';
 import { atual, kitAberto, loja } from '../estado/loja';
-import { ajustesDeAgora } from '../estado/ajustes';
+import { ajustesDeAgora, ehTeste } from '../estado/ajustes';
 import { ajustaAosMateriais } from '../regras/materiais';
 import { enderecoDa } from '../regras/tabela-de-precos';
 import { aVenda, temasDa } from '../regras/catalogo';
@@ -96,7 +97,7 @@ export function abrePeca(
     ...(dados?.escolha || {}),
     comFrase: true,
   };
-  loja.peca = ajustaAosMateriais(loja.peca, ajustesDeAgora());
+  if (!ehTeste(id)) loja.peca = ajustaAosMateriais(loja.peca, ajustesDeAgora());
   if (atual().kit) {
     atual().frases = { ...atual().frases };
     const escrita = Object.keys(atual().frases).find((i) => atual().frases[i].trim());
@@ -272,6 +273,8 @@ function levaDeVolta(cartao: HTMLElement, origem: DOMRect, vez: number) {
 }
 
 export function voltaParaGaleria() {
+  // o teste de relevo não veio da galeria: volta para a tela dele
+  if (loja.peca && ehTeste(atual().id)) return volta('pecas-teste-' + atual().id);
   if (entrouNoHistorico) {
     entrouNoHistorico = false;
     const vez = cena.vez;
@@ -299,7 +302,8 @@ export function segueEndereco() {
     return true;
   }
   if (endereco.startsWith('placa-') && existeArte(endereco.slice(6)) && aVenda(arteDe(endereco.slice(6)))) {
-    abrePeca(endereco.slice(6));
+    const id = endereco.slice(6);
+    abrePeca(id, null, ehTeste(id) ? { escolha: { efeito3d: true } } : undefined);
     return true;
   }
   return false;

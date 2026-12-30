@@ -117,10 +117,13 @@ export const OUTRAS_PALAVRAS: Record<string, string> = {
   'el-gotas': 'água gotas chuva',
 }; // outras palavras que acham a placa na busca
 
-export const existeArte = (id: string) => ARTES.some((a) => a.id == id);
+/** Os testes de relevo deste aparelho. Ficam fora de ARTES para nunca aparecerem na loja: só abrem pelo endereço. */
+export const TESTES: Arte[] = [];
+
+export const existeArte = (id: string) => [...ARTES, ...TESTES].some((a) => a.id == id);
 
 /** A arte com esse id. Para um id que veio de fora (endereço, memória), confira antes com existeArte. */
-export const arteDe = (id: string) => ARTES.find((a) => a.id == id)!;
+export const arteDe = (id: string) => (ARTES.find((a) => a.id == id) ?? TESTES.find((a) => a.id == id))!;
 
 /** Endereços das imagens que não são arquivos do site: as peças cadastradas só neste aparelho. */
 export const ENDERECOS: Record<string, string> = {};

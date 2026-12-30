@@ -18,6 +18,8 @@ export interface Arte {
   cadastrada?: boolean;
   /** tem a arte grande guardada para imprimir */
   alta?: boolean;
+  /** é só um teste de relevo da peça com este id: existe neste aparelho, e fora do mural, da busca e da sacola */
+  testeDe?: string;
 }
 
 export type Situacao = 'no-ar' | 'pausada' | 'arquivada';
@@ -30,6 +32,20 @@ export interface MudancaNaPeca {
   real?: boolean;
   situacao?: Situacao;
   acabamentos?: Acabamento[];
+}
+
+/** Uma ideia de relevo para uma peça que já existe, escolhida na arte dela. Só deste aparelho. */
+export interface TesteDeRelevo {
+  id: string;
+  /** a peça */
+  de: string;
+  relevo: Relevo;
+  folhas: string[];
+  avisos: string[];
+  /** de que ele vai ser, se for para a loja */
+  acabamentos: Acabamento[];
+  /** o escolhido: vai no próximo pacote */
+  vai?: boolean;
 }
 
 export interface Catalogo {

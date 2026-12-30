@@ -35,6 +35,7 @@ import { mostraPagina } from './paginas';
 import { mostraPainel, mostraPedidoNoPainel } from './painel';
 import { mostraEdicao, mostraPecas } from './pecas';
 import { mostraPrecoDaPeca, mostraPrecos } from './precos';
+import { mostraTeste } from './teste-de-relevo';
 import type { Pedido } from '../tipos';
 
 interface Folha {
@@ -117,6 +118,10 @@ function folhaDaOficina(tela: string, resto: string[]): Folha {
     if (parte == 'editar') {
       const mostra = (corpo: HTMLElement) => mostraEdicao(corpo, id.join('-'));
       return { titulo: 'Editar peça', acima: 'pecas', mostra };
+    }
+    if (parte == 'teste') {
+      const mostra = (corpo: HTMLElement) => mostraTeste(corpo, id.join('-'));
+      return { titulo: 'Teste de relevo', acima: 'pecas-editar-' + id.slice(0, -2).join('-'), mostra };
     }
     return { titulo: 'Peças', acima: '', mostra: mostraPecas };
   }

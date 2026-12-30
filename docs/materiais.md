@@ -28,12 +28,27 @@ Combinada com o dono. Vale igual para o painel e para a conversa.
    especial, as opções ficam travadas, e o dono explica o que quer na conversa. No código, `dobra` ou `foraDoPadrao`.
 6. **Sem aprovação, a loja não oferece.** É a caixa "Relevo aprovado", na tela da peça. Sem corte, não dá para aprovar.
 
+7. **O relevo pode sair da própria arte.** O dono toca no elemento, na tela da peça ou na peça nova, e o site faz a imagem e
+   o corte. O teste fica só no aparelho dele, sem mexer na loja, até ele escolher e mandar o pacote.
+
 Onde fica: as regras, em `src/regras/relevo.ts`; a tela, em `src/telas/relevo-da-peca.ts`. O que o dono marca é um ajuste da
 loja (`relevo-<id>`, junto dos preços, no banco), e **não muda o cadastro**: pedidos feitos e kits seguem o cadastro ou o
 que está escrito no item. Até 4 opções por peça, porque mais amostras não cabem no celular.
 
 MDF sem imagem, com laminação (preta, branca, amadeirada), é uma possibilidade que o dono citou. Não há nenhum caso
 ainda: só faça quando ele pedir.
+
+### Escolher na arte
+
+Uma IA pequena (MobileSAM) acha o elemento no próprio navegador, sem custo e sem mandar a arte para lugar nenhum. Só quem usa a
+ferramenta baixa os 27 MB, uma vez. Ela dá o lugar do elemento; o contorno fino quem faz é `src/regras/selecao.ts`:
+
+- **Só a tinta** contorna o desenho e tira o papel do meio. **Cheio** pega a forma inteira. O site começa pelo melhor dos dois:
+  em pintura cheia de traços, a tinta não se separa do fundo, e ele fica com a forma cheia.
+- **Menos de 1 mm** aparece em azul: pode quebrar no corte. "Engrossar" resolve, e uma borda de 0,5 mm também costuma resolver.
+- **Mais de 25 mm²** é cortado, mesmo solto e ao lado de um elemento grande. Menor que isso, só se não for respingo.
+- **Não separa** mancha de aquarela nem o que tem letra por cima. Aí é o pincel, ou o PNG pronto.
+- A arte pequena (640 x 908) serve para testar. Para produzir, peça a original ou amplie antes.
 
 ## Escolha o material
 
@@ -86,7 +101,7 @@ A arte impressa e colada no MDF de 3 mm, depois cortada na laser.
 - **Corte:** sem o `contorno`, a oficina não corta. As peças antigas não tinham: `ferramentas/pecas/contorno.mjs` tira
   do recorte da tela (`--conferir` mostra antes). Com ele, a peça entra em `PLACAS_COM_ARQUIVOS` e as outras opções se abrem
   no painel. Faça só nas de relevo aprovado: `alma`, `coisas` e `preserve` esperam a aprovação do dono, e por isso têm
-  `emEspera` em `relevos.json`. Quando ele quiser aprovar, faça o corte, e ele marca no painel. `coragem` e os quatro
+  `emEspera` em `relevos.json`. O dono escolhe o relevo delas na arte e manda o pacote. `coragem` e os quatro
   reinos (`el-*`) saem só em MDF por decisão dele: quem marca outra opção é ele.
 - **Não faça:** detalhe fino ou delicado. Isso é acetato. Na dúvida, pergunte.
 

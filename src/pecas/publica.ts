@@ -1,6 +1,7 @@
 // O pacote que leva ao site o que foi feito no painel: as imagens originais e o que mudou. Quem abre é a
 // skill (ferramentas/pecas/cadastra.mjs), que monta tudo de novo com o mesmo processa.ts.
-import { mudancasDoAparelho, pecasDoAparelho } from '../estado/catalogo';
+import { mudancasDoAparelho, pecasDoAparelho, testesQueVao } from '../estado/catalogo';
+import { arteDe } from '../dados/artes';
 import { criaZip } from '../producao/zip';
 import { leImagem } from './deposito';
 
@@ -35,6 +36,19 @@ export async function pacoteParaPublicar() {
     });
     delete mudancas[arte.id];
   }
-  arquivos.unshift({ nome: 'catalogo-do-painel.json', dados: JSON.stringify({ pecas, mudancas }, null, 2) });
+  // o relevo novo de uma peça que já está no site: a arte é a de lá, só vai o recorte
+  const relevos = [];
+  for (const { id, de, relevo, acabamentos } of testesQueVao()) {
+    const imagem = await leImagem(id + folhaDoOriginal('relevo'));
+    if (!imagem)
+      throw new Error(`O relevo escolhido para “${arteDe(de).frase}” não está mais neste aparelho.`);
+    const original = `originais/${de}-relevo-novo.png`;
+    arquivos.push({ nome: original, dados: new Uint8Array(await imagem.arrayBuffer()) });
+    relevos.push({ id: de, nomeDoDetalhe: relevo.nome, acabamentos, original });
+  }
+  arquivos.unshift({
+    nome: 'catalogo-do-painel.json',
+    dados: JSON.stringify({ pecas, mudancas, relevos }, null, 2),
+  });
   return criaZip(arquivos);
 }

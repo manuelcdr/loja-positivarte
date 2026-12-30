@@ -40,7 +40,12 @@ const listaDePrimeiros = (acabamentos: Acabamento[], primeiro?: string) =>
     .map((a) => `<option value="${a}" ${a == primeiro ? 'selected' : ''}>${acabamentoDe(a).oficina}</option>`)
     .join('');
 
-export function quadroDoRelevo(relevo: Relevo, { acabamentos, aprovado }: Escolhido, noKit = false) {
+/** Num teste não se aprova: quem aprova é o botão que manda ele para a loja. */
+export function quadroDoRelevo(
+  relevo: Relevo,
+  { acabamentos, aprovado }: Escolhido,
+  { noKit = false, teste = false } = {},
+) {
   const especial = foraDoPadrao(relevo);
   const opcao = ({ id, oficina }: (typeof ACABAMENTOS)[number]) => {
     const falta = oQueFalta(relevo, id);
@@ -71,12 +76,59 @@ export function quadroDoRelevo(relevo: Relevo, { acabamentos, aprovado }: Escolh
     `<label class="campo" ${acabamentos.length > 1 ? '' : 'hidden'}><span>Qual aparece primeiro na loja</span>` +
     `<select name="primeiro">${listaDePrimeiros(acabamentos, acabamentos[0])}</select></label>` +
     (noKit ? `<p class="nota">No kit, vai sempre em ${acabamentoDe(jeitosDe(relevo)[0]).oficina}.</p>` : '') +
-    '<label class="guardar"><input type="checkbox" name="aprovado" ' +
-    `${aprovado ? 'checked' : ''} ${semCorte && !aprovado ? 'disabled' : ''}>Relevo aprovado: a loja oferece o efeito 3D</label>` +
-    (semCorte && !aprovado
-      ? '<p class="nota">Falta o corte. Me peça na conversa, e depois é só aprovar aqui.</p>'
-      : '') +
+    (teste
+      ? ''
+      : '<label class="guardar"><input type="checkbox" name="aprovado" ' +
+        `${aprovado ? 'checked' : ''} ${semCorte && !aprovado ? 'disabled' : ''}>Relevo aprovado: a loja oferece o efeito 3D</label>` +
+        (semCorte && !aprovado
+          ? '<p class="nota">Falta o corte. Escolha o relevo na arte, aqui embaixo, ou me peça na conversa.</p>'
+          : '')) +
     '<small class="erro" id="erro-relevo" role="alert" hidden></small></fieldset>'
+  );
+}
+
+type EnderecoDa = (folha: string) => string;
+
+const ladosDa = (deitada: boolean) => (deitada ? [908, 640] : [640, 908]);
+const fotoDa = (endereco: string, [w, h]: number[]) =>
+  `<image href="${endereco}" width="${w}" height="${h}"/>`;
+const linhaDoCorte = (relevo: Relevo) =>
+  `<path d="${relevo.contorno!.pecas.join('')}" fill="none" stroke="#e0007a" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+
+/** A arte com a linha do corte por cima. */
+export function arteComCorte(deitada: boolean, endereco: EnderecoDa, relevo: Relevo, legenda = '') {
+  const [w, h] = ladosDa(deitada);
+  const [x, y, l, a] = relevo.lugar.map((n, i) => (n / 100) * (i % 2 ? h : w));
+  return (
+    `<svg viewBox="0 0 ${w} ${h}" ${legenda ? `role="img" aria-label="${legenda}"` : 'aria-hidden="true"'}>` +
+    fotoDa(endereco(''), [w, h]) +
+    `<svg x="${x}" y="${y}" width="${l}" height="${a}" viewBox="${relevo.contorno!.quadro}" preserveAspectRatio="none">` +
+    `${linhaDoCorte(relevo)}</svg></svg>`
+  );
+}
+
+/** A arte sem o detalhe e o caminho do corte por cima da arte: o que precisa ser conferido. */
+export function figurasDaPeca(deitada: boolean, endereco: EnderecoDa, relevo?: Relevo) {
+  const [w, h] = ladosDa(deitada);
+  const figura = (desenho: string, legenda: string) =>
+    `<figure>${desenho}<figcaption>${legenda}</figcaption></figure>`;
+  const foto = (folha: string, legenda: string) =>
+    figura(
+      `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${legenda}">${fotoDa(endereco(folha), [w, h])}</svg>`,
+      legenda,
+    );
+  if (!relevo) return foto('', 'Na loja');
+  if (relevo.dobra) {
+    const [, , l, a] = relevo.contorno!.quadro.split(' ').map(Number);
+    const aberta =
+      `<figure class="aberta"><svg viewBox="0 0 ${l} ${a}" role="img" aria-label="A peça aberta, com o corte">` +
+      `${['-m', '-c'].map((f) => fotoDa(endereco(f), [l, a])).join('')}${linhaDoCorte(relevo)}</svg>` +
+      `<figcaption>Aberta, ${Math.round(relevo.dobra.largura)} x ${Math.round(relevo.dobra.altura)} mm, com o corte</figcaption></figure>`;
+    return foto('', 'Na loja, sem o efeito') + foto('-b', 'A base, sem o detalhe') + aberta;
+  }
+  const legenda = 'Onde o relevo vai ser cortado';
+  return (
+    figura(arteComCorte(deitada, endereco, relevo, legenda), legenda) + foto('-b', 'A base, sem o detalhe')
   );
 }
 
@@ -109,7 +161,7 @@ export function leQuadroDoRelevo(dentro: HTMLElement): Escolhido | null {
   const primeiro = um<HTMLSelectElement>('[name="primeiro"]', dentro).value as Acabamento;
   return {
     acabamentos: marcados.sort((a, b) => +(b == primeiro) - +(a == primeiro)),
-    aprovado: um<HTMLInputElement>('[name="aprovado"]', dentro).checked,
+    aprovado: dentro.querySelector<HTMLInputElement>('[name="aprovado"]')?.checked ?? true,
   };
 }
 

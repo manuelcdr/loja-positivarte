@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { abreLoja, abrePlaca } from '../tela/apoio';
+import { abreLoja, abrePlaca, arrastaNaArte } from '../tela/apoio';
 
 async function vaiComprar(page: Page) {
   await abreLoja(page);
@@ -304,4 +304,20 @@ test('o dono marca outra opção de relevo, e o cliente já pode comprar assim',
   await page.goto('/#placa-coragem');
   await page.reload();
   await expect(page.locator('#acabamentos')).toBeHidden();
+});
+
+test('com as proteções do servidor, o dono escolhe um relevo na arte e vê em 3D', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const dono = await entra(browser, 'dono');
+  const recusas: string[] = [];
+  dono.on('console', (m) => m.type() == 'error' && recusas.push(m.text()));
+  await dono.goto('/#pecas-editar-alma');
+  await dono.locator('#testar-relevo').click();
+  await arrastaNaArte(dono, [61, 66], [90, 89]);
+  await expect(dono.locator('.fala p')).toContainText('menos de 1 mm', { timeout: 40_000 });
+  await dono.getByRole('button', { name: 'Mais borda' }).click();
+  await dono.getByRole('button', { name: 'Usar', exact: true }).click();
+  await dono.getByRole('button', { name: 'Ver em 3D' }).click();
+  await expect(dono.locator('#placa .so-mdf.impresso').first()).toBeVisible();
+  expect(recusas).toEqual([]);
 });

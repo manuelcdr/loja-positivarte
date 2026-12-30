@@ -15,6 +15,9 @@ const RELEVOS = resolve(RAIZ, 'src/dados/relevos.json');
 const SENTIMENTOS = ['calma', 'fe', 'coragem', 'alegria', 'natureza', 'amor'];
 const ORIGINAIS = ['arte', 'relevo', 'fundo', 'gravacao', 'aberta'];
 const ID = /^[a-z0-9-]+$/;
+const ACABAMENTOS = ['mdf', 'acetato', 'adesivado', 'transparente', 'prata', 'dourado'];
+/** Tudo o que é do relevo. A arte, na loja e em alta, não é. */
+const FOLHAS_DO_RELEVO = ['-alta-b', '-b', '-m', '-s', '-a', '-e', '-c'];
 
 const { values: opcoes } = parseArgs({
   options: {
@@ -30,6 +33,10 @@ const { values: opcoes } = parseArgs({
     esperando: { type: 'boolean' },
     teste: { type: 'boolean' },
     pausada: { type: 'boolean' },
+    de: { type: 'string' },
+    elemento: { type: 'string' },
+    area: { type: 'string' },
+    borda: { type: 'string' },
     pacote: { type: 'string' },
     remover: { type: 'string' },
     conferir: { type: 'string' },
@@ -67,38 +74,79 @@ function abreZip(bytes) {
   return arquivos;
 }
 
-/** O que foi pedido, sempre no mesmo formato: peças novas com os originais, e mudanças nas que existem. */
+/** "47,27;72,10" vira os pontos a tocar; com quatro números, as áreas a marcar. Tudo em % da arte. */
+function marcas() {
+  const le = (texto, quantos, nome) =>
+    (texto?.split(';') ?? []).map((parte) => {
+      const numeros = parte.split(',').map(Number);
+      if (numeros.length != quantos || numeros.some((n) => !(n >= 0 && n <= 100)))
+        para(`--${nome} pede ${quantos} números de 0 a 100, em % da arte: ${parte}`);
+      return { [quantos == 2 ? 'ponto' : 'area']: numeros };
+    });
+  return [...le(opcoes.elemento, 2, 'elemento'), ...le(opcoes.area, 4, 'area')];
+}
+
+/**
+ * O que foi pedido, sempre no mesmo formato: peças novas com os originais, relevos novos para peças do site e
+ * mudanças nas que existem.
+ */
 function pedido() {
   if (opcoes.pacote) {
     const zip = abreZip(readFileSync(opcoes.pacote));
     const indice = zip.get('catalogo-do-painel.json');
     if (!indice) para('Falta o catalogo-do-painel.json no pacote.');
-    const { pecas, mudancas } = JSON.parse(indice.toString('utf8'));
+    const { pecas, mudancas, relevos = [] } = JSON.parse(indice.toString('utf8'));
+    const doPacote = (caminho) => ({
+      dados: zip.get(caminho) ?? para('Falta no pacote: ' + caminho),
+      tipo: tipoDe(caminho),
+    });
     return {
       mudancas,
+      relevos: relevos.map((r) => ({ ...r, arquivos: { relevo: doPacote(r.original) } })),
       pecas: pecas.map((peca) => ({
         ...peca,
         arquivos: Object.fromEntries(
-          Object.entries(peca.originais).map(([nome, caminho]) => [
-            nome,
-            { dados: zip.get(caminho) ?? para('Falta no pacote: ' + caminho), tipo: tipoDe(caminho) },
-          ]),
+          Object.entries(peca.originais).map(([nome, caminho]) => [nome, doPacote(caminho)]),
         ),
       })),
+    };
+  }
+  const lidos = (nomes) => {
+    const arquivos = {};
+    for (const nome of nomes)
+      if (opcoes[nome]) {
+        if (!existsSync(opcoes[nome])) para('Não achei ' + opcoes[nome]);
+        arquivos[nome] = { dados: readFileSync(opcoes[nome]), tipo: tipoDe(opcoes[nome]) };
+      }
+    return arquivos;
+  };
+  const escolha = { marcas: marcas(), borda: Number(opcoes.borda ?? 0) };
+  const acabamentos = opcoes.jeitos?.split(',').map((a) => a.trim());
+  if (opcoes.de) {
+    if (!opcoes.relevo && !escolha.marcas.length)
+      para('Para o relevo de uma peça do site: --de <id> com --relevo, --elemento ou --area.');
+    return {
+      pecas: [],
+      mudancas: {},
+      relevos: [
+        {
+          id: opcoes.de,
+          nomeDoDetalhe: opcoes.detalhe,
+          acabamentos,
+          emEspera: opcoes.esperando,
+          escolha,
+          arquivos: lidos(['relevo', 'fundo', 'gravacao']),
+        },
+      ],
     };
   }
   const [sentimento, ...tambem] = (opcoes.sentimento ?? '').split(',').map((s) => s.trim());
   if (!opcoes.arte || !opcoes.frase || !opcoes.sentimento)
     para('Para uma peça nova: --arte, --frase e --sentimento (' + SENTIMENTOS.join(', ') + ').');
   if (opcoes.jeitos && opcoes.aberta) para('A peça dobrada só sai em acetato: tire --jeitos.');
-  const arquivos = {};
-  for (const nome of ORIGINAIS)
-    if (opcoes[nome]) {
-      if (!existsSync(opcoes[nome])) para('Não achei ' + opcoes[nome]);
-      arquivos[nome] = { dados: readFileSync(opcoes[nome]), tipo: tipoDe(opcoes[nome]) };
-    }
   return {
     mudancas: {},
+    relevos: [],
     pecas: [
       {
         frase: opcoes.frase.trim(),
@@ -108,8 +156,9 @@ function pedido() {
         real: !opcoes.teste,
         situacao: opcoes.pausada ? 'pausada' : undefined,
         nomeDoDetalhe: opcoes.detalhe,
-        acabamentos: opcoes.jeitos?.split(',').map((a) => a.trim()),
-        arquivos,
+        acabamentos,
+        escolha,
+        arquivos: lidos(ORIGINAIS),
       },
     ],
   };
@@ -125,20 +174,44 @@ function remove(id) {
   const relevos = leJson(RELEVOS);
   delete relevos[id];
   writeFileSync(RELEVOS, JSON.stringify(relevos) + '\n');
-  for (const folha of ['', '-alta', '-alta-b', '-b', '-m', '-s', '-a', '-e', '-c'])
+  for (const folha of ['', '-alta', ...FOLHAS_DO_RELEVO])
     rmSync(resolve(ARTES, nomeDaFolha(id, folha)), { force: true });
   rmSync(resolve(RAIZ, `public/cartoes/${id}.jpg`), { force: true });
   console.log('Removida: ' + id);
 }
 
-/** Roda dentro do navegador: processa uma peça e devolve as imagens em base64. */
-async function noNavegador({ peca, usados }) {
+/** Põe o relevo novo no lugar do antigo. A arte da peça não é tocada. */
+function trocaRelevo({ id, imagens, relevo }, catalogo) {
+  // as folhas que o relevo antigo tinha e o novo não tem ficariam sobrando
+  for (const folha of FOLHAS_DO_RELEVO) rmSync(resolve(ARTES, nomeDaFolha(id, folha)), { force: true });
+  for (const folha of FOLHAS_DO_RELEVO)
+    if (imagens[folha])
+      writeFileSync(resolve(ARTES, nomeDaFolha(id, folha)), Buffer.from(imagens[folha], 'base64'));
+  writeFileSync(RELEVOS, JSON.stringify({ ...leJson(RELEVOS), [id]: relevo }) + '\n');
+  delete catalogo.mudancas[id]?.acabamentos;
+  console.log('  relevo trocado. Confira os arquivos da oficina e, se for uma peça antiga, ponha o id em');
+  console.log('  PLACAS_COM_ARQUIVOS (src/dados/moldes.ts).');
+}
+
+/** Roda dentro do navegador: processa uma peça, ou só o relevo novo dela, e devolve as imagens em base64. */
+async function noNavegador({ peca, usados, soRelevo }) {
   const { processaPeca } = await import('/src/pecas/processa.ts');
   const { idDaFrase } = await import('/src/regras/catalogo.ts');
-  const { ARTES } = await import('/src/dados/artes.ts');
+  const { ARTES, arquivoDaArte } = await import('/src/dados/artes.ts');
   const blobs = {};
   for (const [nome, { base64, tipo }] of Object.entries(peca.arquivos))
     blobs[nome] = await (await fetch(`data:${tipo};base64,${base64}`)).blob();
+  if (soRelevo) {
+    const arte = ARTES.find((a) => a.id == peca.id);
+    if (!arte) return { falta: true };
+    // a mesma arte de onde o painel recortou
+    blobs.arte = await (await fetch('/' + arquivoDaArte(arte.id, arte.alta ? '-alta' : ''))).blob();
+    peca.frase = arte.frase;
+  }
+  if (peca.escolha?.marcas.length) {
+    const { escolheNaArte } = await import('/src/pecas/escolhe.ts');
+    blobs.relevo = await escolheNaArte(blobs.arte, peca.escolha.marcas, peca.escolha.borda);
+  }
   const pronta = await processaPeca({
     ...blobs,
     nomeDoDetalhe: peca.nomeDoDetalhe,
@@ -190,30 +263,32 @@ async function noNavegador({ peca, usados }) {
     alta: pronta.alta,
     relevo: pronta.relevo,
     avisos: pronta.avisos,
+    frase: peca.frase,
     imagens,
     conferencia: folha.toDataURL('image/png').split(',')[1],
   };
 }
 
-async function cadastra({ pecas, mudancas }) {
+async function cadastra({ pecas, mudancas, relevos }) {
   for (const peca of pecas) {
     for (const s of [peca.sentimento, ...(peca.tambem ?? [])])
       if (!SENTIMENTOS.includes(s)) para('Sentimento desconhecido: ' + s);
     if (peca.id && !ID.test(peca.id)) para('Id estranho no pacote: ' + peca.id);
     if (!peca.arquivos.arte) para('Falta a arte de “' + peca.frase + '”.');
-    for (const a of peca.acabamentos ?? [])
-      if (!['mdf', 'acetato', 'adesivado', 'transparente', 'prata', 'dourado'].includes(a))
-        para('Acabamento desconhecido: ' + a);
   }
+  for (const { id } of relevos) if (!ID.test(id)) para('Id estranho no pacote: ' + id);
+  for (const { acabamentos } of [...pecas, ...relevos])
+    for (const a of acabamentos ?? []) if (!ACABAMENTOS.includes(a)) para('Acabamento desconhecido: ' + a);
   const prontas = [];
-  if (pecas.length) {
+  if (pecas.length || relevos.length) {
     const servidor = await createServer({ root: RAIZ, logLevel: 'error', server: { port: 0 } });
     await servidor.listen();
     const navegador = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
     try {
       const pagina = await navegador.newPage();
       await pagina.goto(servidor.resolvedUrls.local[0]);
-      for (const peca of pecas) {
+      for (const peca of [...pecas, ...relevos]) {
+        const soRelevo = relevos.includes(peca);
         const arquivos = Object.fromEntries(
           Object.entries(peca.arquivos).map(([nome, { dados, tipo }]) => [
             nome,
@@ -221,8 +296,9 @@ async function cadastra({ pecas, mudancas }) {
           ]),
         );
         const usados = prontas.map((p) => p.pronta.id);
-        const pronta = await pagina.evaluate(noNavegador, { peca: { ...peca, arquivos }, usados });
-        prontas.push({ peca, pronta });
+        const pronta = await pagina.evaluate(noNavegador, { peca: { ...peca, arquivos }, usados, soRelevo });
+        if (pronta.falta) para(`Não há peça “${peca.id}” no site.`);
+        prontas.push({ peca, pronta, soRelevo });
       }
     } finally {
       await navegador.close();
@@ -231,15 +307,22 @@ async function cadastra({ pecas, mudancas }) {
   }
 
   const catalogo = leJson(CATALOGO);
-  for (const { peca, pronta } of prontas) {
-    console.log(`\n${pronta.id}: “${peca.frase}” (${pronta.deitada ? 'deitada' : 'em pé'})`);
+  for (const { peca, pronta, soRelevo } of prontas) {
+    console.log(
+      `\n${pronta.id}: “${pronta.frase}” (${soRelevo ? 'relevo novo' : pronta.deitada ? 'deitada' : 'em pé'})`,
+    );
     for (const aviso of pronta.avisos) console.log('  atenção: ' + aviso);
-    if (pronta.repetida) console.log('  atenção: já existe essa frase na peça ' + pronta.repetida);
+    if (pronta.repetida && !soRelevo)
+      console.log('  atenção: já existe essa frase na peça ' + pronta.repetida);
     if (opcoes.conferir) {
       mkdirSync(opcoes.conferir, { recursive: true });
       const onde = resolve(opcoes.conferir, pronta.id + '.png');
       writeFileSync(onde, Buffer.from(pronta.conferencia, 'base64'));
       console.log('  para conferir: ' + onde);
+      continue;
+    }
+    if (soRelevo) {
+      trocaRelevo(pronta, catalogo);
       continue;
     }
     if (existsSync(resolve(ARTES, pronta.id + '.webp')))

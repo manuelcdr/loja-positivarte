@@ -69,3 +69,21 @@ export async function quandoParar(medida: () => Promise<number>) {
     .toBe(true);
   return antes;
 }
+
+/** Um ponto da tela de seleção, em % da arte. */
+async function lugarNaArte(page: Page, x: number, y: number) {
+  const arte = (await page.locator('.arte-na-mesa').boundingBox())!;
+  return [arte.x + (arte.width * x) / 100, arte.y + (arte.height * y) / 100] as const;
+}
+
+export async function tocaNaArte(page: Page, x: number, y: number) {
+  await page.mouse.click(...(await lugarNaArte(page, x, y)));
+}
+
+export async function arrastaNaArte(page: Page, de: [number, number], ate: [number, number]) {
+  await page.mouse.move(...(await lugarNaArte(page, ...de)));
+  await page.mouse.down();
+  await page.mouse.move(...(await lugarNaArte(page, (de[0] + ate[0]) / 2, (de[1] + ate[1]) / 2)));
+  await page.mouse.move(...(await lugarNaArte(page, ...ate)));
+  await page.mouse.up();
+}

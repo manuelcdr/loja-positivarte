@@ -20,6 +20,7 @@ import { aVenda, temasDa } from '../regras/catalogo';
 import { mostraAviso } from './aviso';
 import { ligaMenuDoPainel, menuDoPainel } from './menu-do-painel';
 import { podeTerPreco, resumoDoPreco } from './precos';
+import { ligaTestesDaPeca, testesDaPeca } from './teste-de-relevo';
 import {
   escolhidoDe,
   leQuadroDoRelevo,
@@ -119,7 +120,7 @@ export function mostraPecas(corpo: HTMLElement) {
         `<button data-situacao="${id}" aria-pressed="${id == vista.situacao}">${nome} <b>${quantas(id)}</b></button>`,
     ).join('')}</div>` +
     `<ul class="lista-pecas">${linhas()}</ul>` +
-    `<div class="recado"><p><b>Só neste aparelho:</b> peça nova, frase, tema e situação ainda não aparecem para os clientes. ` +
+    `<div class="recado"><p><b>Só neste aparelho:</b> peça nova, relevo escolhido num teste, frase, tema e situação ainda não aparecem para os clientes. ` +
     `Para publicar, baixe o pacote e me mande na conversa.${COM_SERVIDOR ? ' As opções do relevo valem na hora.' : ''}</p>` +
     (temMudancas()
       ? '<button class="leve" id="publicar">Baixar para publicar</button><button class="leve" id="descartar">Descartar tudo</button>'
@@ -148,20 +149,7 @@ export function mostraPecas(corpo: HTMLElement) {
     poeEm(id, aVenda(arteDe(id)) ? 'pausada' : 'no-ar', redesenha);
   };
   const publicar = corpo.querySelector<HTMLButtonElement>('#publicar');
-  if (publicar)
-    publicar.onclick = async () => {
-      publicar.disabled = true;
-      publicar.textContent = 'Juntando…';
-      let erro = '';
-      try {
-        erro = await baixa('pecas-para-publicar.zip', await pacoteParaPublicar());
-      } catch (e) {
-        erro = (e as Error).message;
-      }
-      publicar.disabled = false;
-      publicar.textContent = 'Baixar para publicar';
-      if (erro) mostraAviso(erro, 'Ok', () => {});
-    };
+  if (publicar) publicar.onclick = () => baixaPacote(publicar);
   const descartar = corpo.querySelector<HTMLButtonElement>('#descartar');
   if (descartar)
     descartar.onclick = () =>
@@ -171,8 +159,23 @@ export function mostraPecas(corpo: HTMLElement) {
       });
 }
 
+export async function baixaPacote(botao: HTMLButtonElement) {
+  const antes = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = 'Juntando…';
+  let erro = '';
+  try {
+    erro = await baixa('pecas-para-publicar.zip', await pacoteParaPublicar());
+  } catch (e) {
+    erro = (e as Error).message;
+  }
+  botao.disabled = false;
+  botao.textContent = antes;
+  if (erro) mostraAviso(erro, 'Ok', () => {});
+}
+
 /** Apagar pede um segundo toque no mesmo botão. */
-function confirma(botao: HTMLButtonElement, pergunta: string, faz: () => void) {
+export function confirma(botao: HTMLButtonElement, pergunta: string, faz: () => void) {
   if (botao.dataset.certeza) return faz();
   botao.dataset.certeza = '1';
   const antes = botao.textContent;
@@ -212,9 +215,10 @@ export function mostraEdicao(corpo: HTMLElement, id: string) {
     `<label class="guardar"><input type="checkbox" name="real" ${arte.real ? 'checked' : ''}>É arte final da Positivarte</label>` +
     '<button class="cta" type="submit">Salvar a peça</button></form>' +
     (relevo
-      ? `<form id="form-relevo" novalidate>${quadroDoRelevo(relevo, escolhidoDe(relevo, ajustesDeAgora().relevos[id]), !!kits.length)}` +
+      ? `<form id="form-relevo" novalidate>${quadroDoRelevo(relevo, escolhidoDe(relevo, ajustesDeAgora().relevos[id]), { noKit: !!kits.length })}` +
         '<button class="cta" type="submit">Salvar o relevo</button></form>'
       : '') +
+    testesDaPeca(arte) +
     '<div class="edicao-acoes">' +
     (podeTerPreco(id)
       ? `<h2>Preço</h2><p>${resumoDoPreco({ id })}.</p><button class="leve" id="ver-preco">Mudar o preço desta peça</button>`
@@ -238,6 +242,7 @@ export function mostraEdicao(corpo: HTMLElement, id: string) {
         : '') +
     '</div></div>';
   const redesenha = () => mostraEdicao(corpo, id);
+  ligaTestesDaPeca(corpo, arte);
   todos('[data-poe]', corpo).forEach(
     (b) => (b.onclick = () => poeEm(id, b.dataset.poe as Situacao, redesenha)),
   );

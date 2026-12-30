@@ -42,14 +42,17 @@ export function pedacos(dentro: Uint8Array, largura: number, altura: number) {
   return { numero, tamanhos };
 }
 
-/** Fica o pedaço principal e os que têm mais de 12% dele: um respingo perdido não vira peça de MDF. */
-export function limpaRecorte(m: Mapa): Mapa {
+/**
+ * Fica o pedaço principal e os que têm mais de 12% dele: um respingo perdido não vira peça de MDF. Quem tem mais que
+ * `sempre` pontos fica de qualquer jeito: uma estrela ao lado de uma montanha não é respingo.
+ */
+export function limpaRecorte(m: Mapa, sempre = Infinity): Mapa {
   const { numero, tamanhos } = pedacos(cheio(m), m.largura, m.altura);
   if (tamanhos.length <= 2) return m;
   const maior = Math.max(...tamanhos);
   const fica = new Uint8Array(m.v.length);
   for (let p = 0; p < numero.length; p++) {
-    if (!numero[p] || tamanhos[numero[p]] <= 0.12 * maior) continue;
+    if (!numero[p] || tamanhos[numero[p]] <= Math.min(0.12 * maior, sempre)) continue;
     // com um ponto de folga em volta, para não perder a borda suave
     for (const d of [-1, 0, 1])
       for (const e of [-m.largura, 0, m.largura]) if (p + d + e >= 0) fica[p + d + e] = 1;

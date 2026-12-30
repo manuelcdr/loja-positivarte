@@ -1,0 +1,180 @@
+/* Escolher o relevo na arte: a arte no meio, as ferramentas embaixo. Nada muda de altura enquanto se escolhe. */
+.escolher {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--creme);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.escolher .ftopo h1 {
+  flex: 1;
+  font-size: 20px;
+}
+.escolher .ftopo .cta {
+  min-height: 44px;
+}
+.escolher button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.mesa-da-arte {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #cfc6b4;
+  touch-action: none;
+  cursor: crosshair;
+}
+.arte-na-mesa {
+  position: relative;
+  will-change: transform;
+  box-shadow: 0 2px 14px #4a2f1466;
+}
+.arte-na-mesa canvas,
+.arte-na-mesa svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.arte-na-mesa .apagado {
+  fill: #fff5e6;
+  fill-opacity: 0.72;
+}
+.arte-na-mesa .corte {
+  fill: none;
+  stroke: #e0007a;
+  stroke-width: calc(2px * var(--ponto, 1));
+  stroke-linejoin: round;
+}
+.arte-na-mesa .fina {
+  fill: #1546ff;
+  stroke: #1546ff;
+  stroke-width: calc(1.5px * var(--ponto, 1));
+}
+.arte-na-mesa .risco {
+  fill: none;
+  stroke: #e0007a;
+  stroke-opacity: 0.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.arte-na-mesa .marcada {
+  fill: #e0007a22;
+  stroke: #e0007a;
+  stroke-width: calc(2px * var(--ponto, 1));
+  stroke-dasharray: calc(7px * var(--ponto, 1)) calc(5px * var(--ponto, 1));
+}
+.ferramentas {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 8px 16px max(12px, env(safe-area-inset-bottom));
+}
+.fala {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding-bottom: 6px;
+}
+.fala p {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.fala i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--indigo);
+  transform-origin: 0 50%;
+  transition: transform 0.2s;
+}
+.fala .leve[aria-pressed='true'] {
+  background: var(--indigo);
+  color: var(--creme);
+}
+.procurando .mesa-da-arte {
+  cursor: progress;
+}
+.ferramentas .fileira,
+.ferramentas .fileira label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.ferramentas .fileira label {
+  flex: 1;
+}
+.escolha {
+  flex: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border: 1.5px solid var(--linha);
+  border-radius: 22px;
+  background: #fff;
+}
+.escolha button {
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 22px;
+  font-size: 15px;
+}
+.escolha [aria-pressed='true'] {
+  background: var(--indigo);
+  color: var(--creme);
+}
+.ferramentas input[type='range'] {
+  flex: 1;
+  height: 44px;
+  accent-color: var(--indigo);
+}
+.ferramentas output {
+  width: 58px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.escolha.a-borda {
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+}
+.a-borda button {
+  font-size: 22px;
+}
+.a-borda output {
+  width: auto;
+  text-align: center;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.ou-escolher {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  margin-top: -6px;
+}
+@media (min-width: 900px) {
+  .escolher {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 400px;
+  }
+  .escolher .ftopo {
+    grid-column: 1 / -1;
+  }
+  .ferramentas {
+    align-content: center;
+    padding: 24px;
+  }
+}

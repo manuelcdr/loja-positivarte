@@ -1,0 +1,11 @@
+A selecao de relevo do painel (src/pecas/olho.ts). So baixa quem abre a ferramenta.
+
+olho.onnx, mao.onnx   MobileSAM, de Chaoning Zhang e outros. Licenca Apache 2.0.
+                      https://github.com/ChaoningZhang/MobileSAM
+                      Vieram do pacote liyu_sam 1.0.0 do npm (licenca MIT), com os pesos guardados
+                      em 16 bits para ocuparem a metade: ferramentas/ia/meia.py
+ort.mjs, ort-wasm-simd-threaded.mjs, ort.wasm.gz
+                      ONNX Runtime Web 1.31.1, da Microsoft. Licenca MIT. Pacote onnxruntime-web do npm.
+                      ort.mjs e o ort.wasm.min.mjs dele; o .wasm foi comprimido com gzip.
+
+Trocou algum? Aumente VERSAO em src/pecas/olho.ts.

@@ -29,7 +29,7 @@ import { quebraLinhas } from './linhas';
 import { criaPdf } from './pdf';
 import { fechado, move, pontosDoCaminho, type ImagemNaPrancha, type Prancha } from './tracos';
 import { criaZip } from './zip';
-import type { ItemDaSacola, Pedido } from '../tipos';
+import type { Acabamento, Escolha, ItemDaSacola, Pedido } from '../tipos';
 
 export interface ArquivoPronto {
   id: IdDoArquivo | 'ficha';
@@ -285,7 +285,7 @@ async function pranchaDaFicha(pedido: Pedido, item: ItemDaSacola, id: string): P
 }
 
 const AVISO = 'TESTE. Moldes provisórios: confira as medidas antes de cortar material bom.';
-const letraDe = (item: ItemDaSacola) => (item.letra == 'mao' ? 'Caveat' : 'Bellota');
+const letraDe = (item: Escolha) => (item.letra == 'mao' ? 'Caveat' : 'Bellota');
 
 const montagens = new Map<string, Promise<ArquivoPronto[]>>();
 
@@ -301,7 +301,8 @@ export function montaArquivos(pedido: Pedido, item: ItemDaSacola, id: string) {
   return montagem;
 }
 
-async function monta(pedido: Pedido, item: ItemDaSacola, id: string): Promise<ArquivoPronto[]> {
+/** As pranchas de uma placa. `titulo` vai no rodapé das folhas, para não se perderem na bancada. */
+function pranchasDa(item: Escolha, id: string, titulo: string): Record<IdDoArquivo, () => Promise<Prancha>> {
   const { frase, acabamento } = placasDoItem(item).find((x) => x.id == id)!;
   const arte = arteDe(id);
   const comRelevo = item.efeito3d && id in RELEVOS;
@@ -318,7 +319,7 @@ async function monta(pedido: Pedido, item: ItemDaSacola, id: string): Promise<Ar
     { x: lugar.x, y: 3.5, tamanho: 2.6, texto },
     { x: lugar.x, y: 294, tamanho: 3, texto: AVISO + ' Imprima em 100%.' },
   ];
-  const pranchas: Record<IdDoArquivo, () => Promise<Prancha>> = {
+  return {
     impressao: async () => ({
       ...A4,
       tracos: guiasNaA4(lugar),
@@ -326,13 +327,13 @@ async function monta(pedido: Pedido, item: ItemDaSacola, id: string): Promise<Ar
         await imagemComSangria(await daArte(comRelevo ? '-b' : ''), lugar),
         ...(onde?.junto ? [await imagemDoRelevo(id, await daArte(''), onde)] : []),
       ],
-      textos: rodape(`Pedido ${pedido.numero}, ${arte.frase}`),
+      textos: rodape(`${titulo}, ${arte.frase}`),
     }),
     relevoImpresso: async () => ({
       ...A4,
       tracos: guiasNaA4(),
       imagens: [await imagemDoRelevo(id, await daArte(''), onde!)],
-      textos: rodape(`Pedido ${pedido.numero}, relevo de ${arte.frase}`),
+      textos: rodape(`${titulo}, relevo de ${arte.frase}`),
     }),
     frente: async () => ({
       ...A4,
@@ -348,9 +349,19 @@ async function monta(pedido: Pedido, item: ItemDaSacola, id: string): Promise<Ar
     verso: () => pranchaDoVerso(frase, letraDe(item)),
     suportes: pranchaDosSuportes,
   };
-  const prontos: ArquivoPronto[] = [];
+}
+
+async function monta(pedido: Pedido, item: ItemDaSacola, id: string): Promise<ArquivoPronto[]> {
   const ficha = await pranchaDaFicha(pedido, item, id);
-  prontos.push({ id: 'ficha', nome: '0-ficha.pdf', dados: criaPdf(ficha), prancha: ficha });
+  return [
+    { id: 'ficha', nome: '0-ficha.pdf', dados: criaPdf(ficha), prancha: ficha },
+    ...(await arquivosDa(item, id, 'Pedido ' + pedido.numero)),
+  ];
+}
+
+async function arquivosDa(item: Escolha, id: string, titulo: string) {
+  const pranchas = pranchasDa(item, id, titulo);
+  const prontos: ArquivoPronto[] = [];
   for (const arquivo of arquivosDoItem(item).find((a) => a.id == id)!.arquivos) {
     const prancha = await pranchas[arquivo.id]();
     const nome = NOMES[arquivo.id];
@@ -363,6 +374,23 @@ async function monta(pedido: Pedido, item: ItemDaSacola, id: string): Promise<Ar
   }
   return prontos;
 }
+
+/** Sem pedido nenhum: a frente e o relevo de um teste, para cortar uma vez na laser antes de decidir. */
+export const arquivosDoTeste = (id: string, acabamento: Acabamento) =>
+  arquivosDa(
+    {
+      id,
+      versao: 'cola',
+      comFrase: false,
+      frase: '',
+      letra: 'mao',
+      caixa: false,
+      efeito3d: true,
+      acabamento,
+    },
+    id,
+    'Teste de relevo',
+  );
 
 export const pacoteDe = (arquivos: ArquivoPronto[], pasta: string) =>
   criaZip(arquivos.map(({ nome, dados }) => ({ nome: `${pasta}/${nome}`, dados })));

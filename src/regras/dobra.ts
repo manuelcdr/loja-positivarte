@@ -35,9 +35,8 @@ export function separaCorpo({ largura, altura, v }: Mapa) {
   return { asas, corpo };
 }
 
-/** O que é mais fino que `minimo` pontos ganha corpo, para não quebrar no corte. Farpinhas não contam. */
-export function engrossa(m: Mapa, minimo: number): Mapa {
-  const { largura, altura, v } = m;
+/** Onde a peça tem menos que `minimo` pontos de largura. Farpinhas não contam. */
+export function partesFinas({ largura, altura, v }: Mapa, minimo: number) {
   const dentro = Uint8Array.from(v, (n) => (n > 0.5 ? 1 : 0));
   const fundo = distancias(dentro, largura, altura);
   const semMiolo = Uint8Array.from(fundo, (d) => (d > minimo / 2 ? 0 : 1));
@@ -52,7 +51,16 @@ export function engrossa(m: Mapa, minimo: number): Mapa {
     caixas[n] = [Math.min(c[0], x), Math.min(c[1], y), Math.max(c[2], x), Math.max(c[3], y)];
   });
   const comprido = caixas.map(([x0, y0, x1, y1]) => Math.max(x1 - x0, y1 - y0) > 1.5 * minimo);
-  const longe = Uint8Array.from(numero, (n) => (n && comprido[n] ? 0 : 1));
+  return {
+    fino: Uint8Array.from(numero, (n) => (n && comprido[n] ? 1 : 0)),
+    achou: comprido.some((c, n) => n > 0 && c),
+  };
+}
+
+/** O que é mais fino que `minimo` pontos ganha corpo, para não quebrar no corte. */
+export function engrossa(m: Mapa, minimo: number): Mapa {
+  const { largura, altura, v } = m;
+  const longe = partesFinas(m, minimo).fino.map((n) => 1 - n);
   const ateFino = distancias(longe, largura, altura);
   const raio = minimo * 0.36;
   const novo = v.map((n, p) => {

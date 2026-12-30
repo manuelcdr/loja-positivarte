@@ -488,6 +488,7 @@
 }
 .folha .avisos {
   display: grid;
+  padding: 12px 16px;
   margin-bottom: 14px;
 }
 .figuras {
@@ -794,4 +795,37 @@
 
 .mais-arquivos[open] summary::after {
   content: '\2212';
+}
+
+/* testes de relevo */
+.testes {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.folha .testes h2 {
+  margin: 0;
+}
+.folha .testes .lista-pecas {
+  width: 100%;
+  min-height: 0;
+  margin: 4px 0 0;
+}
+.testes .placa svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.de-quem {
+  text-align: center;
+  font-weight: 600;
+}
+.corte-de-teste {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.folha #form-teste h2 {
+  margin: 8px 0 0;
 }

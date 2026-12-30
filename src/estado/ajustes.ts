@@ -2,6 +2,7 @@ import { guardaMemoria, leMemoria } from '../apoio/memoria';
 import { pede } from '../apoio/servidor';
 import './catalogo';
 import { COM_SERVIDOR } from '../dados/modo';
+import { TESTES } from '../dados/artes';
 import { RELEVOS } from '../dados/relevos';
 import { montaAjustes, type Linhas } from '../regras/ajustes';
 import { faltaNoItem, relevoDaLoja } from '../regras/materiais';
@@ -33,8 +34,10 @@ let ajustes = inicial ?? montaAjustes({});
 export const precos = () => ajustes.precos;
 export const emFalta = () => ajustes.emFalta;
 export const ajustesDeAgora = () => ajustes;
+/** Um teste não está à venda: material em falta e aprovação não valem para ele. */
+export const ehTeste = (id: string) => TESTES.some((a) => a.id == id);
 /** O relevo como a loja pode oferecer agora. Para a oficina e os pedidos já feitos, use RELEVOS. */
-export const relevoNaLoja = (id: string) => relevoDaLoja(id, ajustes);
+export const relevoNaLoja = (id: string) => (ehTeste(id) ? RELEVOS[id] : relevoDaLoja(id, ajustes));
 /** O mesmo, sem contar o material que falta hoje. */
 export const relevoAprovado = (id: string) => relevoOferecido(RELEVOS[id], ajustes.relevos[id]);
 export const itemEmFalta = (item: Escolha) => faltaNoItem(item, ajustes);
