@@ -6,12 +6,15 @@ import { ENTREGA_DE_EXEMPLO, PEDIDOS_DE_EXEMPLO } from '../../src/dados/pedidos-
 import { existeArte } from '../../src/dados/artes';
 import {
   avancaPedido,
+  caminhoAte,
   comPagamento,
   confereEntrega,
   etapaDoPedido,
   novoPedido,
   passosDoCliente,
   rastreioDoCliente,
+  levaPedido,
+  passaPeloCorreio,
   recuaPedido,
   valoresDoPedido,
 } from '../../src/regras/pedidos';
@@ -184,4 +187,26 @@ describe('arquivos de cada placa', () => {
 
 it('os pedidos de exemplo usam placas que existem', () => {
   for (const p of PEDIDOS_DE_EXEMPLO) for (const i of p.itens) expect(existeArte(i.id), i.id).toBe(true);
+});
+
+describe('levar de uma etapa a outra, arrastando', () => {
+  it('passa pelas do meio, uma a uma, nos dois sentidos', () => {
+    expect(caminhoAte('novo', 'postar')).toEqual(['producao', 'embalar', 'postar']);
+    expect(caminhoAte('postar', 'novo')).toEqual(['embalar', 'producao', 'novo']);
+    expect(caminhoAte('postar', 'postar')).toEqual([]);
+  });
+  it('pula etapas e guarda todas no caminho', () => {
+    const p = levaPedido(ate('novo'), 'postar', 500);
+    expect(p.historico.map((h) => h.etapa)).toEqual(['novo', 'producao', 'embalar', 'postar']);
+    expect(levaPedido(p, 'novo', 600).historico).toHaveLength(1);
+  });
+  it('só chega em Enviado, ou depois dele, com o código', () => {
+    const p = ate('embalar');
+    expect(passaPeloCorreio(p, 'postar')).toBe(false);
+    expect(passaPeloCorreio(p, 'entregue')).toBe(true);
+    expect(passaPeloCorreio(ate('enviado'), 'entregue')).toBe(false);
+    expect(passaPeloCorreio(ate('entregue'), 'enviado')).toBe(false);
+    expect(levaPedido(p, 'entregue', 500)).toBe(p);
+    expect(levaPedido(p, 'entregue', 500, 'br7')).toMatchObject({ rastreio: 'BR7' });
+  });
 });

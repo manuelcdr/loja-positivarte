@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { abreLoja, abrePlaca, arrastaNaArte } from '../tela/apoio';
+import { abreLoja, abrePlaca, arrastaNaArte, arrastaPedido } from '../tela/apoio';
 
 async function vaiComprar(page: Page) {
   await abreLoja(page);
@@ -320,4 +320,58 @@ test('com as proteções do servidor, o dono escolhe um relevo na arte e vê em 
   await dono.getByRole('button', { name: 'Ver em 3D' }).click();
   await expect(dono.locator('#placa .so-mdf.impresso').first()).toBeVisible();
   expect(recusas).toEqual([]);
+});
+
+test('arrastar no quadro muda o pedido no servidor, e o que não pode volta para o lugar', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const numero = await compra(page);
+  const dono = await entra(browser, 'dono');
+  await dono.setViewportSize({ width: 1400, height: 800 });
+  const na = (tela: Page, etapa: string) => tela.locator(`[data-coluna=${etapa}] [data-pedido="${numero}"]`);
+
+  // sem pagar, não anda
+  await expect(na(dono, 'aguardando')).toHaveCount(1);
+  await arrastaPedido(dono, numero, '[data-coluna=producao]');
+  await expect(dono.locator('#aviso-texto')).toContainText('quando o pagamento chegar');
+  await expect(na(dono, 'aguardando')).toHaveCount(1);
+  await page.locator('[data-teste=aprovado]').click();
+  await expect(page.locator('[aria-current=step]')).toBeVisible();
+  await dono.reload();
+
+  // cancelar devolve dinheiro: não acontece arrastando
+  await arrastaPedido(dono, numero, '[data-coluna=cancelado]');
+  await expect(dono.locator('#aviso-texto')).toHaveText('Para cancelar, abra o pedido');
+  await expect(na(dono, 'novo')).toHaveCount(1);
+
+  // três etapas de uma vez, e o código no caminho
+  await arrastaPedido(dono, numero, '[data-coluna=enviado]');
+  await dono.locator('.pergunta input').fill('br555');
+  await dono.locator('.pergunta .cta').click();
+  await expect(dono.locator('#aviso-texto')).toHaveText(`${numero}: enviado`);
+  await expect(dono.locator('.indo')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.codigo')).toHaveText('BR555');
+  await dono.locator('#aviso-botao').click();
+  await expect(na(dono, 'novo')).toHaveCount(1);
+  await expect(dono.locator('.indo')).toHaveCount(0);
+
+  // a oficina mexeu antes, e a tela do dono ainda não sabia: vale o que a oficina fez
+  const oficina = await entra(browser, 'oficina');
+  await oficina.setViewportSize({ width: 1400, height: 800 });
+  await dono.route('**/api/painel/pedidos', (rota) => rota.abort());
+  await expect(oficina.locator('[data-coluna]')).toHaveCount(6);
+  await arrastaPedido(oficina, numero, '[data-coluna=producao]');
+  await expect(oficina.locator('#aviso-texto')).toHaveText(`${numero}: em produção`);
+  await arrastaPedido(dono, numero, '[data-coluna=embalar]');
+  await expect(na(dono, 'producao')).toHaveCount(1);
+  await expect(dono.locator('#aviso-texto')).not.toContainText(`${numero}:`);
+
+  // sem internet no meio, o cartão volta
+  await dono.route('**/api/painel/**', (rota) => rota.abort());
+  await arrastaPedido(dono, numero, '[data-coluna=postar]');
+  await expect(na(dono, 'producao')).toHaveCount(1);
+  await expect(dono.locator('.indo, .saiu, .no-ar')).toHaveCount(0);
 });

@@ -20,16 +20,75 @@
   border-color: var(--indigo);
   color: var(--creme);
 }
+.pabas .alvo {
+  border-color: var(--indigo);
+  background: var(--areia);
+  color: var(--indigo);
+}
+.como-arrasta {
+  margin: -4px 0 12px !important;
+}
+/* Um quadro: cada etapa rola por dentro, e a altura é sempre a mesma, com muito ou pouco pedido */
 .pcolunas {
-  min-height: 50vh;
-}
-.pcolunas h2,
-.pcolunas section:not(.vista) {
-  display: none;
-}
-.pcolunas ul {
+  position: relative;
   display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(300px, 84%);
+  gap: 12px;
+  height: max(380px, calc(100dvh - 236px));
+  margin: 0 -18px 24px;
+  padding: 0 18px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 18px;
+  scrollbar-width: none;
+}
+.pcolunas.sem-encaixe {
+  scroll-snap-type: none;
+}
+.pcolunas section {
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--areia) 30%, var(--creme));
+  box-shadow: inset 0 0 0 1.5px transparent;
+  transition:
+    box-shadow 0.15s,
+    opacity 0.15s;
+}
+.pcolunas section.alvo {
+  box-shadow: inset 0 0 0 2.5px var(--indigo);
+}
+.pcolunas.arrastando .parada {
+  opacity: 0.45;
+}
+.folha .pcolunas h2 {
+  flex: none;
+  margin: 0;
+  padding: 14px 14px 10px;
+  font-size: 18px;
+}
+.pcolunas h2 span {
+  font:
+    600 16px Figtree,
+    sans-serif;
+  color: var(--suave);
+}
+.pcolunas .nota {
+  padding: 0 14px;
+}
+.folha .pcolunas ul {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  align-content: start;
   gap: 10px;
+  padding: 4px 10px 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 .pcard {
   display: grid;
@@ -42,6 +101,34 @@
   border-radius: 14px;
   background: #fff;
   border: 1.5px solid var(--linha);
+}
+.pcolunas .pcard {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pcolunas section:not(.parada) .pcard {
+  cursor: grab;
+}
+.pcolunas .indo {
+  opacity: 0.6;
+}
+/* o lugar de onde o cartão saiu, ou onde ele vai pousar */
+.pcolunas .saiu {
+  opacity: 0.3;
+}
+.no-ar {
+  position: fixed;
+  z-index: 29;
+  margin: 0;
+  pointer-events: none;
+  will-change: transform;
+  rotate: 2deg;
+  box-shadow: 0 14px 30px #0003;
+  border-color: var(--indigo);
+}
+:root:has(.no-ar) {
+  cursor: grabbing;
 }
 .pfotos {
   display: flex;
@@ -200,27 +287,17 @@
   .pabas {
     display: none;
   }
+  /* todas à vista: aqui não há o que encaixar */
   .pcolunas {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(168px, 1fr));
-    gap: 16px;
-    overflow-x: auto;
-    margin-bottom: 24px;
+    grid-auto-columns: minmax(168px, 1fr);
+    margin-inline: 0;
+    padding-inline: 0;
+    scroll-padding: 0;
+    scroll-snap-type: none;
+    scrollbar-width: thin;
   }
-  .pcolunas h2,
-  .pcolunas section:not(.vista) {
-    display: block;
-  }
-  .pcolunas h2 {
-    font-size: 18px;
-    padding-bottom: 8px;
-    border-bottom: 2px solid var(--ouro);
-  }
-  .pcolunas h2 span {
-    font:
-      600 16px Figtree,
-      sans-serif;
-    color: var(--suave);
+  .pcolunas section {
+    scroll-snap-align: none;
   }
   .pcard {
     grid-template-columns: 1fr;
@@ -584,9 +661,6 @@
   background: #f6efe3;
 }
 @media (min-width: 900px) {
-  .pcolunas {
-    grid-template-columns: repeat(var(--colunas, 6), minmax(168px, 1fr));
-  }
   #form-equipe.edicao {
     margin: 0;
     max-width: none;
@@ -606,10 +680,6 @@
   font: inherit;
   color: inherit;
 }
-.pcolunas {
-  margin-bottom: 24px;
-}
-
 /* cinco áreas não cabem no celular: o menu rola de lado */
 .pcima .pmenu {
   max-width: 100%;
@@ -828,4 +898,37 @@
 }
 .folha #form-teste h2 {
   margin: 8px 0 0;
+}
+
+/* uma pergunta curta por cima do painel */
+.pergunta {
+  width: min(400px, calc(100% - 32px));
+  padding: 22px 20px 20px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--creme);
+  color: var(--indigo);
+  box-shadow: 0 14px 40px #0004;
+}
+.pergunta::backdrop {
+  background: #281b5966;
+}
+.pergunta form,
+.pergunta form > div {
+  display: grid;
+  gap: 14px;
+}
+.pergunta form > div {
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+}
+.folha .pergunta h2 {
+  margin: 0;
+}
+.pergunta .campo {
+  grid-column: auto;
+}
+.folha .pergunta .cta {
+  padding: 0 12px;
+  white-space: nowrap;
 }

@@ -54,6 +54,8 @@ HTML, CSS e TypeScript com Vite, sem framework. O giro da estante usa WebGL.
   Ela fica fora da `.frente`, e as folhas impressas do relevo são `.dupla` (o dobro do tamanho, encolhidas): dentro
   de um recorte, ou no tamanho normal, o navegador guarda a placa sem zoom e de perto só estica
 - `src/telas/` galeria, abrir e fechar, etapas, painel, teclado, sacola
+- `src/telas/quadro.ts` os pedidos em colunas, uma por etapa, e o cartão arrastado de uma para outra. `arrasta.ts` cuida do dedo e
+  do mouse. Mexeu um pedido? Só o cartão dele anda: o quadro não é refeito. `painel.ts` é a tela de um pedido só
 - `src/telas/folha.ts` as telas de página inteira, pelo endereço: `#comprar`, `#conta`, `#pedido-1001`,
   `#painel`, `#painel-1001`, `#precos`, `#cupons`, `#materiais`. Os pedidos só mudam por `trocaPedidos` e `trocaPedido`, em `src/estado/pedidos.ts`.
   As peças ficam em `#pecas`, `#pecas-nova` e `#pecas-editar-<id>`

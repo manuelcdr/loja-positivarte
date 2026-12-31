@@ -87,3 +87,41 @@ export async function arrastaNaArte(page: Page, de: [number, number], ate: [numb
   await page.mouse.move(...(await lugarNaArte(page, ...ate)));
   await page.mouse.up();
 }
+
+const meio = async (page: Page, seletor: string) => {
+  const r = (await page.locator(seletor).boundingBox())!;
+  return [r.x + r.width / 2, r.y + Math.min(60, r.height / 2)] as const;
+};
+
+/** Leva o cartão de um pedido até outro lugar, com o mouse. */
+export async function arrastaPedido(page: Page, numero: number | string, ate: string, solta = true) {
+  const cartao = `.pcolunas [data-pedido="${numero}"]`;
+  await page.locator(cartao).scrollIntoViewIfNeeded();
+  await page.mouse.move(...(await meio(page, cartao)));
+  await page.mouse.down();
+  await page.mouse.move(...(await meio(page, ate)), { steps: 6 });
+  if (solta) await page.mouse.up();
+}
+
+/** Um dedo de verdade: o mouse de mentira do navegador não rola a tela nem precisa segurar. */
+export async function dedo(page: Page) {
+  const sessao = await page.context().newCDPSession(page);
+  let [x, y] = [0, 0];
+  const manda = (type: 'touchStart' | 'touchMove' | 'touchEnd') =>
+    sessao.send('Input.dispatchTouchEvent', { type, touchPoints: type == 'touchEnd' ? [] : [{ x, y }] });
+  return {
+    async encosta(seletor: string) {
+      [x, y] = await meio(page, seletor);
+      await manda('touchStart');
+    },
+    async vai(ax: number, ay: number, passos = 8) {
+      const [dx, dy] = [(ax - x) / passos, (ay - y) / passos];
+      for (let i = 0; i < passos; i++) {
+        [x, y] = [x + dx, y + dy];
+        await manda('touchMove');
+        await page.waitForTimeout(16);
+      }
+    },
+    levanta: () => manda('touchEnd'),
+  };
+}

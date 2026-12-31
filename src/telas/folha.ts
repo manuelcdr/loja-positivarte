@@ -32,9 +32,10 @@ import { mostraEquipe } from './equipe';
 import { mostraMateriais } from './materiais';
 import { mostraNovaPeca } from './nova-peca';
 import { mostraPagina } from './paginas';
-import { mostraPainel, mostraPedidoNoPainel } from './painel';
+import { mostraPedidoNoPainel } from './painel';
 import { mostraEdicao, mostraPecas } from './pecas';
 import { mostraPrecoDaPeca, mostraPrecos } from './precos';
+import { mostraPainel } from './quadro';
 import { mostraTeste } from './teste-de-relevo';
 import type { Pedido } from '../tipos';
 

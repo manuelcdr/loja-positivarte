@@ -7,6 +7,7 @@ import type {
   Cupom,
   Entrega,
   Envio,
+  EtapaDoPedido,
   ItemDaSacola,
   Pagamento,
   Pedido,
@@ -153,6 +154,30 @@ export function avancaPedido(pedido: Pedido, em: number, rastreio = ''): Pedido 
 
 export const recuaPedido = (pedido: Pedido): Pedido =>
   pedido.historico.length > 1 ? { ...pedido, historico: pedido.historico.slice(0, -1) } : pedido;
+
+const ORDEM = ETAPAS.map((x) => x.id);
+
+/** As etapas por onde o pedido passa, uma a uma, indo de uma até outra, para a frente ou para trás. */
+export function caminhoAte(de: EtapaDoPedido, para: EtapaDoPedido): EtapaDoPedido[] {
+  const [a, b] = [ORDEM.indexOf(de), ORDEM.indexOf(para)];
+  return b >= a ? ORDEM.slice(a + 1, b + 1) : ORDEM.slice(b, a).reverse();
+}
+
+/** Indo até lá ele é postado? Então falta o código, que é por onde o cliente acompanha. */
+export const passaPeloCorreio = (pedido: Pedido, para: EtapaDoPedido) =>
+  ORDEM.indexOf(etapaDoPedido(pedido).id) < ORDEM.indexOf(para) &&
+  caminhoAte(etapaDoPedido(pedido).id, para).includes('enviado');
+
+/** Leva a qualquer etapa, passando pelas do meio. Se não dá para chegar lá, fica onde está. */
+export function levaPedido(pedido: Pedido, para: EtapaDoPedido, em: number, rastreio = ''): Pedido {
+  const de = etapaDoPedido(pedido).id;
+  const adiante = ORDEM.indexOf(para) > ORDEM.indexOf(de);
+  const levado = caminhoAte(de, para).reduce(
+    (p) => (adiante ? avancaPedido(p, em, rastreio) : recuaPedido(p)),
+    pedido,
+  );
+  return etapaDoPedido(levado).id == para ? levado : pedido;
+}
 
 /** A linha do tempo de quem comprou. em = quando chegou ao passo; sem ele, ainda não chegou. */
 export function passosDoCliente(pedido: Pedido) {

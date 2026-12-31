@@ -95,7 +95,8 @@ test('painel vazio, com exemplos, apagar e desfazer; e link de pedido que não e
   await page.locator('#por-exemplos').click();
   await expect(page.locator('.pcard')).toHaveCount(4);
   await page.locator('[data-etapa=enviado]').click();
-  await expect(page.locator('.pcard:visible')).toHaveCount(1);
+  await expect(page.locator('[data-coluna=enviado]')).toBeInViewport({ ratio: 0.9 });
+  await expect(page.locator('[data-coluna=enviado] .pcard')).toHaveCount(1);
   await page.locator('#apagar-pedidos').click();
   await expect(page.locator('#folha')).toContainText('Nenhum pedido ainda');
   await page.locator('#aviso-botao').click();

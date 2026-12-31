@@ -1,34 +1,27 @@
-import { $, escapa, escreveEm, marca, tocado, todos, um } from '../apoio/dom';
+import { $, escapa, escreveEm, marca, todos, um } from '../apoio/dom';
 import { vaiPara } from '../apoio/endereco';
 import { Falha, recadoDe } from '../apoio/servidor';
 import { arteDe } from '../dados/artes';
 import { ETAPAS } from '../dados/etapas-do-pedido';
 import { COM_SERVIDOR, EM_TESTE } from '../dados/modo';
-import { ENTREGA_DE_EXEMPLO, PEDIDOS_DE_EXEMPLO } from '../dados/pedidos-de-exemplo';
 import {
-  apagaTestes,
   buscaCarta,
   buscaNoPainel,
   cancelaPedido,
   ehDono,
   guardaNota,
   mudaEtapaNoServidor,
-  poeExemplosNoServidor,
 } from '../estado/equipe';
-import { enderecoDoPedido, pedidoDe, todosOsPedidos, trocaPedido, trocaPedidos } from '../estado/pedidos';
-import { tabelaDeFrete } from '../regras/frete';
-import { precos } from '../estado/ajustes';
+import { enderecoDoPedido, pedidoDe, trocaPedido } from '../estado/pedidos';
 import { dadosDaNota } from '../regras/nota';
 import {
   avancaPedido,
   estaPago,
   etapaDoPedido,
-  novoPedido,
   pedeRastreio,
   quemRecebe,
   recuaPedido,
 } from '../regras/pedidos';
-import { quantasPlacas, reais } from '../regras/preco';
 import { placasDoItem } from '../regras/producao';
 import { escolhasDoItem } from '../regras/sacola';
 import { ligaArquivos, listasDeArquivos } from './arquivos';
@@ -36,177 +29,9 @@ import { mostraAviso } from './aviso';
 import { copia } from './compartilha';
 import { contasDoPedido } from './comprar';
 import { confirmaNoBotao } from './equipe';
-import { fotosDoItem, fotosDoPedido, nomeDoItem, pintaRelevos, quandoFoi } from './itens-do-pedido';
-import { ligaMenuDoPainel, menuDoPainel } from './menu-do-painel';
+import { fotosDoItem, nomeDoItem, pintaRelevos, quandoFoi } from './itens-do-pedido';
+import { codigoDeTeste, comOBotao, lembraEtapa, quantas } from './quadro';
 import type { Entrega, ItemDaSacola, Pedido } from '../tipos';
-
-/** No celular aparece uma etapa por vez. null = a primeira que tiver pedido. */
-let etapaVista: string | null = null;
-
-const quantas = (n: number, uma: string, varias: string) => `${n} ${n == 1 ? uma : varias}`;
-const placasDoPedido = (pedido: Pedido) =>
-  pedido.itens.reduce((soma, item) => soma + quantasPlacas(item) * item.quantidade, 0);
-
-const cartao = (pedido: Pedido) =>
-  `<li><button class="pcard" data-pedido="${pedido.numero}"><span class="pfotos">${fotosDoPedido(pedido)}</span>` +
-  `<span class="ptexto"><b>${pedido.numero}, ${escapa(quemRecebe(pedido.entrega))}</b>` +
-  `<span>${quantas(placasDoPedido(pedido), 'placa', 'placas')}${ehDono() ? ', ' + reais(pedido.valores.total) : ''}</span>` +
-  `<small>${quandoFoi(pedido.historico[0].em)}</small></span></button></li>`;
-
-interface Grupo {
-  id: string;
-  nome: string;
-  vazia: string;
-  pedidos: Pedido[];
-}
-
-/** O dinheiro que chegou de um jeito inesperado: alguém precisa resolver na mão. */
-const pedeAtencao = ({ cobranca, situacao }: Pedido) =>
-  !!cobranca?.repetido ||
-  (situacao != 'devolvido' && (cobranca?.estado == 'pago-depois' || cobranca?.estado == 'valor-errado'));
-
-function gruposDoPainel(pedidos: Pedido[]): Grupo[] {
-  // na oficina, quem chegou primeiro é feito primeiro
-  const grupos: Grupo[] = ETAPAS.map(({ id, nome, vazia }) => ({
-    id,
-    nome,
-    vazia,
-    pedidos: pedidos.filter((p) => estaPago(p) && etapaDoPedido(p).id == id),
-  }));
-  if (!COM_SERVIDOR || !ehDono()) return grupos;
-  const parados = (...quais: (string | undefined)[]) => pedidos.filter((p) => quais.includes(p.situacao));
-  return [
-    { id: 'aguardando', nome: 'Esperando pagar', vazia: 'Nenhum esperando', pedidos: parados('aguardando') },
-    ...grupos,
-    {
-      id: 'cancelado',
-      nome: 'Cancelado',
-      vazia: 'Nenhum cancelado',
-      pedidos: parados('cancelado', 'devolvido'),
-    },
-  ];
-}
-
-export function mostraPainel(corpo: HTMLElement) {
-  const pedidos = todosOsPedidos();
-  if (!pedidos.length) {
-    corpo.innerHTML =
-      menuDoPainel('painel') +
-      '<div class="fvazia"><h2>Nenhum pedido ainda</h2>' +
-      (EM_TESTE && ehDono()
-        ? '<p>Faça uma compra na loja e ela aparece aqui. Ou comece com alguns pedidos inventados.</p>' +
-          '<button class="cta" id="por-exemplos">Pôr pedidos de exemplo</button>'
-        : '<p>Quando chegar um para fazer, ele aparece aqui sozinho.</p>') +
-      '</div>';
-    ligaTestes(pedidos);
-    ligaMenuDoPainel(corpo);
-    return;
-  }
-  const grupos = gruposDoPainel(pedidos);
-  const vista = etapaVista ?? (grupos.find((g) => g.pedidos.length && g.id != 'aguardando') ?? grupos[0]).id;
-  const atencao = pedidos.filter(pedeAtencao);
-  const antes = corpo.querySelector('.pabas')?.scrollLeft ?? 0;
-  corpo.innerHTML =
-    menuDoPainel('painel') +
-    (atencao.length
-      ? `<div class="recado atencao"><p><b>Confira o pagamento</b> ${atencao.length == 1 ? 'deste pedido' : 'destes pedidos'}:</p>` +
-        `${atencao.map((p) => `<button class="leve" data-pedido="${p.numero}">${p.numero}</button>`).join('')}</div>`
-      : '') +
-    `<div class="pabas" role="group" aria-label="Etapa">${grupos
-      .map(
-        (g) =>
-          `<button data-etapa="${g.id}" aria-pressed="${g.id == vista}">${g.nome} <b>${g.pedidos.length}</b></button>`,
-      )
-      .join('')}</div>` +
-    `<div class="pcolunas" style="--colunas:${grupos.length}">${grupos
-      .map(
-        (g) =>
-          `<section data-coluna="${g.id}" class="${g.id == vista ? 'vista' : ''}">` +
-          `<h2>${g.nome} <span>${g.pedidos.length}</span></h2>` +
-          (g.pedidos.length
-            ? `<ul>${g.pedidos.map(cartao).join('')}</ul>`
-            : `<p class="nota">${g.vazia}</p>`) +
-          '</section>',
-      )
-      .join('')}</div>` +
-    (EM_TESTE && ehDono()
-      ? `<div class="recado"><p><b>Só no teste:</b> ${COM_SERVIDOR ? 'estes pedidos são de mentira e podem ser apagados.' : 'os pedidos ficam guardados neste aparelho.'}</p>` +
-        '<button class="leve" id="por-exemplos">Pôr pedidos de exemplo</button>' +
-        '<button class="leve" id="apagar-pedidos">Apagar todos</button></div>'
-      : '');
-  um('.pabas', corpo).scrollLeft = antes;
-  ligaTestes(pedidos);
-  ligaMenuDoPainel(corpo);
-  um('.pabas', corpo).onclick = (e) => {
-    const aba = tocado(e, '[data-etapa]');
-    if (!aba) return;
-    etapaVista = aba.dataset.etapa!;
-    todos('[data-etapa]', corpo).forEach((x) => marca(x, 'aria-pressed', x == aba));
-    todos('[data-coluna]', corpo).forEach((x) => x.classList.toggle('vista', x.dataset.coluna == etapaVista));
-  };
-  todos('[data-pedido]', corpo).forEach((x) => (x.onclick = () => vaiPara('painel-' + x.dataset.pedido)));
-  pintaRelevos(corpo);
-}
-
-/** Roda uma ação que depende do servidor com o botão travado, e conta se não deu. */
-async function comOBotao(botao: HTMLButtonElement, acao: () => Promise<unknown>) {
-  if (botao.disabled) return false;
-  botao.disabled = true;
-  try {
-    await acao();
-    return true;
-  } catch (erro) {
-    mostraAviso(recadoDe(erro));
-    return false;
-  } finally {
-    botao.disabled = false;
-  }
-}
-
-function ligaTestes(pedidos: Pedido[]) {
-  const [por, apagar] = ['por-exemplos', 'apagar-pedidos'].map(
-    (id) => document.getElementById(id) as HTMLButtonElement | null,
-  );
-  if (por) por.onclick = () => (COM_SERVIDOR ? comOBotao(por, poeExemplosNoServidor) : poeExemplos());
-  if (!apagar) return;
-  apagar.onclick = async () => {
-    if (COM_SERVIDOR) {
-      if (confirmaNoBotao(apagar) && (await comOBotao(apagar, apagaTestes)))
-        mostraAviso('Pedidos de teste apagados');
-      return;
-    }
-    trocaPedidos([]);
-    mostraAviso('Pedidos apagados', 'Desfazer', () => trocaPedidos([...pedidos, ...todosOsPedidos()]));
-  };
-}
-
-function poeExemplos() {
-  const HORA = 3600_000;
-  const pedidos = [...todosOsPedidos()];
-  for (const exemplo of PEDIDOS_DE_EXEMPLO) {
-    let em = Date.now() - exemplo.horasAtras * HORA;
-    const entrega = { ...ENTREGA_DE_EXEMPLO, nome: exemplo.nome };
-    const envios = tabelaDeFrete(entrega.cep, exemplo.itens);
-    const envio = envios.find((x) => x.id == exemplo.envio) ?? envios[0];
-    let pedido = novoPedido(
-      pedidos,
-      { itens: exemplo.itens, pagamento: exemplo.pagamento, entrega, envio },
-      precos(),
-      em,
-    );
-    const passos = ETAPAS.findIndex((x) => x.id == exemplo.etapa);
-    for (let i = 0; i < passos; i++)
-      pedido = avancaPedido(
-        pedido,
-        (em += (exemplo.horasAtras * HORA) / (passos + 1)),
-        codigoDeTeste(pedido),
-      );
-    pedidos.push({ ...pedido, exemplo: true });
-  }
-  trocaPedidos(pedidos);
-}
-
-const codigoDeTeste = (pedido: Pedido) => `TESTE${pedido.numero}BR`;
 
 /** O que fazer com cada item: a foto, o que gravar no verso e os arquivos de cada placa. */
 function itemParaProduzir(item: ItemDaSacola, posicao: number) {
@@ -464,8 +289,7 @@ async function mudaEtapa(de: Pedido, para: Pedido) {
       return false;
     }
   } else trocaPedido(para);
-  // no celular, o painel reabre na etapa em que o pedido ficou
-  etapaVista = nova;
+  lembraEtapa(nova);
   // a tela foi redesenhada, e o botão tocado não existe mais
   const botao = document.getElementById('avancar') ?? document.getElementById('recuar');
   botao?.focus({ preventScroll: true });
